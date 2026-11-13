@@ -51,3 +51,25 @@ export const CALL_FP_MAC_RE = /^[A-Za-z0-9+/_-]{43,44}$/;
 
 /** 临时公钥格式（与消息 E2E 一致：43/44 字符 base64） */
 export const CALL_PUBKEY_RE = /^[A-Za-z0-9+/_-]{43,44}$/;
+
+/** call_key 的 HKDF info（前后端必须一致） */
+export const CALL_KEY_INFO = 'burnmsg-call-v1';
+
+/**
+ * call_key 的 HKDF salt（V7.1 修正）。
+ *
+ * ⚠️ 不能用服务端 `call_id`：`POST /calls` 的 body 里必须带 `fp_mac` / `payload`，
+ * 二者都依赖 call_key；而 `call_id` 要等该接口返回才有 —— 死循环。
+ *
+ * 改用「会话 ID + 主叫临时公钥」：
+ *  - 主叫发请求前就能算（自己有会话 ID 和自己的 eph 公钥）；
+ *  - 被叫从 `call:incoming.eph_pub` 拿到同一个值，也能算；
+ *  - 每通电话 eph 都是新的 → salt 唯一，前向保密不受影响；
+ *  - 服务端从不校验 salt（它算不出 call_key），后端契约不变。
+ *
+ * 前端实现见 docs/CALL_FRONTEND_REFERENCE.md §1。
+ */
+export function callKeySalt(conversationId: string, callerEphPub: string): string {
+  return `${conversationId}:${callerEphPub}`;
+}
+

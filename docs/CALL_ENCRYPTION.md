@@ -44,13 +44,23 @@
 `call_key` 由双方用现有设备身份密钥 + 临时密钥派生，服务端没有私钥 → 无法计算。
 
 ```
+salt     = conversationId + ":" + caller_eph_pub      ← 双方都能算，且每通电话唯一
 call_key = HKDF-SHA256(
   X25519(eph_self, IK_peer) ‖ X25519(IK_self, IK_peer),
-  salt = call_id,
+  salt = salt,
   info = "burnmsg-call-v1",
   32
 )
 ```
+
+> **为什么不能用服务端 `call_id` 当 salt**：`POST /calls` 的 body 里必须带
+> `fp_mac` / `payload`，而这两者都依赖 `call_key`；此时客户端还没拿到服务端生成的
+> `call_id` —— 死循环。
+> 改用 `conversationId + caller_eph_pub` 后：
+> - 主叫在发请求前就能算（知道自己会话 ID 和自己的临时公钥）；
+> - 被叫从 `call:incoming.eph_pub` 拿到同一个值，也能算；
+> - 每通电话 `eph` 都是新的 → salt 每通唯一，前向保密不受影响；
+> - **服务端从不校验 salt**（它根本算不出 call_key），所以后端契约完全不受影响。
 
 ---
 

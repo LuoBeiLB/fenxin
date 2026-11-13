@@ -5961,7 +5961,9 @@ paths:
         - `eph_pub`：主叫临时 X25519 公钥；
         - `fp_mac`：主叫用 call_key 对自身 DTLS 指纹做的 HMAC（由被叫校验）；
         - `payload`：call_key 加密后的 offer SDP（服务端不解析）。
-        call_key = HKDF(X25519(eph, IK_peer) ‖ X25519(IK_self, IK_peer), salt=call_id, info="burnmsg-call-v1")。
+        call_key = HKDF(X25519(eph, IK_peer) ‖ X25519(IK_self, IK_peer), salt=conversationId + ":" + caller_eph_pub, info="burnmsg-call-v1")。
+        注意：salt 不用服务端 call_id —— 请求体里的 fp_mac / payload 都依赖 call_key，
+        而 call_id 要等本接口返回才有，会形成死循环；用「会话 + 主叫临时公钥」双方都能提前算。服务端不校验 salt。
         媒体本身走 WebRTC DTLS-SRTP，1:1 直连或经 TURN 中继，服务端无法解密。
 
         【规则】

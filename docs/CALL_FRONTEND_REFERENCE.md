@@ -15,7 +15,14 @@ import { loadIdentity, genKeyPair, dh, unb64, b64 } from './e2e'   // 需从 e2e
 
 const enc = new TextEncoder()
 
-export async function deriveCallKey(ephPair, peerIKPubB64, callId) {
+/**
+ * @param conversationId 会话 ID
+ * @param callerEphPub   主叫临时公钥（base64）—— 被叫从 call:incoming.eph_pub 拿
+ *
+ * salt = conversationId + ":" + callerEphPub
+ * 双方都能算，且每通电话唯一；服务端不校验 salt。
+ */
+export async function deriveCallKey(ephPair, peerIKPubB64, conversationId, callerEphPub) {
   const peerPub = unb64(peerIKPubB64)
   const s1 = await dh(ephPair, peerPub)          // X25519(eph, IK_peer)
   const s2 = await dh(loadIdentity(), peerPub)   // X25519(IK_self, IK_peer)
@@ -26,7 +33,7 @@ export async function deriveCallKey(ephPair, peerIKPubB64, callId) {
   return crypto.subtle.deriveKey(
     {
       name: 'HKDF', hash: 'SHA-256',
-      salt: enc.encode(String(callId)),
+      salt: enc.encode(`${conversationId}:${callerEphPub}`),
       info: enc.encode('burnmsg-call-v1'),
     },
     hk,
@@ -38,7 +45,8 @@ export async function deriveCallKey(ephPair, peerIKPubB64, callId) {
 ```
 
 - **只有双方**能算出来：服务端没有 `IK` 私钥；
-- `call_id` 参与 salt，保证每通电话的密钥不同（前向保密）。
+- salt 绑定「会话 + 主叫临时公钥」，每通电话唯一（前向保密）；
+- 主叫**发请求前**就能算（不需要服务端先给 `call_id`），被叫从 `call:incoming.eph_pub` 也能算。
 
 ---
 
@@ -109,8 +117,9 @@ export async function startCall({ conversationId, peerIKPub, kind }) {
   const turn = await api.getTurnCredentials()          // GET /calls/turn-credentials
 
   const eph = await genKeyPair()
-  const callId = crypto.randomUUID()                   // 先本地生成，用于派生 call_key
-  const callKey = await deriveCallKey(eph, peerIKPub, callId)
+  const ephPub = b64(eph.pub)                          // 43 字符，去填充，与后端正则一致
+  // salt 用「会话 + 主叫临时公钥」：发请求前就能算，不需要等服务端返回 call_id
+  const callKey = await deriveCallKey(eph, peerIKPub, conversationId, ephPub)
 
   const pc = new RTCPeerConnection({
     iceServers: [{ urls: turn.urls, username: turn.username, credential: turn.credential }],
@@ -131,7 +140,7 @@ export async function startCall({ conversationId, peerIKPub, kind }) {
   const res = await api.startCall({
     conversation_id: conversationId,
     kind,
-    eph_pub: b64(eph.pub),          // 43 字符需去填充，与后端正则一致
+    eph_pub: ephPub,
     fp_mac: await fingerprintMac(callKey, fp),
     payload: await seal(callKey, pc.localDescription.sdp),
   })
@@ -140,9 +149,9 @@ export async function startCall({ conversationId, peerIKPub, kind }) {
 }
 ```
 
-> 注意：后端返回的 `call_id` 以服务端为准；但 `call_key` 的 salt 必须用**同一个** id。
-> 若服务端 id 与本地不同，需要在拿到响应后重新派生一次（推荐：先 `POST /calls` 拿到 id，
-> 再 `setLocalDescription`；或双方约定用服务端 id 作 salt，并重新 seal 一次 SDP）。
+> 注意：`call_key` 的 salt 与 `call_id` 无关（用 `conversationId + ':' + 主叫 eph_pub`），
+> 所以主叫可以在 `POST /calls` **之前**就完成加密；服务端返回的 `call_id` 只用于后续
+> `accept / hangup / ice` 的路径参数。
 
 ---
 
@@ -151,7 +160,8 @@ export async function startCall({ conversationId, peerIKPub, kind }) {
 ```js
 export async function acceptCall(incoming, peerIKPub) {
   const eph = await genKeyPair()
-  const callKey = await deriveCallKey(eph, peerIKPub, incoming.call_id)
+  // 用 incoming.eph_pub（主叫临时公钥）复算同一个 salt
+  const callKey = await deriveCallKey(eph, peerIKPub, incoming.conversation_id, incoming.eph_pub)
 
   // ① 先校验主叫指纹 MAC —— 失败直接挂断
   if (!(await verifyFingerprintMac(callKey, incoming.fp, incoming.fp_mac))) {
@@ -216,7 +226,7 @@ ws.on('call:ended', () => cleanup())                // 释放轨道 + close pc
 | # | 事项 | 原因 |
 |---|---|---|
 | 1 | **校验 `fp_mac` 后才能 `setRemoteDescription`** | 否则信令服务器可替换指纹做 MITM |
-| 2 | `call_key` 的 salt 用**服务端返回的 call_id** | 两端 salt 不一致会解不开 |
+| 2 | `call_key` 的 salt 用 `conversationId + ':' + 主叫 eph_pub` | 两端一致；不依赖服务端先发 `call_id`（否则死循环） |
 | 3 | 私密会话只用绑定设备接听 | 后端已按 `e2e_device_a/b` 推 `call:incoming` |
 | 4 | 挂断 / ended 时 `pc.close()` + `track.stop()` + `revokeObjectURL` | 防麦克风/摄像头常驻 |
 | 5 | ICE 候选乱序时先缓存，`setRemoteDescription` 后补齐 | 弱网常见 |
