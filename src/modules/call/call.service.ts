@@ -14,6 +14,7 @@ import { ConversationMember } from '../../entities/conversation-member.entity';
 import { Device } from '../../entities/device.entity';
 import { AppUser } from '../../entities/app-user.entity';
 import { EventsGateway } from '../events/events.gateway';
+import { MessageService } from '../message/message.service';
 import { WS_EVENTS } from '../events/events.types';
 import { AcceptCallDto, CreateCallDto } from './dto';
 import { CallSignalAck, CallView } from './dto/response';
@@ -38,6 +39,7 @@ export class CallService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly events: EventsGateway,
+    private readonly messageService: MessageService,
   ) {}
 
   // ===================== 发起 =====================
@@ -370,6 +372,8 @@ export class CallService {
       reason,
       at: now.toISOString(),
     });
+
+    await this.writeRecord(call);
   }
 
   /** 结束通话：状态 + ended_at，推 call:ended 给双方设备 */
@@ -398,6 +402,51 @@ export class CallService {
         at: now.toISOString(),
       },
     );
+
+    await this.writeRecord(call);
+  }
+
+  /**
+   * 写通话记录消息（V7.0）。
+   *
+   * 只是**摘要**：`语音通话 · 01:23` / `视频通话 · 未接听` / `视频通话 · 已拒接`，
+   * 不含任何通话内容。记录随会话焚毁或私密会话关闭一起物理删除。
+   *
+   * 失败不抛出：会话可能已被并发删除（例如私密会话刚被关闭），不能影响信令主流程。
+   */
+  private async writeRecord(call: Call): Promise<void> {
+    const label = call.kind === 'video' ? '视频通话' : '语音通话';
+    let text = `${label} · ${this.formatDuration(call)}`;
+
+    if (call.state === 'missed') {
+      text = `${label} · 未接听`;
+    } else if (call.state === 'rejected') {
+      text = `${label} · 已拒接`;
+    }
+
+    try {
+      await this.messageService.sendMessage({
+        conversationId: call.conversation_id,
+        senderId: call.caller_user_id,
+        deviceId: call.caller_device_id,
+        type: 'call',
+        content: text,
+      });
+    } catch (err: any) {
+      this.logger.warn(`call record skipped call=${call.id} err=${err?.message || err}`);
+    }
+  }
+
+  /** 秒 → `m:ss` 或 `h:mm:ss` */
+  private formatDuration(call: Call): string {
+    if (!call.accepted_at || !call.ended_at) return '未接通';
+    const sec = Math.max(0, Math.round((call.ended_at.getTime() - call.accepted_at.getTime()) / 1000));
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    const mm = String(m).padStart(2, '0');
+    const ss = String(s).padStart(2, '0');
+    return h > 0 ? `${h}:${mm}:${ss}` : `${m}:${ss}`;
   }
 
   private assertCalleeDevice(call: Call, userId: string, deviceId: string): void {

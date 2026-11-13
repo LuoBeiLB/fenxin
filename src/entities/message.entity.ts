@@ -1,6 +1,6 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, Index } from 'typeorm';
 
-export type MessageType = 'text' | 'image' | 'voice' | 'video' | 'file';
+export type MessageType = 'text' | 'image' | 'voice' | 'video' | 'file' | 'call';
 
 @Entity('messages')
 // 焚毁调度扫描索引：规则 A/B 都是 is_destroyed=0 + 时间条件

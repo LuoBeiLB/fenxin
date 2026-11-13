@@ -286,13 +286,15 @@ export class MessageService {
       throw new BadRequestException('文本消息 content 不能为空');
     }
     // V6.2 私密会话强制加密：不允许在私密会话里发明文
-    if (conv.e2e_mode === 1 && !isEncrypted) {
+    // 例外：type=call 是服务端生成的通话摘要（仅时长/状态，不含用户内容）
+    if (conv.e2e_mode === 1 && !isEncrypted && params.type !== 'call') {
       throw new BadRequestException({
         code: 'E2E_ENCRYPTION_REQUIRED',
         message: '私密会话必须加密发送（cipher_text / cipher_nonce / sender_ephemeral_pubkey）',
       });
     }
-    if (params.type !== 'text' && !params.fileUrl) {
+    // 通话记录（V7.0）：系统生成的摘要消息，不需要附件
+    if (params.type !== 'text' && params.type !== 'call' && !params.fileUrl) {
       throw new BadRequestException(`${params.type} 消息 file_url 不能为空`);
     }
 

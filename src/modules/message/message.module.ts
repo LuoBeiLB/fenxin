@@ -13,6 +13,6 @@ import { PushModule } from '../push/push.module';
   imports: [OssModule, BurnSettingModule, PushModule],
   controllers: [MessageController],
   providers: [MessageService, DestroyService, BurnScheduler],
-  exports: [DestroyService],
+  exports: [DestroyService, MessageService],
 })
 export class MessageModule {}
