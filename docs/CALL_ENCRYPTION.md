@@ -238,7 +238,8 @@ content = "语音通话 · 01:23 已接通"（或 "未接听" / "已拒接"）
 | 变量 | 默认 | 说明 |
 |---|---|---|
 | `TURN_URLS` | stun 公共服务器 | `turn:host:3478,turns:host:5349` |
-| `TURN_SECRET` | 空 | 与 coturn `static-auth-secret` 一致；为空则 503 |
+| `TURN_SECRET` | 空 | 与 coturn `static-auth-secret` 一致；为空则只下发 STUN（`turn_enabled=false`，不再 503） |
+| `STUN_URLS` | 空 | 自建 STUN 列表（可复用 coturn 的 3478）；**不内置任何第三方公共 STUN** |
 | `TURN_TTL_SECONDS` | 3600 | 临时凭据有效期 |
 | `CALL_RING_TIMEOUT_SECONDS` | 45 | 振铃超时 |
 | `CALL_MAX_HOURS` | 4 | 通话最长时长（兜底挂断） |

@@ -6025,17 +6025,24 @@ paths:
   /calls/turn-credentials:
     get:
       tags: [通话]
-      summary: 获取 TURN 临时凭据（1 小时有效）
+      summary: 获取 ICE 服务器配置（STUN 可无认证；TURN 临时凭据 1 小时）
       description: |-
-        【用途】跨网通话需要 TURN 中继。服务端按 coturn `use-auth-secret` 规则派生临时凭据：
+        【用途】返回 ICE 服务器列表。TURN 地址按 coturn `use-auth-secret` 规则派生临时凭据：
 
         `username = "<过期时间戳>:<userId>"`，`credential = base64(HMAC-SHA1(TURN_SECRET, username))`
 
+        【降级】未配置 `TURN_SECRET` / `TURN_URLS` 时**仍返回 200**：
+        `urls` 只含 STUN（可能为空数组），`username` / `credential` 为 null，`ttl` 为 0，
+        `turn_enabled=false`。前端据此提示「当前网络可能无法建立通话」，但仍应尝试直连。
+
+        【隐私】服务端**不内置任何第三方公共 STUN**（如 Google）；
+        STUN 地址只能由部署方通过 `STUN_URLS` 配置（推荐直接复用自建 coturn 的 3478）。
+        公共 STUN 会看到用户公网 IP、端口与呼叫时间，属于元数据外泄。
+
         【安全】前端拿不到长期密码；服务端不落库、日志不打印 credential。
-        未配置 `TURN_SECRET` 时返回 503 `TURN_NOT_CONFIGURED`。
       responses:
         '200':
-          description: 成功
+          description: 成功（`turn_enabled=false` 表示只下发了 STUN）
           content:
             application/json:
               schema:
@@ -6049,15 +6056,24 @@ paths:
                       urls:
                         type: array
                         items: { type: string }
-                        example: ['turn:turn.example.com:3478', 'turns:turn.example.com:5349']
-                      username: { type: string }
-                      credential: { type: string }
-                      ttl: { type: integer, example: 3600 }
-        '503':
-          description: 未配置 TURN_SECRET（TURN_NOT_CONFIGURED）
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+                        example:
+                          ['stun:turn.example.com:3478', 'turn:turn.example.com:3478', 'turns:turn.example.com:5349']
+                      username:
+                        type: string
+                        nullable: true
+                        description: 未启用 TURN 时为 null
+                      credential:
+                        type: string
+                        nullable: true
+                        description: 未启用 TURN 时为 null
+                      ttl:
+                        type: integer
+                        example: 3600
+                        description: 未启用 TURN 时为 0
+                      turn_enabled:
+                        type: boolean
+                        example: true
+                        description: false 时前端应提示网络受限，但仍尝试直连
 
   /calls/{id}/accept:
     post:

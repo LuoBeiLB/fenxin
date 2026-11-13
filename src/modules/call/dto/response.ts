@@ -58,17 +58,30 @@ export class CallSignalAck {
   pending: boolean;
 }
 
-/** TURN 临时凭据（coturn use-auth-secret 派生，1 小时有效） */
+/** ICE 服务器配置（STUN 可无认证；TURN 用临时凭据，1 小时有效） */
 export class TurnCredentialsView {
-  @ApiProperty({ description: 'TURN/STUN 地址列表', type: [String] })
+  @ApiProperty({
+    description:
+      'ICE 服务器地址（stun: / turn: / turns:）。未配置 TURN 时只含 STUN；都未配置时为空数组（仅 host 候选）',
+    type: [String],
+  })
   urls: string[];
 
-  @ApiProperty({ description: '用户名（格式: <过期时间戳>:<userId>）' })
-  username: string;
+  @ApiProperty({
+    description: 'TURN 用户名（格式: <过期时间戳>:<userId>）；未启用 TURN 时为 null',
+    nullable: true,
+  })
+  username: string | null;
 
-  @ApiProperty({ description: '临时密码（HMAC-SHA1 派生，不落库）' })
-  credential: string;
+  @ApiProperty({ description: 'TURN 临时密码（HMAC-SHA1 派生）；未启用 TURN 时为 null', nullable: true })
+  credential: string | null;
 
-  @ApiProperty({ description: '有效期（秒）' })
+  @ApiProperty({ description: '凭据有效期（秒）；未启用 TURN 时为 0' })
   ttl: number;
+
+  @ApiProperty({
+    description:
+      '是否启用 TURN 中继。false 时前端应提示「当前网络可能无法建立通话」，但仍应尝试直连（STUN/host）',
+  })
+  turn_enabled: boolean;
 }
