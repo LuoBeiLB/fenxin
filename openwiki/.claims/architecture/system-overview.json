@@ -1,0 +1,238 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:9bbb2322c2f7003cbfa3421c93d428f27863eac767c8ef3fb65c0e8a84d16867",
+  "claims": [
+    {
+      "id": "claim_68c7cf856d30401581e556a2104ed3c8",
+      "statement": "The backend is a single NestJS application whose root AppModule directly imports 24 feature modules (no intermediate feature-module layering), plus process-level infrastructure: pino LoggerModule, TypeOrmModule.forRoot for MySQL, ScheduleModule.forRoot, ThrottlerModule.forRoot, and ServeStaticModule for /uploads.",
+      "evidence": [
+        {
+          "resource": "repo://src/app.module.ts",
+          "version": "repo-file-v1:sha256:6d9bf5446bdd718d430f4821d50f315bb794772389a4dc8bbccef09ef4018e23"
+        },
+        {
+          "resource": "repo://src/main.ts",
+          "version": "repo-file-v1:sha256:1e373a3942866c417d438d7818bcb177e9e217d6ef56db520a071487fa1fb2f4"
+        }
+      ]
+    },
+    {
+      "id": "claim_058cdabbaf25422b816cd623ba6d8f17",
+      "statement": "Global request handling is registered as DI providers via APP_GUARD / APP_INTERCEPTOR / APP_FILTER in AppModule.providers, in the fixed order ThrottlerGuard → JwtAuthGuard → RolesGuard → TransformInterceptor → HttpExceptionFilter, so throttling happens before token verification and role checks run only after JwtAuthGuard has populated req.user.",
+      "evidence": [
+        {
+          "resource": "repo://src/app.module.ts#L135-L150",
+          "version": "repo-lines-v1:sha256:3baae898a15968a96b5250c853c12f304453fcb5745027bf07fef04b5eb5eb05:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlOTQ1OTYwMTBkZGE4NTExM2NjMTVkZThhYTc2ZDUzNGNhMGYwNjYzODA2YWJjYWY2YTBiMDI5Y2YwZmRlMWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzZDQ0M2M5ZGExZWIzYmIwZDk4ODI2NWUwODE0MzBkNzZkMGU0YzM0MTcyZmY1Njg5MzNkMzQ4MTRkYWVhOGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5N2VlNDc0ZTg4OGNlY2EyOTYwZGY4M2U2NzBjOTMwMGY4ZGM4YWZhNDYwZDM4NjYxMjI5NmE0MWUzNjUzNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYyZTY0OTE4NmZmYmRkZWNlMDUyMTJjMjRiMGNiZThiMzc1YWE1ZjJlOTRmOGVjZmZkN2RiOTdkNjhmYTI2ODgifQ"
+        },
+        {
+          "resource": "repo://src/common/guards/jwt-auth.guard.ts#L103-L107",
+          "version": "repo-lines-v1:sha256:b705792c1c94bc9c14e517f30e5423c3d85e06470edc8666433d68e9cfcf91e4:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGM1OWM5M2YzZjYzZTJhMmY0NTFhNDhiZWM1MmYwOTcxZjQ2NTFmNzVhMjMxMTk3YWJmMzRhNDAxZjVlNDVmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWVkYmM1Y2M5NzhhNDlkMmVlNGRhZGE0MTdlZjhhZGY5OWQ2ZDZkMzM0ZDEwOGU3YjIwOTJkY2ZlZmE0N2UxNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWUyYTRkOWE3ZGQyZGRkYzBlMmUzOTU3YzVjZTRmOGYzZjhlNDU1MDU2ZDlhMmVmOGQzMjFiM2M5MzVkN2NhYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWRhZWE0OGQyMjg2MGIwZDViODRiNmY4NmZhZTdjMWU2YTE5ODFkMTJkMDVkZWVjNzA2ZWMzNGRlOTA3MmExOCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_59bfcd3c87954c83957d76332c7d6f6a",
+      "statement": "bootstrap() in main.ts assembles the HTTP layer in a fixed order: create the app with bufferLogs and hand all NestJS loggers to pino, set the global route prefix 'api/v1', install a whitelist/transform ValidationPipe, enable CORS from the CORS_ORIGINS list, optionally mount /api-docs, then listen on PORT defaulting to 9091.",
+      "evidence": [
+        {
+          "resource": "repo://src/main.ts#L41-L92",
+          "version": "repo-lines-v1:sha256:f1dc845f95d36421b056189b261d1f98adfef9d1914996bb6ef8964b740675c1:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmZmU4MTYwZTg0Yjk3YWMxZGQ3ZGI2MjQ4Y2I3ZDAyMGY1YjIzOTQyMmJjOWNhODA3N2E3MmRkZTQ0ODU5NWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiZmJkN2RhNmNlY2ViMTA5NzA4OWExNjFlNzg0Mzc1ZjE4ZTMxYjUwODI0ZTVhNWJkMDNlODllNDRhMWFjNDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRiNjA0NTliYjFjMGRhOTBiYjNhNGFiNGQzNGViZjlhZTU3N2QzZTZkMzE5ODQ4ZjE0NjMwMDU2NTIyNzczZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2f0d9624cda44b47b728261fd612c347",
+      "statement": "The literal string '/api/v1' is hardcoded in more than one place: the global prefix in main.ts and the FORCE_CHANGE_PWD_WHITELIST regexes in JwtAuthGuard (plus the socket.io path), so changing setGlobalPrefix silently breaks forced-password-change whitelisting.",
+      "evidence": [
+        {
+          "resource": "repo://src/common/guards/jwt-auth.guard.ts#L28-L35",
+          "version": "repo-lines-v1:sha256:83c306c5fc482ab414b6dfc1d023792c60faae5e40a5e85c2320758a70f506a7:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDZjN2E5YWQxMzkyZTE5YWI2Mjc4NzUyNWFhZTMxNzczMWM1ZmVkZDNmNDdjZjAyMGNmYjgwMDkyMjIwNTExMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjAyZDJjMGQ2ZGM1ZTc0ZDkyZmExNGI5MWRiZWEyNjQwOTBiZWIzNWZkYjkxODhkOWIzNDExODFkY2U5ZjRjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDkwMTVkZWU3OWI4ODRmMmNhMjBlZjY0ZTFhNTc0ZTc1OWEyZjA1ZDBmODYyZTNjM2I4NzhkN2VjMWZhNTQ5MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjg2YTNmNzUzYTIzZWI0OWIyOTlkYjY2MjdiNTgzYzMxM2NjYTJhODM3ZDg1YmYwNmJhMmFlYTM2MGUxZmQyMiJ9"
+        },
+        {
+          "resource": "repo://src/main.ts#L46-L46",
+          "version": "repo-lines-v1:sha256:4990eb6ccdb0fefcc3c9a883c879c9866be33931caaabf3662d7ac4c413ec8b3:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDk5MGViNmNjZGIwZmVmY2MzYzlhODgzYzg3OWM5ODY2YmUzMzkzMWNhYWFiZjM2NjJkN2FjNGM0MTNlYzhiMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDk5MGViNmNjZGIwZmVmY2MzYzlhODgzYzg3OWM5ODY2YmUzMzkzMWNhYWFiZjM2NjJkN2FjNGM0MTNlYzhiMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGFlNjhkZGY2ZTAyZGU0MjY0NGIyNzNlOWE4N2I0NTQyNmZjYjU2ZTYyODZhZjU5MDcyM2U5ZTlkNGNiOTlmNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjYwN2RjMTg3NzJlZDU0ZDA4MjYyN2EyMjA0MDljZTc3NGRmYzQwMGNkZjlhZTEzMjM3OGMyN2E4ZjgyMGU5YyJ9"
+        },
+        {
+          "resource": "repo://src/modules/events/events.gateway.ts#L29-L33",
+          "version": "repo-lines-v1:sha256:475724f751ab29557332a1a3b7fc55bae69c06e7a7c3be3f71677b417b7cd1ed:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjMxYTYyYmJkMDE5OTI5MWNhNTBkZjhhOTQ3ZjYwNGJhNDA0YTE1MmFlYmNmNDIyMTc5M2Y3MDljNTNmY2U3ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWMzZjU3ZDFiM2E2ZDYwZmU0NjMyNjAyY2E1ZmM2ZWQyOTI1MTYyZWJlN2FjNzEyMjRhODExZDA5YjFkMjBkOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWYxOTQ4MzQwZGZjMjY0YTcxNTJlMWM0YWVlNGQ3MmY0MzdmZTlhZTgwNzZjNDViODVhMzRhZTViMGZkNzk1ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjZlZjU2MjU4MDZlMjQ0ZWZkN2VjNGY1NjAyMmRlMzJlMTU5MzkwNGYyZjYzMGFhMzQyZWMzODg2M2I1ZGE4NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5760a684b95a4faa90c1774b84fe581a",
+      "statement": "Five modules are marked @Global (AuthCacheModule, TokenModule, EventsModule, AuditModule, OssModule), which lets a dozen services inject EventsGateway / OssService / AuditService / TokenService without any module-level import; the module graph therefore no longer expresses who depends on push, storage, or audit.",
+      "evidence": [
+        {
+          "resource": "repo://src/common/cache/auth-cache.module.ts",
+          "version": "repo-file-v1:sha256:0d8874074b2827224520dcc8ecd9e38febc1657b0062af5fee816de7bc626da9"
+        },
+        {
+          "resource": "repo://src/modules/audit/audit.module.ts",
+          "version": "repo-file-v1:sha256:51f2c16c024e2558dbc6a6c4518989bfb79191ac9495f45beb860efa0066324b"
+        },
+        {
+          "resource": "repo://src/modules/auth/token.module.ts",
+          "version": "repo-file-v1:sha256:e7dce585b3148babe1a0c1dc919e4c7f041992e9ce2b7a16b0a035c658f66477"
+        },
+        {
+          "resource": "repo://src/modules/events/events.module.ts",
+          "version": "repo-file-v1:sha256:72427c0dd50b7f5e0f4968c3817c6e0b471151774289b0b4ad6deb143d7825fd"
+        },
+        {
+          "resource": "repo://src/modules/upload/oss.module.ts",
+          "version": "repo-file-v1:sha256:1238183857d15a83733eebbfd0b274b411006f434eff9b7764f27327f22c780f"
+        }
+      ]
+    },
+    {
+      "id": "claim_f51b3a1d7b434e1f8a69dd6ac9af5a11",
+      "statement": "Only four cross-module import edges exist in the feature module graph, all one-directional: AuthModule imports E2eModule (close bound secret sessions on device removal) and KeysModule (delete the device key), MessageModule imports BurnSettingModule (resolve default burn TTL) and PushModule (offline push), AccountModule imports GroupModule (dissolve owned groups on account deletion), and AdminModule imports AuditModule.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/account/account.module.ts",
+          "version": "repo-file-v1:sha256:2b067b8f261a20c245d2f80b28add0f4c560c7cc12273319f1b95a33c64c570b"
+        },
+        {
+          "resource": "repo://src/modules/admin/admin.module.ts#L15-L21",
+          "version": "repo-lines-v1:sha256:c200d37ac155d756c78cf8586ec61f369c08167fd9ba963aa12396887dd166d9:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI4ZmZhZjRjNmQwMjFmZWE1MzgwYzQwMjc1Yjc4MzQ1NDIwNmVkM2Q2MmM0MmY3ODFiMGUxYjJkOTY4NzQ5NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWJkYTMwZjUzZmZlM2Q1Zjg3OWMyZWNlODExZWQ3ZjhiYWQ1ZTc2NGFhMmZhZWRhYzBhMmJiMzA1ZDgwZGFlNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmE4OTFjYjUwODJkODgwYTRiM2MwN2IwNDNiNGE2OWZkOWVlMmVhNzI5ZTA4OGEyZTllMjNmYjQzMmY5YjgzNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://src/modules/auth/auth.module.ts",
+          "version": "repo-file-v1:sha256:122cb1f01b78d3899909b6c77a57d177f9650e4ce91bda3630b1e522f10aff2f"
+        },
+        {
+          "resource": "repo://src/modules/message/message.module.ts",
+          "version": "repo-file-v1:sha256:50094bb0ef8e25c120db00228742f7ffc4009cbedbbacb7df6399f99663301d1"
+        }
+      ]
+    },
+    {
+      "id": "claim_2953d1330acd4412ac788cdecf02dc1f",
+      "statement": "Background work is entirely in-process @Cron jobs enabled by ScheduleModule.forRoot: PresenceScheduler sweeps stale online devices every minute, while BurnScheduler marks expired messages destroyed every minute (phase 1, mark only, batch 500) and twice? no — hourly drives DestroyService.purgeConfirmedOrExpired() as the phase-2 fallback.",
+      "evidence": [
+        {
+          "resource": "repo://src/app.module.ts#L113-L113",
+          "version": "repo-lines-v1:sha256:867018941a45bd058f803180e576add56a6b359ce8627bce20ea7415e5aaf315:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODY3MDE4OTQxYTQ1YmQwNThmODAzMTgwZTU3NmFkZDU2YTZiMzU5Y2U4NjI3YmNlMjBlYTc0MTVlNWFhZjMxNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODY3MDE4OTQxYTQ1YmQwNThmODAzMTgwZTU3NmFkZDU2YTZiMzU5Y2U4NjI3YmNlMjBlYTc0MTVlNWFhZjMxNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTNiZGI2NGViMjkxOWRjZDBhOGRiOTA3NWUxMDVkMjE0ZjgyNWUxMTMzYTM0YzgzMDVkOTM5NWIzNzk1ZDJkNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDQwZjExMzNkZmQ3YjM1ZjJjMTNkYTllYWM0ZDE3ZTU5NDdhZmMzMGUzMmM0NDg3Y2I2ZTY5ZmUyNzAwZGFmYiJ9"
+        },
+        {
+          "resource": "repo://src/modules/auth/presence.scheduler.ts#L16-L41",
+          "version": "repo-lines-v1:sha256:c35f065232604e064ef18058b2b1eaa1ec75a54ce7fda2e215816e5e28c22b95:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyM2NiNGMxM2Q2Nzc1OWQ1NGY3NjcxZDQ0MDM0OTcyZDA5MDNhMzlkMDhhZmFlNzNiYjk4MWViOWFiMGRjZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2MWU5Mzk3YjNmNzMxYTQ0NjAwYzRlZTUxMDQxYWFlMmM0Y2MxOTg0YTNkNzdjYjk0NDQwYWQ0YmI2ODk1NjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmNDVhMGE4MDg0NDdmODJjMjVkOGMwNDQ2NDE4Y2NmODk1NjkzNzFjZjU5MmZmYzg4Y2QzOTIxNGYwZmQ5MzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzYzI3NDVlZDIxZTljNDM5ZDllYWVkZjgxOWUzMDY4ZjhlNDAyZDQ0MGRmMWM5MWVkODliZjdlZDQwNzUxMDYifQ"
+        },
+        {
+          "resource": "repo://src/modules/message/burn.scheduler.ts#L50-L80",
+          "version": "repo-lines-v1:sha256:482b87d744ffebda54327b9fe96314ed3863da559222923f43c0b4b7d8e84980:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMjc1NzUyNTRmMGI2YTQyYjBlZjBmNDFjNjkyMTRkZmVmYzBmZGNkNGYzNmNiN2EyMmM2YzU3MjE5NDI3ZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkYjI4MTk5N2NjOTUxOTgxNmZkMmZlMGQ3MDZkMWQ2Y2ExMmNiZTg2ODIyYWNiNWZhOWU3ODM3NDJmNjNlZjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEyMDIyYjc5MjhjMTU1NjQ5YTJjNWUyNGY4NjNhODhkOWQxYjdlNzdkOGM5MzI3MmUxNjkyMDhhMjAzMmM2YjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJjOWE5MTdlZWU5YmM0YzBiYTBkMjI0NDJlNjBlNzY1OWZhMjE2ZDdjYTQxZjJmYWJmNmU1ZTcyYTUwOWRjNDUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_804828cce87947fa90ebb57c1124f1a2",
+      "statement": "Scaling to multiple instances breaks four things because no runtime state is shared across processes: AuthCacheService.invalidate() only clears the local Map so disabled accounts and removed devices stay authorized up to the 30s TTL on other replicas; ThrottlerModule uses default in-process storage so the 300/min-per-IP and 5/min login limits multiply by replica count; EventsGateway has no Redis adapter so server.to(room).emit() reaches only sockets on the emitting replica; and each replica runs every @Cron job.",
+      "evidence": [
+        {
+          "resource": "repo://docs/ONLINE_PRESENCE.md#L326-L326",
+          "version": "repo-lines-v1:sha256:6a7a9efb4d807a4acd438dc4b51a93a8d463ef45da4f2b17ca4f874bea9cbc11:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmE3YTllZmI0ZDgwN2E0YWNkNDM4ZGM0YjUxYTkzYThkNDYzZWY0NWRhNGYyYjE3Y2E0Zjg3NGJlYTljYmMxMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmE3YTllZmI0ZDgwN2E0YWNkNDM4ZGM0YjUxYTkzYThkNDYzZWY0NWRhNGYyYjE3Y2E0Zjg3NGJlYTljYmMxMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDI0YWNiNjcyZGU2ZTJjNDJlZjg4YTkyZjdjMjMwNGYzYjEzMDRjNGM4NzlkMjU4YzhlMDZkMWYwZWI5ZTc3ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWQ1NTg4ZjU5NDI5MjExZTFjZWEzMDA3OWZmNDY1ODcwNDYwYzgxYjE0YjFiYzJlNjA5MGY2ZDVkZWMwM2ZjNyJ9"
+        },
+        {
+          "resource": "repo://src/app.module.ts#L115-L115",
+          "version": "repo-lines-v1:sha256:52b09ce0f032129a8924fdcce7c078d2f9c7687b30610940ee11e0d6580feb14:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTJiMDljZTBmMDMyMTI5YTg5MjRmZGNjZTdjMDc4ZDJmOWM3Njg3YjMwNjEwOTQwZWUxMWUwZDY1ODBmZWIxNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTJiMDljZTBmMDMyMTI5YTg5MjRmZGNjZTdjMDc4ZDJmOWM3Njg3YjMwNjEwOTQwZWUxMWUwZDY1ODBmZWIxNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWZmZjU3ZmZmM2ZlZTRhYzBlOTg3ZThiMDcxNDQ1NjhjYTRhMjBlMDA0MGRhNWI4NDg1MDNkYzE2MDhlN2EwYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2FhNmM3ODlkMGZjMzMxM2FkNzE5MTI0NmEzMjk2YmU4NDQ5MmFlNWY4YjkyNzBiZjUxZDMwOWNjMWU1NGYyNSJ9"
+        },
+        {
+          "resource": "repo://src/common/cache/auth-cache.service.ts#L30-L48",
+          "version": "repo-lines-v1:sha256:d36e95669551c3da543068aecff7e007464a86257ba38cd14e4501cac2089911:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlYzljMDBiZTZhOGFlMGZlOTc4OTY5NTk4NTBiYmIwNzcyOTU2MjFlMTVhMGVmY2YyNDFjYTVhN2E5YmNlNWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmMGMyZTIzYzAxNTQ5YzQ5OTM4YzJmZWFmN2MzOGM3NjJhNmU0YThjYzAzODYzMDNhOTM0MTcwMmU3MDQ4OTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjczNzdmMmZhMTg4ZWEwY2MzZGM2MmE2YmRhMDJiYWMxYzExZjljNTdmNjEyOGNiZmQ4NWE4NjM4Y2FmYzNjMTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMzZjg0YzM5ZDhkNDk3MmI0ODgzMGNkOTQ3ZGI5ZDRlYjYxYjVkNTc3ZTE0MTI2YjZkNGQyNDVhMjMwODZlOTcifQ"
+        },
+        {
+          "resource": "repo://src/modules/events/events.gateway.ts#L154-L165",
+          "version": "repo-lines-v1:sha256:57f98f91bc55641106449ca58ad22108be00eaf565987ec3cb429bf30f1576f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0MmY2MTI1YmU0ZWZkNmY0Yjg2NDhiZjU1Y2YzYjU4NTZmZjVmYmZlZTFlZTE5YjYzZDhkZDFkMDBkMGQ5ZmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1NjA5ZmU0NTk3OTA1NzBjMDc2NjJkZTZmNTg4YTY1NmJlNDlkYzE4NGQ2ODllMDhjMTgwYmQxYzA5Yjc4MjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxMjE5NWRkMjA1YjA1MmM3YTJhZGQ2MTVjNWQwZmUxYWU0NzMwMjE4YmFjMWFjOTNiZmIyNmZjNjY2ZTMyNGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFhNjgwOGMxODAzYmY4MjU1MDMyOTY1NjRkNjY0MmM3NzdmMDI1M2VhNjRjMmNmOTQzNGE5NTliN2YyNzc5Y2QifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8342584cc1e54c0a8cdd33954b7cde9f",
+      "statement": "devices.socket_count is a database column, so multi-instance presence counting stays correct (every replica increments/decrements the same row); what breaks is cross-replica room broadcast, not the online counter.",
+      "evidence": [
+        {
+          "resource": "repo://docs/ONLINE_PRESENCE.md#L105-L105",
+          "version": "repo-lines-v1:sha256:ce017c59e217da0246a1017cbafa9a260cc92302bade17f9c616a47e33f574b6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2UwMTdjNTllMjE3ZGEwMjQ2YTEwMTdjYmFmYTlhMjYwY2M5MjMwMmJhZGUxN2Y5YzYxNmE0N2UzM2Y1NzRiNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2UwMTdjNTllMjE3ZGEwMjQ2YTEwMTdjYmFmYTlhMjYwY2M5MjMwMmJhZGUxN2Y5YzYxNmE0N2UzM2Y1NzRiNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmMwMWYzYmYzZWYwMDU5OWIyODgzYjVjNzBlMjZkNDYzMTIyN2IyN2ZkNmNjOWFmOWY3ZjE2NGNkOWFjNjAzOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDAxZjJlYzE3NTkzYzEwNTRlYjQ2MzY3ZDg0NTNlZjI0YTE3M2NlOTZiNzExN2Q5MWY5YTY4ZDQ0ZmVmOGIwMSJ9"
+        },
+        {
+          "resource": "repo://src/modules/events/events.gateway.ts#L84-L95",
+          "version": "repo-lines-v1:sha256:af73f533574d0201a65c5c634a621d0752b6fb00e709b9ac7326a95417ec3256:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhNTNjN2YzMTE3YzY1NGY0YTUwYzdjODMxYjA4MDg0NjMwMzAyYWZkOTk1MDhmOGVlNWViY2M0YTY5ZTFjODUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliMmUzNzYxNzA2YzU1MmJlZDFkYjRiNmY5OTllYjRiOGY1Yzk1MWY0MGUwZTZhOTliNjhiOTE4NTExOGMzMzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxNWZhMmQ2M2E4OGI4M2M0NzY2MGQ3ZDg4M2VmMGNiOTkxNDVlNmU0NTg0MTUyYTg5NTA3ZWY0ZTgxMzQ1NGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU4ZmY3ZjAxN2JhOTQwZjgxNzg1MWZkODZmNTI5YjQwMDUzMzNlZDY2NzlkYjdiNDUwOGMyY2Y5ZTU2YTE0MGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0d0663d508354ff6a42ae7f42fd728ed",
+      "statement": "The Docker runtime is a two-stage build running `node dist/main.js` as a non-root user with tini as PID 1 and an HTTP healthcheck against /api/v1/health; docker-compose declares mysql plus a single app service, makes JWT_SECRET / JWT_REFRESH_SECRET / DESTROY_RECEIPT_SECRET mandatory via ${VAR:?} syntax, and defaults DB_SYNC and SWAGGER_ENABLED to false.",
+      "evidence": [
+        {
+          "resource": "repo://Dockerfile#L47-L63",
+          "version": "repo-lines-v1:sha256:f3d781efe025fb769a2497572d1bbb5f4f159ac8eb525f1e150b8bf9b41a43a1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4MGQ0NjlmNTdhM2JhZDgwYTZhNzVkN2U1M2FmMWZhOTk1ZjI1YWU5ODFmOWE4ZDdkMzRhZDUxNTAxMjIyZTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2NTlkMDFlYzdhYWUxYWQ5MDA3NDc0Njg2YWRjN2U0YWZjYzg4M2RlNmZjZjFhMThlNTBlYjIwNjVmZGFjYTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://docker-compose.yml#L28-L78",
+          "version": "repo-lines-v1:sha256:a950f7b1fa43e10135917fea5fba1b7efe7dfd23fd87669380fc1d43d2920812:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5MDU3OTQ2MTNkOTE3ODIzNzJiZWU0Y2UwY2NiOTc3NDMyMTk1ZjI2NGYxNTJiZTcxZGIyNWUwZjA0YTY0OGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmNzU4YjEzNjM5ZDQ1N2JmODQxNjBkNjE3MWFjYjRlNDUzOTRhNjFkNTNkMjA3ZjI4YTYyYzFhYzgwODg1NmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhZmFkNzVlZmFlMmJlZTAwMDEyMTViZDQ0NDVkN2ExYTQzOGFiOWM3YTFjZjNkMzY3YjkzOTI2ZTE1ZDk2OTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_26941f2d1ae24378bf985fee96b376b9",
+      "statement": "AppController exposes GET /health marked @Public() so it skips JwtAuthGuard but still passes through ThrottlerGuard and the TransformInterceptor envelope; pino's autoLogging.ignore excludes the /api/v1/health prefix to keep health probes out of access logs.",
+      "evidence": [
+        {
+          "resource": "repo://src/app.controller.ts",
+          "version": "repo-file-v1:sha256:551153c3567507b9a14bce9f0f2fb401b0b6167238ef2e26c36f5546e436e63d"
+        },
+        {
+          "resource": "repo://src/app.module.ts#L80-L82",
+          "version": "repo-lines-v1:sha256:1ca5dc8626b616ecd1a42c370276e0830ef6a8ef578fcff64bba3334eb873607:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWM0YmJlZDA3YjU3M2EzZjA0NGVlMmJmZGVhYjRkOTlkOTZmN2Q3Yjk4MjI2YWYzNGI4YjZlY2EwMzQwNWY1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmRlNGIyZDA0ZGE4YTkyMTNiMWM0Mjg0NTZhZmJiYzRhN2M2MDA5MTRkZDZkZTA4M2VhYjliN2Q1Mjg3YTMwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzRmMTQ3OGZlMTk3MTRlNDgzNjMzYzU0YThhNDZlOGZiZTcyYzc0YWJkZThjMzQyZTEwZGM2NTYzYWRjYzJlNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGNjMGFmNzMxYmM4Mjg1NWY4NjAyYWI5OTU1YzRlNDI3NDM2NmEzYjhiYjZhOGU2ZDEwZDBkMGMxM2VmNTM0MSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_d31e55f97530477482a34483366e0a3c",
+      "statement": "SeedService is the only business class listed directly in AppModule.providers; on application bootstrap it creates the initial admin from INITIAL_ADMIN_PHONE when no admin exists (random password printed once when INITIAL_ADMIN_PASSWORD is empty) and sets force_change_pwd to true, and it is a no-op when an admin already exists.",
+      "evidence": [
+        {
+          "resource": "repo://src/database/seed.service.ts#L14-L44",
+          "version": "repo-lines-v1:sha256:93f66933ba5161c597ed31419dfd60676ed7bdb515a5825e3ef3cb487fe1506a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiODQxZDU2ODdhMmQ4YjVhYjYxYTZkZjkxY2NhNzFhOGI3YTgxNTc1NTZjODYxZDU1Mjg5MzFmMGI3OWZhNjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkMjdjNmU1NDQyMmRkZDJkNDVkZjI3ZDA5MDJkMGM3YzEwMGNkZWRkNWZkYzAyMTY2NDFjZDI0NmJmNzQxMTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_70386e33f7fc4be5a9625e1b95c41225",
+      "statement": "Most env vars are read at request time via process.env inside services, so changing .env requires a container restart; AuthCacheService's TTL and OssService's client are read once in their constructors, and PushService.onModuleInit logs the push configuration state so a stale env cannot fail silently.",
+      "evidence": [
+        {
+          "resource": "repo://src/common/cache/auth-cache.service.ts#L50-L55",
+          "version": "repo-lines-v1:sha256:49d2102fd2aa06252080610e3121e413d4b3dd9f7d0f7a8d45bfe25884ccfd35:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWY5Yjg1MWM1ZjMwYWExZDAyNDMyN2VmOWUzMmE1NDBiYjA0ZGY5OTM3YWYwZjIwNGU5YTQzMzEwNmNhZGU2ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDI3MzZlYjYzMWU1YzEwYjc1MjI0N2MzOGYyNDcxNjZmZjUxNmNlOTczYTY5N2MxNGEzYWVmZjRkMjUwOWIyNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODA4MGRlNTA4YWQwMjljYWZjODFkNjQ5NzM2NzI3NTAyMWYzZWVhZWJkNzEwZTA0MDEwZWFlYWNmMTFhOGFhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDkwMzUzNmM2NmY3MWM1MWFmNGUzNWY5YmRiNTU1MTNmYjU1NmVjZGFkNWE2ZDYyMDU4NjA2ODI1YmY3NzE5YiJ9"
+        },
+        {
+          "resource": "repo://src/modules/push/push.service.ts#L41-L63",
+          "version": "repo-lines-v1:sha256:91661622c2f4de18dee3445f2a1b12b45b02a5e47255bed22767c587900205de:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmOWNlOTNiNWUxMjM1MGQzMjg5YjYxOTZiM2YyMWVhNjY0YTJlMGIyOTM1NmM1ODIzODc4NzRhMmIxNTlkODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4ZDJjMjg1Y2I0MGY0YjdhMmVkZGU3ZjM3ZTBlOWRiMWNkZDhhNTgxMjllYmNhY2JiM2UxZjk4YWFlOWY3NWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUxYmY5OWZiYTczNWMxOGMwOWVlZDRlMzc3NjZlZTVmZmJmNzEyZjVmZTNlYmQ3MjNjMGVmMDY0ZTRiOGNmZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4ZmFjNjRmMWQ0M2VlODRiMjA4MmQ5YzQwM2UyMzAyMmY5YjJkZjNkYWVlMmI5NDI1MTJhMzcyNDVjMWU1ZDcifQ"
+        },
+        {
+          "resource": "repo://src/modules/upload/oss.service.ts#L24-L30",
+          "version": "repo-lines-v1:sha256:f06bf6c70c479757f5843a5d27d0911bae928de002844c390bc03697656660c4:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBkM2MzYzIwODE5YjY3NzQzNmI4NmRjNzI1NDJmZGYyMjczYWM2NWJhOGYxOTJhODJkYzhiZDVmY2JjNDk1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTQxOWE2ZGNjMDRlMjEzYTNjN2E3N2E0NTZiMDFlNzZkMWVmNzhjZDAwYmJlYzFkOGY4MTQ1OGZlOTNlZGM1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTg5ZDllYWNjMzcxOTEyNjM1ZGVlNDI3MTNhZmJhZmZjMjg3ZGRhYmYxMzA2Nzc3NDVhOTFlOTQxOTkxYmI2MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTg0Yjk0NzBjODZjNmJjMjA3ZTJjY2ZhMTYwMWUwMWVkMjBkZDkwYmE1NTY5ZTJhNjIyODQyNGM5NzYzYTcwMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e100a6e55def4940803714051dcde7ee",
+      "statement": "Module wiring and bootstrap ordering are not covered by tests: jest excludes src/**/*.module.ts and src/main.ts from coverage and no test builds AppModule via Test.createTestingModule, so regressions there are only caught by tsc --noEmit and manual verification.",
+      "evidence": [
+        {
+          "resource": "repo://jest.config.js",
+          "version": "repo-file-v1:sha256:d2733ec9851ba9fa426a2f2f3a2ccc7a22a7e7a1bc8824a96f82cdeb8666f25d"
+        },
+        {
+          "resource": "repo://test/jest.setup.ts",
+          "version": "repo-file-v1:sha256:235ec044350c5b5d51c552e5ea86d83c30b213a84047fff7cffcedd1e8681f6a"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-10T06:51:51.918Z"
+  }
+}

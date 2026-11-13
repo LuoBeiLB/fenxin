@@ -1,0 +1,302 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:aee837c75d5bec4c5a84c727dcad5fc6b4570cf10ec00b5ea9d4cf3522b8cbf9",
+  "claims": [
+    {
+      "id": "claim_87ab33859962409bb277ee53b30f5afd",
+      "statement": "POST /api/v1/upload is the sole attachment-upload entry point: it requires JWT auth, accepts multipart field `file`, caps single-file size at 50MB (413 on overflow), and is throttled to 30 files per IP per minute (429), overriding the global 300/min limiter.",
+      "evidence": [
+        {
+          "resource": "repo://openapi.yaml#L5948-L6010",
+          "version": "repo-lines-v1:sha256:09eb062a901375c91f715046e5f3d0759a4c10a4a148929442c789a006cf423b:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiYmNjMzA0YjM1NzlkYjFiODZkMGMwNTRjZTU0NGFhMDUzMmU1N2YxNWQyOGE2ZGE3Y2RlY2ZhNmU5MzYwNGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkZjUzNTE1NWQxN2IwNDE0ZmZjZDk1MTUyNmVhZTExZThlNTA5NjUyZjM3ZTNhYmUyYjAyMjg5MmYzNjljOTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhiMGM2OWQzZGM2YWUzNzE5MThkZDhjOWQyZTM1MmJjN2U3NDMxYTFmYTgzMzZkOWE5Y2Q1MmExZmY3NTVlYjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBmNGIyZDA2ZWE4NzgxODRmZTc1OGM1MzEyOGQxYmY5NzExYzFkMjYyMDM1NjZiMDU5YThjZWQzODEzNjhkNTMifQ"
+        },
+        {
+          "resource": "repo://src/app.module.ts#L106-L107",
+          "version": "repo-lines-v1:sha256:cc83f653737d1cf1f305e34ca572de2d9c2fd848a36e272240e6aca2e884de3b:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzIwYjk3MjE2NjVhMjM5ZjlmNWQ1M2M3NzZjMWQ2NTBkMTMzY2UxYTVhMGMyMDY4NDg4NDlmM2M4NjYwYTRhMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGRiZmIzOTQ5MTc1NDk0MWZiZDg2ZDE2OTBhZWU1MWU5OTc2MmQwM2I3NDY1NTNhNGJhYjFhMjU4OTEzMjMyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDE0ZDljYmRlZjQwYjJjMWM0MDYxYmFjYjI2YzQyOTZhNjllNzUyMTg1MDBlYWRmOTFhMTI2ZDM3ZTBhZTIzZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmU0NjM2ZTJkNGQ2N2E3ZDAxY2IxOWNkNjQzNDcyMTJlOWE0YzZkNjFkYjQzMjczOTkyZTg1NjZhMDBkMTQwYSJ9"
+        },
+        {
+          "resource": "repo://src/modules/upload/upload.controller.ts#L26-L57",
+          "version": "repo-lines-v1:sha256:8f7a88e2acefe91caca0bf42b3a6dc398faca4bed079f1954de1350af4b4f874:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5NTBjYjU2YTEyYjZmZjc1ZWY1NDhmNTQyNWRiNDBlZWFiZDBhNjI0ZmYyNWI1MThlNDljZGFlYTJiM2U2MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM0NGZlMGY3ZGE0Mjc5ZTgyY2E1YjNkZWFmZTI3NzBhNzhmNzUyZGRkYTc3OTFhN2NmYTBhZTI2YjIwZjIwMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlmODg5MTliOGIyNmM5NjQxN2M3MDk2OTM1ZWI4YzBhNTZhNGU2NWQzMGFkZjM5OTI2OTJlOTQ2ZDQ0ZGQzYmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ac6dce423faf45fa82dd49fee104e2e8",
+      "statement": "multer diskStorage writes files as `<randomUUID><original extname>` into UPLOAD_DIR and explicitly mkdirs the destination because diskStorage does not create directories itself (ENOENT on a new server's first upload); the original filename never enters the disk path.",
+      "evidence": [
+        {
+          "resource": "repo://src/main.ts#L13-L15",
+          "version": "repo-lines-v1:sha256:cf2635bb924170d9df1a94caab701643765abbd0504e317809bcc00ba7be34fa:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDdlNzExNGYyODE5MGIxMjVmMjBmZDAyNmQzOWEwNzI0MWRhMDY1NjNjOGUwNjNjYzVlZGY5MGY5OGRlNWU4NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjFhOWYzN2UyZTc2MGNiMWQzM2ExNGI5NWE2ZjZkOWNkNGIyMmQxNDU5Nzc2NDlkZmI5YmIyOWViYjdkZjU5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTAzZTFhYWYzNDRiMWM5Y2ViN2RmMGVjOGJlMmE0MmIzMGNjZjhmYTBkYjdjY2RkZDgyYjEzOTk3ZDM5NzM3NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGUwNjVjNDRlZGYwNGRhYzFkMTEzYzllNmM1Y2EzNDczN2NhN2Y5N2EyNDkyMmY1YTg2YzE5YjFhNGQ5ZTY1YiJ9"
+        },
+        {
+          "resource": "repo://src/modules/upload/upload.controller.ts#L38-L54",
+          "version": "repo-lines-v1:sha256:9be7d3de76f944e7f9b8382948216b3e85c75d43f1903f669824ffffc93f1fcf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlNzg1YjU3Mzc3MmUzMjVjZjBlNTU5MjQ0NGRjNGE5OGNlZmI3YzFkOWRiNjkzOTA3MDc2NzRmMzMxNTM0ZmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmOGU0YWFhZDE2MTI0YzI0NzkxOThmYmZjZDEyZDljNDI0ODRlN2U1YjU0YTU5MDk5MTY2MTU4ZDM3NmE1OGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhkMWYxZDNjYzY5YTA5YTJjMTE3ZjM2OWMzYzM1Yjc2OThiOTc5NGZmNzRlOWMxMTVlNjI0N2Q4ODc3NjJiZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzMWQ5OGZmNzcwMDhiMWQ5ZDYxMDg0NDU0ZDQ3MzczOTVjZTdhZTgyNWYyMTBmNDZjYzVmYTY1ODNjMzY5OTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_285fd31a98784e95b8626c6b13338fb8",
+      "statement": "Chinese filenames are repaired by re-decoding multer's latin1-decoded originalname as utf8 before returning it as `file_name`; this affects only the display name and never disk naming.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/upload/upload.controller.ts#L56-L59",
+          "version": "repo-lines-v1:sha256:d0a5f1b8272cc879e72f07c534f99077783b64dd69f3a340025a855dfd7a21ce:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg2MmU3OGYxZDJhZjY3ZjQ2M2ViYTk0MjdiZmI1YmQ5YTdjNmI5ZTA1MzRhYzk4Y2MxYmYwZDgwMmFkYTc5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmNlZjgwYTAxNjI4ZGZkZmQzZGVlODFkMzk2YjNhOGEyZjI1M2Y1ZTA1MzNiYjc0OTk2ZWFkZDc5YTY0MzgwYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDMwMWE1ZTc1MGI3Y2NjMTBlMTMxNjNmZTFkNDMzODQyNmUyNzM4MTI1ZWEwMWE2MDUzY2IyZTIzNzIxMjdmZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWI2Mzc4MTNjYTdjOWNlZDBiNDViNDA4YTU0ZjgxYTU0Njc1Nzk0M2VmZDY2NGZkMDQ3ZDUzZDAwZjIyMjVmYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_3ad32a3b83d94e6fa1eccd0500c1c995",
+      "statement": "Thumbnails are generated with sharp at width 480, withoutEnlargement, webp quality 75, into `UPLOAD_DIR/thumb/<base>_thumb.webp`; gif and non-image mimetypes are skipped and any sharp failure returns null, so a thumbnail is never required for upload success and the client falls back to the original.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/upload/upload.controller.ts#L92-L120",
+          "version": "repo-lines-v1:sha256:6fdfebd1915c55e1531a2af5d6d2b786f869f90ad18ac3ca8f38ca403a6433f8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1MmEwZDZjMmQ3NDFhM2RkZmMxZTJmM2Q5NDZmNzA1ZjA2ODBkOWMyZDM3MmQ0YWEwNDRjNDhkNmRjOTRlN2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_00c59225ab6d4e63949ee8977815101f",
+      "statement": "makeThumb returns both `base` (for URL/key composition) and the absolute `absPath` (for OSS put and local unlink), and because the OSS key `uploads/thumb/<base>_thumb.webp` mirrors the local relative path, both storage backends use identical object naming.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/upload/upload.controller.ts#L61-L79",
+          "version": "repo-lines-v1:sha256:f6239e886d9b792463bf84a5a77486ccb61d02fbb81af90a7dab657768b15b84:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5YTdlNjUwNDc0YWVmNGU5Zjg1MDI0MGY5MzgzMzkwNzNiMWRjOTQxNTg2OTI0NmM5YWM5NmQ3ODdkZDY0ZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiY2IxYmEyYTczZjQzOTcxNWE5OTEzZDRmODJmNjE5NGQ3ZjkzMTUwNDkzYjBiMDM1YTdiZDY1N2YyYmM4NDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmODg5MTliOGIyNmM5NjQxN2M3MDk2OTM1ZWI4YzBhNTZhNGU2NWQzMGFkZjM5OTI2OTJlOTQ2ZDQ0ZGQzYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlYzFmOGY1YTUzYmY2NWZmODg3OWM4NzQ5MTczZTllNjdmMWJhNTFhM2RhMWJlZjkxOTVkOGY2MmQ5MWMzOTUifQ"
+        },
+        {
+          "resource": "repo://src/modules/upload/upload.controller.ts#L92-L106",
+          "version": "repo-lines-v1:sha256:5c8a98f109d4763b30fe987233d4288df0660978b3bfe4d5e05f6087cfdd5c82:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExZGY4N2E0NzMxNmM3MDhjNTUwMjA5OGU5YWY2YzQ0NTM0ZWI4MGJlYWRjZjYwNjMwMjhlZmNhODU5MzdhYmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1MmEwZDZjMmQ3NDFhM2RkZmMxZTJmM2Q5NDZmNzA1ZjA2ODBkOWMyZDM3MmQ0YWEwNDRjNDhkNmRjOTRlN2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA1YmFhNmEzMWMwNTBjMmQ5OWRhNThiZmIxMGY3MzcwM2EyZjA2ZjU0ZjkxMTM3MzBlNTljMGE4MzEzNTBjMTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9562472dccc34834940ad9ba699f687a",
+      "statement": "The upload flow is strictly availability-first: when OSS is enabled it puts the original then the thumbnail, and on full success deletes both local copies (ignoring unlink errors); if either put fails the whole batch falls back to local mode, the already-written local files are kept, the exception is swallowed, and the caller sees a normal response with /uploads/ paths.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/upload/upload.controller.spec.ts#L70-L114",
+          "version": "repo-lines-v1:sha256:89a390b8dad1644fb17490c777611d29adbd826376aaaa933dabd5759c7ca7c2:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiMWY0MzI5YTY3YmQzYzFmY2VhNjc3NzljNWZhNzY0YmFlNmI3OTZjOWIyYTYxZGExNjBiZDE0MzM4ZjViYmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmOTUyMDc0YmQyOWUxNDFiNGUxOTU5ZGZmNTRhNzcyNGI5YWY5NzE5ZjZkOWE2Y2JlMjYxZGZlZjEwYjYwZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUwMjYwZjc3ZGM1MDY2ZmU2MTc4MzU1MzVlY2FlOTUzNmFhNDUxOWM3NjcyMDg2YjAwYTkyYTFhN2ZhOTg1MTgifQ"
+        },
+        {
+          "resource": "repo://src/modules/upload/upload.controller.ts#L60-L91",
+          "version": "repo-lines-v1:sha256:daf1a01d7636071e8962684885aa3513e211ac6b449a621303ed90a052e5e809:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0NDYwMmQ2MTI3NGIyYjE0NDI2YjBjYmYxYjFjNmYxOTZkZmQ1Njg5MjU2ZGE3MTZkM2M0NWI5MjMxMmFlNDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkOWUxMjU0NjQyNTU3NmQzZGVhZThjOWI5ZGJmMTI4ZDVkNmRkYWY1ZDdmZTg1NzkzNDkyN2RlZmZhM2I5ZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEwMzA5MDRiYmVlMjYwNTk4MmIzYTQ4YTk1YTliZjkzZWQ4YjBhZTdkYzgwMWZlOTQ4YWE4ZWM2MTBkZmYzMDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVhOTI5M2ZkODA1NGI2ZTQ3MjQ4MzczZjM5ZjRkZDc3ODAwMTA1ZWI3NTgzNDg2ODcyNTQyODVjZDEyODJiNzgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d6421ea1d236428d8cdbeb18e3a463cb",
+      "statement": "OssService is provided by the @Global() OssModule, so UploadController, DestroyService and E2eService inject it without any module-level imports edge.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/message/destroy.service.ts#L40-L44",
+          "version": "repo-lines-v1:sha256:5a96726604a6e818820fa54b2ef83b1cac9e68c3a1f66edc5cf0890d5d2994c3:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWMzNjg2ZDIwNWM2ODVhZTIxZWM2MjI2ZGIyZDU0MTdkZGNmOTg4Zjk0NzJlYjE2ODkyNGY2YWQwNTc0ZDUyMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWU1NWQwZGE5NmMyYjU3MTY4ZDhiMGI0MzkwM2JlYmY5Mzc0NDgwYjZmNGVmZDZmOTliNzUxYjVjYTZmNWIwMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjhlYjU4MjI2ZGE1ODA5ZTUzYTBhYTZiZDVkMWQ1ZTNjODZmYTg1NmUyYTY3ZjA1NDNkZjQxZTZjNjQzOGUwYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDFkN2M2ODdiZjRiZDBjN2E2MTI5YmU2YmE0NTc1MDM1OWZhNDY1MDlmYjZlN2MxZjY4YjYwZTgwN2NjNzcxOCJ9"
+        },
+        {
+          "resource": "repo://src/modules/upload/oss.module.ts#L1-L10",
+          "version": "repo-lines-v1:sha256:1238183857d15a83733eebbfd0b274b411006f434eff9b7764f27327f22c780f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkNmEzMWU5YzMxYzAxNDIwMGMzZDJiZGVlOGIwODZjZmZmZmJiOGJkM2E0NTY3MWJlNmZiYWI1ZWUwZDk4NWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4ZTYxMWJhNTQ5OGFkMzU4NzhmZGU5Y2M1ZmViOWE3MjhhMmJkZjRhMmQ2ZTlkZDdhN2Q4NjZiMDg0ZGM1ODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a87d575bba694dccac62ecad4c402329",
+      "statement": "OSS is enabled only when OSS_ENABLED is the exact string 'true' AND bucket, access key id and secret are all non-empty; any missing piece means enabled=false plus a warn log and a silent local fallback rather than a startup failure, and the disabled branch never requires the ali-oss module.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/upload/oss.service.spec.ts#L64-L95",
+          "version": "repo-lines-v1:sha256:f85bd553b7483992fae889d84a48a3260a0d16bcf172d1e5f7727b7154ea6763:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzY2JkZTEwNzVkMDVmYzRlYmIyY2I3MTM2MzY4YzVkY2E5NmIwZDNmNTZkOGUzNjJiMWViZjFjYzg5MjQ5M2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1YzExYzZhMGY5NTU5NmRlNmVmNTRjYTVlNmI4MDIzMDAwYTJjNTZlZDg4MWI3Y2I2MWQ5ODg0MzBlMjZmY2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3OTExMjQ2YzJkMTAzNzk0MWFjNzBjNmI0NzJmNGExZWJmM2QxNmVjYTU2MjkzN2NiMGE3ZmEwYjcxYjM1OGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQyN2JkYTMzOTJmNjZmZTAwZWNiMGEyYzMxYmYyM2EwNTVmOTE2OGU4OGUzODhhZTdhZTgwYTkxZTQxYmM5MGIifQ"
+        },
+        {
+          "resource": "repo://src/modules/upload/oss.service.ts#L24-L32",
+          "version": "repo-lines-v1:sha256:60c9a13a10f41d4ae6a9bf800daaf8e2e3a831731a34b4189adc08969a3c8c75:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBkM2MzYzIwODE5YjY3NzQzNmI4NmRjNzI1NDJmZGYyMjczYWM2NWJhOGYxOTJhODJkYzhiZDVmY2JjNDk1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODM1NTFjMDc0OGNlODM3YjFlZDNkNmRiMmY3YjM4YTFhMGI3OGJjYWY2NTkwOWVlNjBmM2QyZjgyMzEwNzFmZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTg5ZDllYWNjMzcxOTEyNjM1ZGVlNDI3MTNhZmJhZmZjMjg3ZGRhYmYxMzA2Nzc3NDVhOTFlOTQxOTkxYmI2MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2IyZjA3ZGY4MzExNzE3NmMzODlmNzYxNDk5Mjk5M2VhNTIwNmM1YzYzNzFkNTI2YzMyOTdhYTFmZDA0YWI5NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_afff046004ed41a083cf200f7f6ebc50",
+      "statement": "OssService constructs two ali-oss clients: an upload/delete client whose `internal` flag follows OSS_INTERNAL (default true, so same-region ECS traffic to OSS is free and does not consume public egress bandwidth) and a separate signer client that never uses the internal endpoint and is only used to mint public https signatureUrl values.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/upload/oss.service.spec.ts#L100-L131",
+          "version": "repo-lines-v1:sha256:8e486dd0a8940eb7650b9ede0e7bde0e03084d6a7cddc5d72fe2d16c484fb858:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2NTY1NjllMGVjNGFhMTgxZmFmMDA3OWE1OGJmYmFlZWY1YTBjZWJlYjczNzMzOTVkYWE4MTFkOThhZWFlYzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmNzJhMzhiODY3MzkxMjFiYjZiNTIyYWE2YWJmZTczYjBmM2ZjNWQyMGIyMDAzZTIzZDg5NGU3YWRhNTdkZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxNjQ4YmMyYWEyODlkNmM2YzcwZmQ2ZjIxMmY1OGQwMDU5YmYzMjUzMWU0YTQ1M2RlNzc2NjMyOTZmZDE1MzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjZTU5OWNlYjY3NTExOGU0ZTYwNDhkNTZiYThlYmUwOGI0OGQyODc2YmIwYzE5MmFmNDk1YmY3ZDc4MjlmYmUifQ"
+        },
+        {
+          "resource": "repo://src/modules/upload/oss.service.ts#L33-L46",
+          "version": "repo-lines-v1:sha256:fc1f826060f73c2024e86d1250e3cb5d4f8113c517b3f4c096358ea6ccf74295:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3Zjc4NmYxZWRjNGNlYzJjNjNiYzUxY2M3NjI2MzU4ODk5YzQ0YTY2MTNkMjI1NmRiNmU4ZGI5OGVjNTA2MTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhYjQzYjk4NDk0ZWM1NTJjMWMzMTE3ODM1NzQ5OWZkMWQwNmE1MGMxNWFjNDJmZmY0MDhhNmEwY2IyM2ViODMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ5MDIyNmUzZDg4NThmODYzZTE0MzUzYThmNDM1YmFlMWI3NDQzYWU0ZGI4ZDg0NGVhODJjNzlmODZkNzcyOTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkZjk2MWUyNjFlYjI4Y2VjMWNiYmM0ZWUyZjFjOTk4NzZkYzc1MWQ3YzRjYmI5ZWI2OTVkYzVjYjkyMWZjMGQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_29e0d57add98490088537c5246359a7f",
+      "statement": "OssService.put uploads with `Cache-Control: public, max-age=31536000, immutable`, returns the signed public URL rather than the OSS raw url, and throws when ali-oss reports no url — unifying all upload outcomes into a throw-means-fallback contract for the caller.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/upload/oss.service.spec.ts#L133-L156",
+          "version": "repo-lines-v1:sha256:5ac5bcc8daf18d273f627a8d01c6e0cb75f21e66e4644d39bbc2a566da96c954:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwZTc1MTE4ZDBlNTE3OWM4ZjU2OWMyOWNmNmZhZWJiZDk3MGY0MmU0ZmUzMTU1NjdlNjYzNDY4ZDM3MGVmMzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExNTIwODczM2U3Y2EzOTE0MWY5MTA2OWM3MDUyYjNmNWMyZWRhNzBiYTk2Y2NmNjA2NWM4ODE3ZWFmYzgzNjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImViYjc3NWRjMWFkYWNkYjczNzVmNGE3MzhjODA1YzM5ZjQyNjE1ODk5ZjAwZDVmODUxNDljZWMzMWRkMGQ2ZmYifQ"
+        },
+        {
+          "resource": "repo://src/modules/upload/oss.service.ts#L48-L56",
+          "version": "repo-lines-v1:sha256:2aac15053e6af1d80e4830462df4aad0de9009314fc09478585d4ea81455e7a6:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWQ3ZWI4NGNkMjc0NDZiOTI4NWNlOGVmMmExMGY4ZTA0ZDBiMWNmNjBiZDM5MmU4NDE4OTRmYjY3ZGQwZDA2NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDI1OGFiNTY4YzQ0ZGM2MjExNzMyZDQ4YTBhMjVkNjFmMDNjMWY0ODkzNzc2MWY0YjljMjlmZThiYjIxZTgxOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2IyOGRmYzljNzljZTA2YTQ0YzlmNWUzMTk5YzU3ZGQ5ZmFiNGVlOGE3MjZjNjIxYWE5ZjZlMzg1NTUwNTZmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzY4NzQ2ZDIzZmI1YmNiZjdlNDE0OTdlMDFmMjU1M2JjYjE2YjFjNTg0ODdiZGU0YWJhZmQ2OTc2YmFjNDkwOSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_cf465bbfcd4d43f7b97fbd77f14fefd9",
+      "statement": "Signature URLs default to a 10-year lifetime (OSS_URL_EXPIRES, default 315360000 seconds) deliberately matching the legacy 'URL is a permanent credential' semantics so historical burned-message attachments never break with an expired link; consequently the bucket must stay private since the signed URL itself is the credential.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/upload/oss.service.spec.ts#L159-L173",
+          "version": "repo-lines-v1:sha256:045aa09ad1075e590803d80960df3f5d0ed5c8055b026abdba17caa7b1bd893f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhNTU5NTgyMWU4NzgxMDU3N2MzNTJhYjYxNTdiMGM3ODlhZTBiOTE0ZGQyZTBhMjE0Mzg2OWY4ZTE2Yzk3MGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2NTI4MGMzZGJhNDExZWYwNDkxMTFhYWYyNTg1OTEwZDhkM2U2OGU3NjA2NTUyNDA3Y2QzYmZiYjM1MjNkODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmY2E5ZjY2YzMxNzYwMjcyNTdlMzA0ZGU5MDMyMmUzMzI5MDBjNGEzYWRmNDMzYjc2YzJkNWRhNzQ1YTAzOGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3ZTNmNGFmMzMyNzBhZGZkMTAwMDFiYjI1MDViOWY5OTk0NTFlMWZiNjgxMDAyMGQyZmNmNDE0MmIyOTc5OGQifQ"
+        },
+        {
+          "resource": "repo://src/modules/upload/oss.service.ts#L58-L61",
+          "version": "repo-lines-v1:sha256:72b1d8f5114c11253f6d84182e824dde43f35a9c7cb93dc24a1b7c6558183d43:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTkwYTAxMmUxYTE5NjQ0YjYyN2E3NGQ2MjY5ZTI3YjE5MDU1YzI2NmVhNTFhNGM2ODk2Zjg4Njk0NmU2MTRjNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjcwNmExNzA2MWE1OTY2ZTViMzlmNDExMjg3M2Y1ZTJlOWZiYjNlYjgyNTYxM2Q5ZmYzMWM0ZmFlMzhkNTk2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjkyNDFjZDUzOWI0ZmRjZDkzYzdjYjI5ZDg2NTAzYTM0NzVlMDA5MDZiZGE5MGM1MGE5N2RlMGUzYTZhMTAyMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWI2YWFhMDUxZWRlZTliMDhhZTJiZDEwMjdhMDFkYTMyOGJlMDI1OTJhNWQ0NzgyYjI4ZTQ4MmRmODQzZDc2ZiJ9"
+        },
+        {
+          "resource": "repo://src/modules/upload/oss.service.ts#L6-L11",
+          "version": "repo-lines-v1:sha256:2954190aed451df4e8671f95e2b4fb28d0dd6cfe789600d459e08120dea81afe:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGY5NDFkYmJlYmFmMDYyOWU2NjNhZWYyYTcwMzNhYjQ4NzMxYjliYzg2NzM1YjY4NzUzYTg4OTdmNDllMmFmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDBmMWQ3NTM5MzViZmFiMGY1NmFmZTdhODI3OWRmMmU3NGI5OGI2MWM0YTdiNTExODA0YjA0MGYzNWE4M2Q1MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzJiOTgyYjFmOGEzNmE1MzJlMzk4MGE0MTBjMzZiZDcwYmZjYjU0ZGQyZWQ2ZjEyMzc3YjgxMWViYzg1OWYzOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTJmMmVmZTFkZjBiMjgwZTYyZGNkMWYzNjk1MjI3MGI4ZTc0ZWJmNWU1NDczNzJiYzBlNDRmODQ0MWQ3N2U4ZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_17dba7ca76e649b29e1ae2a5f7c236d9",
+      "statement": "ServeStaticModule serves UPLOAD_DIR at the `/uploads` prefix with `maxAge: '30d'` and `immutable`, outside the JWT guard, so both local relative paths and absolute OSS URLs are valid values for messages.file_url / file_original_url and coexist indefinitely; the client's fileURL() passes http(s) through and only prefixes relative paths, which is why the OSS migration needed zero frontend changes.",
+      "evidence": [
+        {
+          "resource": "repo://src/app.module.ts#L114-L119",
+          "version": "repo-lines-v1:sha256:693e899034c7bfb2d6b8960f68c66d86849727b9d89431ef15ffaa3145eca8ef:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNmMjE3NDE3NGU4OWYwODIyOTk1NDllOWQ5NTIyNTkxMzkxOGY3MmY3NDE3NmUwYzgwMGMwMjY0MTRiODAyMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDFmOTA3ZWU2NzgzMmY0YTkzNTUxZDYwN2M0MDU0OGRhYjVmMzg1ZTMyNjljZTk5MjViMmZlMjY2ZmNiNTNkNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTkxNGFmYjNjN2QyZGNmMTk5NzFhMmMyNDY5MzRmODNmMWNmYzY1ZDQ1OGU4NTQ2N2UzZGMxYzkyYjVkMzA1ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjMxYmIyMzc4NDFlM2Q2YjZlMzA2ZTNlODVjMWY1NzJhNjZlMjdiZjY5MWIwZmZkYjYzODU0NGZlOWE3ODc4MCJ9"
+        },
+        {
+          "resource": "repo://src/entities/message.entity.ts#L25-L47",
+          "version": "repo-lines-v1:sha256:fe4556c89c9284cfbf087eb180275d680439eb11fb8fdcf2b86cd9d739457bbc:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjZmE5Njk2YTlkMmZmMDcxNWI2ZjNmN2NkM2U1YWYzZDQwZjFjYjI4MTVmNmE3ZDk4YTFjZTU5OGYxNzkxZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiZTkwYmQzZjgyMDU4YTI3YzY4NDZkZTUzNzkzOGY1YzRlZDgwZGY2Njc4MTJlMmQxNDI0NjQ1NzkwZjQ3ODMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIwMGRmYjk0ZTEzODdiOTI5MmRhM2IzMzY4MGUxYzllZGNjOWQwNDNkZGM4YTFjMTQ1ZThkMDc3ZDVkZTBjMWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3NWFlMjNhM2Q1MDY0YTc1ZDIxNzYxZWI5ODY0YTU1MzUyMDE5NTYwYjA3YzJhNmRmYzI2MDJiZDBjMDIyZDEifQ"
+        },
+        {
+          "resource": "repo://src/modules/upload/upload.controller.ts#L19-L25",
+          "version": "repo-lines-v1:sha256:783a47947695af728e91483f6870958481c433a2eda766f4d52bf0c45214b6d5:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2U0OGFkNTkyOGMyY2JiMGJjYjgxYjdhZDRhODhjODlmZjk2ZjY4OWZmYmY1Y2E2Zjg5ZjczZjgyMDkxYmE2OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJiOWM3YzdlZWNiYTM5NGY1YTU2Njk0MTM2ZWQwOWRjYTcwZDFkYTkyZTJlNTY3ZDFlOTg2NzZmYzU5MGFiZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODAyYjQ4ZTE3OTk1Mjk3OTdmNzExZjgwY2U5YjUwODFmZTFhYWU5NTA3Y2FlM2IwODMzYmM4OGFiMzAzNTJmNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzRkMDBmMzJkZGViNmMwZDViYzY2ZTFjMzY0YzdjNWNkYTU4Njk1Nzk3OGU0OTAyNWU3OGIxMTk1MDg4YmE2OCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_0ec0248f0dc34c0782b28312796234dd",
+      "statement": "Image messages use a two-phase upload: the client first sends a compressed file_url for instant chat rendering, then uploads the original and fills file_original_url via PATCH /api/v1/messages/:id/original-file, which only the sender may do, only on a non-recalled and non-destroyed message, and only once from NULL; NULL means no original exists and clients fall back to file_url.",
+      "evidence": [
+        {
+          "resource": "repo://src/entities/message.entity.ts#L38-L47",
+          "version": "repo-lines-v1:sha256:d298cacfc0109d1b5a9b1b0e9100f3b91b8ddf4efb9ec838b7ac8719c3f248e6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmMWUxNjEyYWVlOTRiNjkyMDQxNzM4MmZkMTYxYjliYWE3OTgwZGRlYzM2YzNkODNmMGFiNWFjNmRiZDFhMTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiZTkwYmQzZjgyMDU4YTI3YzY4NDZkZTUzNzkzOGY1YzRlZDgwZGY2Njc4MTJlMmQxNDI0NjQ1NzkwZjQ3ODMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBjNGM5YmEyZjQ0NTY5YmEwY2MyMTUwOTUwN2EyODZkYjhmNzlmY2UzNDdhMzRmOGJkYzY3NGFlYTRmMjljZWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3NWFlMjNhM2Q1MDY0YTc1ZDIxNzYxZWI5ODY0YTU1MzUyMDE5NTYwYjA3YzJhNmRmYzI2MDJiZDBjMDIyZDEifQ"
+        },
+        {
+          "resource": "repo://src/modules/message/dto/index.ts#L135-L142",
+          "version": "repo-lines-v1:sha256:0f16e672d83306b9b5d9e4e0b1ca956efe68c222c92dd67286bf401c596ce7e7:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWI0MDVhNDA5MjVkMDE4MWE0ZmFkZTBhNTcyYzFmOWQ1M2I0YjY2NTg4YzY0MjViNjc2YjYxYTcyZjZjYmIwYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ViNzAyNTc1OTNkYTA2ZjY4MmEzZGRkYTU0YTlkMjYwZDRmYzUxNGY2NDUyMzdmNWNhNzRiMDhmOGRhNjFhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODlmNGYyNTA5OWY4OTg1Y2QwODc3MTJmYWE1ZGVjM2Q4NjZiMjlmMjA0OTlkMDViYjJlN2QxYTc1MmI0YWI2YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDViZTQ0YTE0YjVkYThmNTM0YTI0ZDdjMDU1OGFmNTgwNTgwOGZjYWIzNzBiN2MwMDZhZWFlYjRhNmM5YjQ1YSJ9"
+        },
+        {
+          "resource": "repo://src/modules/message/message.controller.ts#L160-L171",
+          "version": "repo-lines-v1:sha256:e1a1ec16cb4f14d341b882fe80ff0670a4b12b450627c9c063492f37c58f8bfa:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmMmEyZjk5NmYwOGU2ODBiZDI5MjEzNWE2ZmE0OTc4YmRhMjZlNjAyZDg0ZjMzY2IxZDU5NDc3NWQ0MzA0YjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3ZThiZjlmMTliYjE2YTQ1YzU0NmI3MTQxODQ4MWMwZTNiMjZlODdmZDRkMjRkNjZlY2RhMTViMzM4YWRjYTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlMTJiNjExODk0M2UzMGMwMDY4MzNlNzgxNjMwYTUzYjMyZjQxN2VmNWY5Nzk1YzNmMTJmMzMwODAyNGM1ZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkNDgwMzlmODk0ZjQ3NTJmYWEwZGJiMDIyZTg4ODAwNzJhMTY0YjY1MTgwMDAyNTg4MDY3ZWQ5NjZjMmUyNmMifQ"
+        },
+        {
+          "resource": "repo://src/modules/message/message.service.ts#L1106-L1119",
+          "version": "repo-lines-v1:sha256:9be4c223d1ee584b817b9bac3625971e2a27728a0a39865f8dd0229214181d28:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5Yzk2YjUxZTVlNjNjZWMwNDBiZGY4N2NiZGE4OTk0NGY4OTVjNjVmZWRmNTE2YzY2YzdhMzE0NmMyY2FjNjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhYjA4ODA0YjUxMTRlYzIyNWU2MGZhODVhMjA2YmI5YTQyNDllYjBkNzM2OTZhOTU0NGIzZDM4MDgzNWJhMDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVhOTI5M2ZkODA1NGI2ZTQ3MjQ4MzczZjM5ZjRkZDc3ODAwMTA1ZWI3NTgzNDg2ODcyNTQyODVjZDEyODJiNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVhOTI5M2ZkODA1NGI2ZTQ3MjQ4MzczZjM5ZjRkZDc3ODAwMTA1ZWI3NTgzNDg2ODcyNTQyODVjZDEyODJiNzgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7aacb4046af548c78935dabf16f67626",
+      "statement": "DestroyService.purge handles attachment deletion outside the database transaction and after the row deletion, routing absolute http(s) values through oss.deleteByUrl and local values through fs.unlinkSync(basename) under UPLOAD_DIR inside try/catch, so attachment-deletion failures only log and can never roll back the already-committed row deletion.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/message/destroy.service.ts#L245-L283",
+          "version": "repo-lines-v1:sha256:c4199bf9ea5a58700111cf8d84caef7a9d0dbe2b3bd2e6026d7299556eb4e57c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmZjcyMzg1OTA5NDU0ZDgyODVlZDc0MTQyNmI1MDA0YWM2MjY3OTMyODY3YTBjMTU5ODczZTgxNTRhNDg4ZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwYTExY2RmNDAzMWJiYjY0YjQwYTI4ZWNlNzk4MjU1N2Q1M2M4NWRkNGI3MzUzMTU5ZTA2MzFmMDEwODQxYTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0Zjk5MTk5MjA2MzEzMWUwMTNiMGNhOTE2OThkOTAwNmU4Nzk0NzUyNzk2NTAzZWZiY2I4NWFmNTk4YjQ2OWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ2NjY4ZjJlZDRiN2JkMGFmMTRlYzZlZTNiYzExODViYTVhYThjNWY4MDc2MGMzMGQ3M2JmMTkyMjk5YTM4NjkifQ"
+        },
+        {
+          "resource": "repo://src/modules/message/destroy.service.ts#L320-L342",
+          "version": "repo-lines-v1:sha256:e8a0974affe05f8a7a5067f1bed49c8d591d2dd244df187075e64998dccf1510:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwZGYxMDJiMDUyODAxNzMwZGIwZjA4ZTExMWUxYWM5ZWFmODAxZjEzMDZhZjE4NWNlMDcwYmQzM2M1MjEzYWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_388c2780bec245fd9c04a5187fbe9ae4",
+      "statement": "E2eService.hardDelete deletes all attachment objects via oss.deleteByUrl BEFORE the transaction removes receipts, tombstones, messages, settings, members and the conversation, because attachment URLs live only on message rows and become unrecoverable once the rows are gone; unlike purge it does not unlink local files because extractKey rejects relative paths.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/e2e/e2e.service.ts#L609-L637",
+          "version": "repo-lines-v1:sha256:708f919e1cacdffa708ba5fd356a926c377181a6aad1fc9d27d9a174b97d07ba:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxMzQ1MTgwMTA1YjBjNjZhNzdkYWQ1MWJiMzc5MDFhMzczMmM5NjU0YmE0ZGUzOTgxZjgxZTE4MTc1MjQ4YmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjY2Q3ZDIxMDE1MmEyZjViYWNiMWRlMjI1M2IzYTRhZjhkNGI2Y2MyMDkzNGZlNzQ2Y2I0ZWY5N2JhOWZlODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlNWYyNmQ2MmE4NWZhZDA1NTlkYTA5MzRhZjNjNmIzYWM5NWMxNDVmYmEzNjhkNzc4OWMyOTk2NDUwMzJiMTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk5YWM0MzM1NjIzMDNkMTZlOTVkMjk2MjhhMGUwYjI0MDkzYTFjODQ5ZTI2MmI3YTI1MDE3OWY3YjgwNzM1YzgifQ"
+        },
+        {
+          "resource": "repo://test/modules/secret-chat/e2e.service.spec.ts#L371-L390",
+          "version": "repo-lines-v1:sha256:e8cec0c2f9dd3d1e5935af52b2cc16ad82cda05547c0f3d2c9b712dcf8a0c2ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2YTllNGNmMmQ2OTQyMjE5NjQyNzk3ODQ2YTk4NmJiNTBmYmY5MDQxNjhlMzBmYTk0ODVlMjI5YWJiYjdkNjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhNmUzODZjMTcyYzc2MDgyNzY2ZDczYzZmZDE1MGQzODJmYTkwMTJhMjE3MjIxNGExY2NjYTNiNTc4NTYyNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYwYzU2MjBhOWY5OTM4OWNhOWY4ZmFkZmNmMWVkMmY4Mjc4ODRkYjM2YjY0ZjZmMTEwZTQyYTI2ZGI1NWZmOTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwOGQxNTI5YjBlNjYzOTVmNzJiYjE3ZjY4MzU0NTRmMDZiZGY1ZjNlOGQyNzQ3NzllMmU1MDQxN2U3OTRiMWUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9b38681aa12a4d74ba020e81f648fd75",
+      "statement": "OssService.deleteByUrl is fully tolerant: it returns silently when OSS is disabled or when the URL is not an object in this bucket, and a failed delete only logs a warning, so purge() returning true means the message rows were deleted, not that attachments were fully reclaimed.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/upload/oss.service.spec.ts#L205-L238",
+          "version": "repo-lines-v1:sha256:0618eb0989b54420c4a45b6a27431d9e33e53b28dea4ab16d9d2a24881d639b5:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyZDExY2FmNDNlOTdlZjM2OWU2YmVlZDFhMjY4YmQwNTgzOGYyOWI5ZGQyNTRiZjY5YmE2NDg4NDE0NzIzNGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyZDExY2FmNDNlOTdlZjM2OWU2YmVlZDFhMjY4YmQwNTgzOGYyOWI5ZGQyNTRiZjY5YmE2NDg4NDE0NzIzNGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzOTEzMTM0YzRmYmNkOWQ2NzRiZjJiMzgzM2FiYWMwMTIwOGM0NDg1ZGYwYzllYzYwMTIxNDk5Y2FiNTRjODAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ4MTdmYmI3M2M5MmIzNmQ1ZTQ4OTZmZjUxYzFiNThlZWMzMzBiYmU5NjFiYTA1ZmM2MjA1Zjg2N2VhMWJjZjYifQ"
+        },
+        {
+          "resource": "repo://src/modules/upload/oss.service.ts#L73-L84",
+          "version": "repo-lines-v1:sha256:6ae51a1c0ad14368d2d4179eddfe86bcb409a334e7798171b2b82a35eafd1e6b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxMzQ1MTgwMTA1YjBjNjZhNzdkYWQ1MWJiMzc5MDFhMzczMmM5NjU0YmE0ZGUzOTgxZjgxZTE4MTc1MjQ4YmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkZDQ2Y2JhZTIyNzU3YzQ1NDUzYWNjYzY0OTkxNzM1ODJiNzAxZWUwNTc5ZGU4ZjE5NzEzYmY4NWJjZjY5ZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5beea64eb9b14d6f8a2f7509ee31eb2b",
+      "statement": "OssService.extractKey reconstructs an object key only for http(s) URLs whose hostname starts with `<OSS_BUCKET>.`, decoding URI components and discarding query/signature via pathname; any other bucket, a local relative path, or an unparseable value yields null, which prevents deleting objects belonging to someone else's bucket.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/upload/oss.service.spec.ts#L176-L203",
+          "version": "repo-lines-v1:sha256:7bb17f9b7d6296e52e5599d1998f66dc5bee75449250ffb60bea74bdff3d5435:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhNTI5MWNlNjUyN2I5MDU0NWEwNzBkNmViNDA0YjUzMzBmNWFhNjEzM2YwNjkxMjNkOWUwYTlhNTBmOWQxYmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2NTI4MGMzZGJhNDExZWYwNDkxMTFhYWYyNTg1OTEwZDhkM2U2OGU3NjA2NTUyNDA3Y2QzYmZiYjM1MjNkODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAwZjBlZDQ1MjE4MGE0YmZhODM1MTg3NjM0ZmUyMmY2NDRlZjc5NjA0OWZkYTg2NmFjMjg4OTBhMmM1YTA3ZjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5ZTc3Yzk0ODNkOWZiNGJlODIwMDViYWU3YzI5ZTI3OWI2MWMwNjcwNWZkNzEwNWQzNzk4ZTlhOGY1NTJiNTMifQ"
+        },
+        {
+          "resource": "repo://src/modules/upload/oss.service.ts#L63-L76",
+          "version": "repo-lines-v1:sha256:6686e519602ef001b25927efe4819a9c3bccbb28a8f6b12d25307f801e40916b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5NjZhYzA2YzRhZWU3OTNjNWM3NmU0YTA0NDA4ZTY1NGNlZTg0YmIzYWE1NjdiYWI5Njg2ZGJjODBjMDA3MzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ZjE2YWM5MWEwMWYwZmRlOTIyMGI1M2YzM2NkZGNiZmM2NjI3YmI2NWYxYmNiODE1NDEzYmRkZjA0ZmVhZmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0ODk0ZWQ0NzgyMDU4NGVjMTM3NDYxYWNjNjA1MGMyZjBhNzg2Zjc0ZGUzOWMzMjAxNzE3ZjY1MzY4N2IzYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIyYTdlOWVkZjkwZDRmYmRmNDkxYzg5YjFlYjNkZTg4NTgzMzE0ZDQyOTA3MjFmZTY1NTQ5MjhlNjJhNzJkZTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6381a0dee5ce456fbbf96ba49df950ff",
+      "statement": "Thumbnail objects are never reclaimed: thumb_url is only returned in the POST /upload response and never persisted on the message row, so purging a message leaves `uploads/thumb/*` (and its OSS counterpart) stranded — an accepted team decision recorded in docs/ENGINEERING_BACKEND.md.",
+      "evidence": [
+        {
+          "resource": "repo://docs/ENGINEERING_BACKEND.md#L26-L26",
+          "version": "repo-lines-v1:sha256:31d7cece3a43281f556eb068ed7439e7d2d2201ac480a5016d3f91ea36f03f81:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzFkN2NlY2UzYTQzMjgxZjU1NmViMDY4ZWQ3NDM5ZTdkMmQyMjAxYWM0ODBhNTAxNmQzZjkxZWEzNmYwM2Y4MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzFkN2NlY2UzYTQzMjgxZjU1NmViMDY4ZWQ3NDM5ZTdkMmQyMjAxYWM0ODBhNTAxNmQzZjkxZWEzNmYwM2Y4MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzhmMjhkN2ZlMTExYTU2ZTRiNjA3NmRjMzhiNzhhZmU4YjlhMjEwZDA5Y2U1ZGQyMTg3YTFlZjI3ODMxMGI0NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWU2YTljYmUyOTFlNjczZDBiMjFlYzRlNmJmYzQwZDI5OGVhMzAwMzA0YTlhYTRjY2RjZjRlOWUwNWFiZjQ1NyJ9"
+        },
+        {
+          "resource": "repo://src/modules/message/destroy.service.ts#L316-L320",
+          "version": "repo-lines-v1:sha256:ecfb151eb0bd55f4283716cbfda0bcec3a00b3cf8e17245d2a9c8ea77613fd01:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGM5NzljMjA3YmM1N2I5MjkxNTAwZTY2NGI2OTZiNTA5ODBjNzAyYzA3Mzc0ODJkNWU2ZDRkNjAyODlhODM0NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWIyZDU0ZDdhZWQ2MzhmYjQzMmE0OWY4MDIyZmZjZGNiODkwODk5N2U2NTI3YzgzZDM5NWQ2YjQxOTc3ZjQwMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjQwMTk3MjdjNjEzNmNlZGFlMDgyNzAzMWJmNDlmYWQ5M2QzNzAzYmQzZGE5YzliMGM2NTYwN2EwYmJlYTQ4OCJ9"
+        },
+        {
+          "resource": "repo://src/modules/upload/upload.controller.ts#L84-L91",
+          "version": "repo-lines-v1:sha256:4f4c87273f56f76a7c13d960274aa2fd1f4f519113bc17bdde35656b54098624:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWQ5ZTEyNTQ2NDI1NTc2ZDNkZWFlOGM5YjlkYmYxMjhkNWQ2ZGRhZjVkN2ZlODU3OTM0OTI3ZGVmZmEzYjlkZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODc4YTIyOGM2OGFmNmI0YjkwZGE3MWRjMDRjZTUzNTlhMzI1MzRiMjNlMWZmZWM0OTgxN2YzNDA1MDMyMjlkNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWE5MjkzZmQ4MDU0YjZlNDcyNDgzNzNmMzlmNGRkNzc4MDAxMDVlYjc1ODM0ODY4NzI1NDI4NWNkMTI4MmI3OCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f18350f1d0d54b26a92c69b825d4729d",
+      "statement": "A partial OSS failure can strand orphan objects: if the original image put succeeds but the thumbnail put fails, the controller falls back to local mode while the already-uploaded original remains in the bucket with no database reference.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/upload/upload.controller.spec.ts#L92-L103",
+          "version": "repo-lines-v1:sha256:99d28d0ab967ea7a34e92b775516a3d69ea7d0d836baec18de5e2b5408a27312:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyZjIzMmJlODk0YWM2NDIwMzBmMmU3ZGEzNTJmZGViNDczMWRjNTQxNDY1YzI2MDkyMTIxYTIxZTE3ZDY3OTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4NGRhNTliMDlkMTUxMTQwNGQ2ZjMwMWU0ZWI2OWQzOTg1OWExZTgyMDY0M2MyOGI3N2ZiNjNhNTFlOGI1ZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyOWM3NzQ1NjYyMWYyZWZlNTExYWVhYTllNGYxMDNlNzM1OTgwMDIwNWYyYjRhYzg5OTBiZDBhNDQ5YzgyMjYifQ"
+        },
+        {
+          "resource": "repo://src/modules/upload/upload.controller.ts#L60-L82",
+          "version": "repo-lines-v1:sha256:8b7a5676e8e5b55077a7f5da675ecad4e1273d9ec81c020547ee473cf1af1666:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0NDYwMmQ2MTI3NGIyYjE0NDI2YjBjYmYxYjFjNmYxOTZkZmQ1Njg5MjU2ZGE3MTZkM2M0NWI5MjMxMmFlNDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEwMzA5MDRiYmVlMjYwNTk4MmIzYTQ4YTk1YTliZjkzZWQ4YjBhZTdkYzgwMWZlOTQ4YWE4ZWM2MTBkZmYzMDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkNzI5ZjBlYmE5ZTc5ZDM0YjJhNzc2YTM2MTZhMWE4MTYwYmM3YmU2MDdjOWEzMjYwODM0Zjc0NjgzMWJlNWYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bd4d90d341844c43bc8d954a4badbb41",
+      "statement": "The /admin/stats `storage.upload_bytes` / `upload_files` figures come from a recursive size walk of UPLOAD_DIR, so once OSS is enabled they report only local residue rather than true attachment storage, with OSS capacity observable only in the cloud console.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/stats/stats.service.ts#L102-L129",
+          "version": "repo-lines-v1:sha256:ca6eeb672ff3d7a1eb3b76ccaa4ddd45e352679410454d24755d32d7171979ea:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5MWU3ZjRkMGE0Y2Q5M2Q2OTU1MGJiYTcwNWRjMTI4YzhlNjIyYjRiMzcwNDMwMDc4YTE0ZjFjZDdkMTIyNWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUxMmI1YmZmMjM2YjgxOWVkOGZhYzIxM2JhODIyMTIyMDhkMWZmNDIyMzliOThkMDhiYWE0OGQyYWYxYTVhNDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFlZDBmNGRkYThkOGJjYzEyYTc3Mjc5ZmNiNjljZWM2ODYxMmUyZDRiZWI1N2NkYjE3NTg0YzkxZTgwMTNkNTcifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-10T06:51:51.918Z"
+  }
+}

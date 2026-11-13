@@ -1,0 +1,332 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:9f17145fbdf80ed88c706c68820b285bcfbeb18cdede3bd6779157e5478ade24",
+  "claims": [
+    {
+      "id": "claim_fb1333475c664bc290796429ec138daa",
+      "statement": "The Dockerfile builds in two stages: a `builder` stage on node:20.18.0-alpine installs build tools (python3/make/g++) for the argon2 native module, runs `npm ci` against package.json + package-lock.json, compiles with `npm run build` and prunes dev dependencies; the `runner` stage copies only `dist`, production `node_modules` and `package.json`, running as non-root user `app` with `tini` as PID 1 and `CMD [\"node\", \"dist/main.js\"]`.",
+      "evidence": [
+        {
+          "resource": "repo://Dockerfile#L1-L63",
+          "version": "repo-lines-v1:sha256:0f8b0b48d330d0e280b9ab3b1f2a6ffab2a8831116107c7e1952cc373ff6e389:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmZTZlMjUxNmM5MjBmYzk1MGQyNDhlZGZmOTc3NDMxMDdiN2Y2NmI4YjYzZmEyMjVmMzhjYmZlMzc5ZWViYjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4MGQ0NjlmNTdhM2JhZDgwYTZhNzVkN2U1M2FmMWZhOTk1ZjI1YWU5ODFmOWE4ZDdkMzRhZDUxNTAxMjIyZTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a0eb63e106d94ef7a50a39597db56ba0",
+      "statement": "The image defaults are `NODE_ENV=production`, `PORT=9091` and `UPLOAD_DIR=/app/uploads`, and the runner pre-creates /app/uploads owned by the `app` user; EXPOSE is 9091. The Dockerfile explicitly uses npm (not pnpm) because the repo has only package-lock.json — the previous pnpm `--frozen-lockfile` setup failed with ERR_PNPM_NO_LOCKFILE.",
+      "evidence": [
+        {
+          "resource": "repo://Dockerfile#L1-L15",
+          "version": "repo-lines-v1:sha256:f1623bc78c8d54270233556249c50fa1ceefcc21b34c1dfe55c639ed5443c2b1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmZTZlMjUxNmM5MjBmYzk1MGQyNDhlZGZmOTc3NDMxMDdiN2Y2NmI4YjYzZmEyMjVmMzhjYmZlMzc5ZWViYjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3NTI1ZWZmZWQyN2IyMjc2ODkxMGRkOWRmMWNkNTQxYjA3MjhmM2FiMmUwMTNjZTNiYTBlNGU0ZDc5ZGFjYjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2YjI3MGU1NTFjYWJhNDI0Y2E3MjFhZjkxNGY3OTAwNWUzMzY0ZGY5YzhkMTZjYjEzNGEyMzllZGE1NGMxNWMifQ"
+        },
+        {
+          "resource": "repo://Dockerfile#L34-L60",
+          "version": "repo-lines-v1:sha256:a1ff5e4fbac0abcb9bee12365d052a94126473a9b084f3446ebda9fcade62e50:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmNTU5YTFhNWZlYWFkZGMwZDk3NjMxNDVmNTlkYTA3MGZjNDRjNTM0NjhkMmE1MjcyMWUzNDA5ZDlkOGZhNDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwMzRkMTQxYmFkOGUxOWEzNWFhNTZiOGRhNzEzMTUxNGQ2MzE1YzI5M2M0MmYzMjhhNjNkYmUyMzkzNjE5MjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4NDk5OGUxYjNkNDgxNmFmZDRkYzg4MTc1NzY0YzRmNmVhOGViY2NlZDg3ZTQ2MDA4NjJmZjVkODI4MmQ5MTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlNzlmZTU1ZGUyZGMxMzE0OWJkZDg5ZDIwZmU4YWY3YmI1OWQyNzAwYzQzNGIxMjAyZWFiMTk2OTJjZDNjZGUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7808a2f5df6b40a3b30d9a2c4256e527",
+      "statement": "`.dockerignore` excludes node_modules, dist, uploads, `.env*`, logs, coverage, `.git`, the Dockerfile/compose files themselves and all `*.md` except `src/**/*.md`, so repo docs, secrets and local attachments never enter the build context.",
+      "evidence": [
+        {
+          "resource": "repo://.dockerignore#L1-L57",
+          "version": "repo-lines-v1:sha256:b0c8d65ac1a7727f2f1d1618f4cef192b1ba30dab46c21eac36e0a0eb74197ed:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxZWRlYzgxNDZiM2EyMGRkNWJiOTE2ODZlYTUyNjc5MWEzNmM4NTBjMmQ1MmI2ODI4YTU3MDAzNGE0OWYzYTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViYTgwNzMwMzMxNjljMmY5MWFmODA5ZGIzZWNjYTZmMmZmM2M2Nzk4N2Q0YzVkMTM0YWVkODZmZDk5YWY4ZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0d47ed567de04878be7d49e5cce8b708",
+      "statement": "docker-compose (project `burnmsg`) defines exactly two services on one bridge network `burnmsg-net`: `mysql` (mysql:8.0, utf8mb4, TZ Asia/Shanghai, published `${DB_PORT:-3306}:3306`, volume `mysql_data`) and `app` (built from the repo Dockerfile, published `${PORT:-9091}:9091`, volume `app_uploads` at /app/uploads); both use `restart: unless-stopped`.",
+      "evidence": [
+        {
+          "resource": "repo://docker-compose.yml#L1-L85",
+          "version": "repo-lines-v1:sha256:edffa946e3444e29f71b3a01e14e3c5f142f73e911d4380ab8898a6cc6e6fdd2:eyJzZWxlY3RlZExpbmVDb3VudCI6ODUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwZGMyNDJiZDMyZTI0NmVlMjE4OTc0YjVlODc3MjcwZjk1ZTFmMjM0MDkyMzQyYWIwZmJlYzFhZGZlZjAyMTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5NjcwZTEyNjliODgxNzdhNGVjNzhmYWI1ODhjNDM2MzU2NGNkZDg1YWJlYzQwNDY0NjZhYmE4NTU0NzRjZDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b94e56772f4b4f4abe86716b5e2840c3",
+      "statement": "compose wires the app to MySQL through service-name env (`DB_HOST: mysql`, `DB_PORT: 3306`, `DB_USERNAME: root`) and gates startup on `depends_on: mysql: condition: service_healthy`, with the mysql healthcheck using `mysqladmin ping` (10s interval, 10 retries, 30s start period).",
+      "evidence": [
+        {
+          "resource": "repo://docker-compose.yml#L18-L25",
+          "version": "repo-lines-v1:sha256:0e1a3583fc5b51d5b76b94455168f6da3674080116a604b3e852c97048565f8d:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEzZjRkOTY2MWU5ZDJjM2UxYTI4OWU1ODMyMjk5YmVhMTRjZGI2NGJmODg2NjFkZjcxN2IxMmZhMDJkMDExZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTVkNjRjOWY1YmNhODQzMDAwZWM4YjcxYjYxYjViOTQxNjk3NWFmYWE5MDgzYTE4NzNmODU3ZDU0ZGQ0MDI4YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGEyZmJlYTVlZTA4MGJkYTQ2MjQ3OGY5NGNiMWRhNWZhNzM5ZTJlM2VjMjg1MGEyNjY3N2UzZWU2ZTBmM2ZmMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzIzMmNlZTdhYjc1MjEzNTM3YTU1ZDMwY2NkMjk0MmE2ODIzYjI0YWM0ZmYwMmQ3NDlkMmVlOTgyODQ3YjZmZCJ9"
+        },
+        {
+          "resource": "repo://docker-compose.yml#L36-L44",
+          "version": "repo-lines-v1:sha256:9cc67fa8277a1c74f9ce5bffcfaa38d5b5bb578d808c152f075938569316e7d2:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTUzMWUyNjAzOThhZDYxMDkxNGRmYzI4ZjA0OGQzOTI2NGJhN2Q1MDMyNzhkZDJmOGJiMWM0YzE0YjQ5OWQ5OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTc2ZWY3NWE1NTJjYmI3ZWIzN2U3Mjk1OWYwMmQ3NTI1NzZmZGFhOWQzNzk3NzlmMWRjNmI4YmM0ZWI4MDA5YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjJiYTdiYzMzNTU2OTMzYWFlMTMzMGUxMjIxNDJlMjIwN2ViYTczZTFiNzg3YzA5M2QzZjlhNmUzNjAyYTNhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjQ3ZGVkMmUwMWUzYTA5NTdiMTU5ZGFmMTMwNWJkZjdhMDFmNzdjYWViMTI5M2M1ZDg1ODAyZTU3NzkyNmYxNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_4d2f9b6c78254d958e6b37edda051c2c",
+      "statement": "compose mounts `./docker/mysql-init` read-only at /docker-entrypoint-initdb.d for first-boot SQL, but that directory does not exist in the repository, so no DB objects are bootstrapped by the container entrypoint — schema comes from migrations.",
+      "evidence": [
+        {
+          "resource": "repo://docker-compose.yml#L14-L16",
+          "version": "repo-lines-v1:sha256:464c808239e86ac988e2985fcb40c312dd09239f4bac9185a667fdeb7824d059:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjRjZGYxNzI0MWNlMTA3MDVhZWQ5MmMzODY0YWFjMTQ4NDc5ZWY5ODU2MmQwNjc3ZmQ5YWY2NWNiODAxMDdkZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmMxNmVkMjM5YTM2NTFiNTA3OWMwZTRlN2YwNzg0NGVhMzI5Yzg3NjI4YmY5ZmNjNDYzNjc3MzNmNWUxZTkzZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWM4ZTc5ZjZmOTFkNzE4Mzg2YTBiZmUzNzI1ZTY2YjQyMzUyNDVhZTNjM2ZmMGRmZmQyNDQxZDliMWI4ZDAxOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTYxOTY3ZTliMTI2YzhlYmJiN2M3ZDViOTRhZDA3NTg4N2EwNzVjZDRlMmRmY2ZhZGJhNmZjZmUzZmIwNGNlNyJ9"
+        },
+        {
+          "resource": "repo://docs/DEPLOY_HANDOFF.md#L96-L120",
+          "version": "repo-lines-v1:sha256:289aa6ee5c3454519fd3d1623d48dc28e181e4c913104eaa85c929f057cd8a2c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3MjMyZWE3MTAzMWY4ZTcxZWY1NzNmNTMzMTEzOGJkZWMzZmUwZWRlMjkxZjFhYzEzMzk2ZDhkYmI1ODEwYTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4YjVlNWM3ODdlODBjNDI4YjVjZWI4YWRhYTE2YzA1NDNmYTViY2FjY2YxMGQ2NmRmOTE5NzViYmYwYzY5ZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkOGM0YjViY2VlZGVhYjMyZWExOTRiYzkxYTY5NmE2ODUwYThlYTc2ZDA2OTY3NDhiN2NmMjkzYzYwNWI5MGIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1ca8b13a0c74410c960567b7578df831",
+      "statement": "compose requires JWT_SECRET, JWT_REFRESH_SECRET and DESTROY_RECEIPT_SECRET via `${VAR:?...}`, so `docker compose up` fails when any is missing, whereas a non-compose local start falls back to weak hardcoded default secrets and runs anyway. compose also defaults DB_SYNC to false and SWAGGER_ENABLED to false, while `.env.example` ships DB_SYNC=true and SWAGGER_ENABLED=true.",
+      "evidence": [
+        {
+          "resource": "repo://.env.example#L1-L12",
+          "version": "repo-lines-v1:sha256:9ed00d21ce3ae209630df207a09f614bc6e37189fe1c03c74e18729c60f2ca6d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlOWU5NTVmY2QzOGMwZGFkOWJiMTk2MmU1ODhmYjFiYWQwN2VhYzVkNGQ3ZmQ0YzRhZjYzMzBkYWNkNjg5YTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRjNTQzZGFiZWFiOWJkMTk0MjJhYmU0Nzg4ZjdiM2IxN2RmYzk3ZTExMmUxOWVmYjg0NGY1OTkyZjk2MzNlOTEifQ"
+        },
+        {
+          "resource": "repo://.env.example#L93-L95",
+          "version": "repo-lines-v1:sha256:3b0db12ee4e53ed9620a133928bc0041eb79d00c1f9e3a39e3516deda3fd9420:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGI0YmI4MjBiMGIyMzU5MDlmOGIxODEzMzVjODUwZTZlYmM5MTRmYTE2NGJkZTBkMWVkODgwODdmZTlhYzZhNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzkzOWE3ZDJhYTdjNTJiZjkwNGNjNTVjMzkyOTVlODYwYmFmMmE0OWUxYTJmNDUwNWZjMTM1YTc0OTFiODc3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzU1MGQ3ODQ1NzMwYWY0ZmZhN2M4YWE4ZjRmZWU5OTYzZjA4OTllNjhjNDJiZDVlMmE1NTQ3NmJkM2QwNzUyYiJ9"
+        },
+        {
+          "resource": "repo://docker-compose.yml#L46-L55",
+          "version": "repo-lines-v1:sha256:d2052d7bad192123335ce4370e310a7d05cc04387bfff5ae185a697f3e3e5b2e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3N2RlYzM2NmM5ZTMxMTRlNmUwOGEyOTY4MGI5YzFmODMyNGY3NGU1NDY1YWJkZmVkZWU0OTYwMDY3ZGM5MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiNjE4YWJmNmQ2NzRmNDJiYWQwZjVhZDg4ZDYwOTUwNjQ2YmFmZDE5YzM5MGY2YThjMzQ0MGE0ZjNlM2U3MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1NTFlNWJjOGU0NGRmMTFjNmMxOGIzOWQ3MDQ3NzAyMTQ2NzZkODMxZGNjMTYyMjg2NWFkMTc1ZTc4MTU1MzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwMDljNTg1YWQ5MmE4MDgwNDA4MmU5MzI5YmYxZTIxOWYyZmE0ZjE0ZGI0ZGYzMDAzY2FlMDkyY2M2YjhlZDUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9e43c21e562140459ef395084bf76e71",
+      "statement": "compose hardcodes DB_HOST/DB_PORT/DB_USERNAME and UPLOAD_DIR regardless of `.env`, and does not pass through a long list of documented variables (BURN_*, ACK_FALLBACK_DAYS, PURGE_ACK_THRESHOLD, AUTH_CACHE_TTL_MS, SESSION_POLICY, MAX_DEVICES_PER_USER, ONLINE_TTL_SECONDS, OSS_*, LOG_LEVEL, LOG_PRETTY), so those run on code defaults inside containers unless added to the compose `environment:` block; CORS_ORIGINS defaults to empty in compose versus two localhost origins in `.env.example`.",
+      "evidence": [
+        {
+          "resource": "repo://.env.example#L18-L22",
+          "version": "repo-lines-v1:sha256:ae9586e413f8ddfede8d58ffdd9bc166e8a2798381572ece045c317723570b79:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzZhNGM0ZDJkMDBkODk0M2NlNTI1YjA4YzgwMTY5OGEzYjhjMTVkNjQ0ZWM0NWVlNmMzZTI5OGFiZmMwMGMyZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWMxMDhjMjJhYmY0ZDRiZjI0MGNmYmEwYzRlNGFlNGI3N2ViN2ExZWM5ZmEzMGRmNDE5MjI2YmZkNmNmNjVmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzc4ZGJhOTJjNzYyMzM0NGY4ODk2MmMxY2Y1MDE3ODg1MTFmZjEyMDBlMmJmZTgzYmI4MTg0OWUyOTc0M2VlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGUzMTc0YTU1MTBhYWEwNWVmYjRmODhjZWIxYjJhYjNiYmY0ODY5OGUxNTg4ZWY1ZDgyNjlmZTMxY2FhNTI3MCJ9"
+        },
+        {
+          "resource": "repo://.env.example#L96-L112",
+          "version": "repo-lines-v1:sha256:813f9afb0109fd5019dcbdabbece0b95689cac993dae4199ca982269755d86e7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1OTcxYWYwNzdhNDdlYjEzZTFlNzg3MTgxNGEwN2EwMDFkOTBmMWRkYTMxNjBmNzAyNjg4Y2MwOGM3NzljNjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzNDY1NDljODU0OWZhZjRmMzZiMjFmNTA3ZjMzYWM0NGEwMGI0MDViMzM4MzBjYjU0MjQwZTk1MGU0NGVkNmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiMGRiMTJlZTRlNTNlZDk2MjBhMTMzOTI4YmMwMDQxZWI3OWQwMGMxZjllM2EzOWUzNTE2ZGVkYTNmZDk0MjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://docker-compose.yml#L36-L66",
+          "version": "repo-lines-v1:sha256:86ab80a7109dabda944e9fe38248553712cafee7a8ed973391f739233721c670:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1MzFlMjYwMzk4YWQ2MTA5MTRkZmMyOGYwNDhkMzkyNjRiYTdkNTAzMjc4ZGQyZjhiYjFjNGMxNGI0OTlkOTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkYjc0MWEzYzI4OGU3N2UxNjcyN2JiZGQ3MWU3MTk3MWYzNzI4MTllZWZmOWM4YTcxZDE3YmQzZjZkNjZiZGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIyYmE3YmMzMzU1NjkzM2FhZTEzMzBlMTIyMTQyZTIyMDdlYmE3M2UxYjc4N2MwOTNkM2Y5YTZlMzYwMmEzYTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliODQ2YWJjOGI1OGMwODIxODVmNjI1ZjFlMzBkYWQwZDg5MzY2NDU3MDNkNmUwM2YyOTdkODU0MDk1YjRmZmUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_829ef4f0cd01417297b77e97e4ba41cf",
+      "statement": "`GET /api/v1/health` is served by AppController under `@Public()` and returns only `{ status: 'ok', timestamp }` — it performs no database or cache access, so a healthy probe does not imply working dependencies.",
+      "evidence": [
+        {
+          "resource": "repo://src/app.controller.ts#L1-L13",
+          "version": "repo-lines-v1:sha256:551153c3567507b9a14bce9f0f2fb401b0b6167238ef2e26c36f5546e436e63d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4OTczODY4YTAyZmJjNjBjNjNjOTFkMGUyOTZjYTZmNDA1YTg0ZDFlMDc2ZjQ3Mzc1NTIzMzIxMWFmYmFjYjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/main.ts#L47-L48",
+          "version": "repo-lines-v1:sha256:b34a3cda06ab71a7dccc77ed21905f33b8b90848dcc49c6430f794620385e5be:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTVlZjAxYmMwOGRiYzNiNjNlNGU3NWVhM2QyNmE1Yjk0MTg5MTg3N2UyN2FkODkxMzI5Yzg0MTFkN2Q4ZGM0ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmNkNWExNGY1ZjY1NWNkYzNhYjQ0ZTFjMDk4YWYwNWMwMzI5NDk0OWZjNWZjODlhNjE0OGU3NGVjNGQxNTYyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTcxNjdhNmU2YWVmM2ZmY2ExMjJiZGQ1NWE0NTYyY2VjNzgzOGQ5OGY5NTUwMzUyZGZiZTIzNjE5OWYzMmUwMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_78fad3be75d9450da2d1a556d77f3f73",
+      "statement": "Both the image HEALTHCHECK and the compose `app` healthcheck probe the HTTP endpoint `http://127.0.0.1:9091/api/v1/health` with wget at interval 30s, timeout 5s, start-period 20s, retries 3, even though the Dockerfile comment claims a bare TCP port probe.",
+      "evidence": [
+        {
+          "resource": "repo://Dockerfile#L59-L61",
+          "version": "repo-lines-v1:sha256:758eb82d96c049ebe8b29c7a26d0372f26644301f89a8f3f5ef769c9daf7e310:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzhmNTc5N2E0YTcxYjQ3NDhhMzc5ODQzMTI5ZDVhN2E5ZDVmMzIwYWRhZGE5ODMxZWMwMDA0MzRlMmRhOWEzOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmFiYjViZDEzOGM2MGE5MzA3MzZmODgyNjgyZWU0NjQ4Y2MwNGMyNTJlYzQzMjJhNGUxNTY5MWMzMTYzMzU1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjcwYmM4NGYxOGFkMzNkMzY5OTEwMzZlYzk2NDhhZTA0ZmVlZTVmYTJjMmVhMWQ4ZDFlNDU1YWI3OTBjMDI2MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjY0NjcyNTcxZjUzMDcwZGVlODJkNDE0N2Y2MjE3ZTA4ZWIwMmZlZThkOTg3MTRhYjY4Y2E3OWIzYzIxNmRiNCJ9"
+        },
+        {
+          "resource": "repo://docker-compose.yml#L68-L74",
+          "version": "repo-lines-v1:sha256:6bff30a7798bf3cf89c3537b9eedfe6316407f54a5ea7741ef3f10c7cfbb7439:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjU1ZWFhZmM4NDZlYzc1NGI3ODBkNmM1YjA2ZmYzOWU1ZGU0ZDljMjVmMjU2MDMzNmFjYzE4MmYzOTU3NWE0OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTVhMGZjY2FmZGU1N2IyZjZhYjU0ZDYzY2EzOGI1N2YzMDQ5NjRkMjY1MDAxNDVmODljZWZmYWU5MzA0YmFjMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzVjZWRkZjA5OWNkMzE5NjAyMzM1MzU4ODgyZWU2MDgwMDY1ODg3YTUxYTRjMTZhYmVmMzNmNTcyZTEwMjkyMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmZkOGZkMDM4ZWU4NTI0MWIzZmJkZDU1ZWYwMzg4MzJlN2MxY2Y5YWQwNWRhZjc1ZjRjNzQwMThhODFiYTk1ZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_77db42cbd5994395aaaf9e41a15d5ea9",
+      "statement": "The app listens on `PORT` (default 9091), sets global prefix `api/v1`, and does not handle TLS or enable trust proxy; in production 9091 is reverse-proxied by the `fenxin-frontend` container.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L226-L231",
+          "version": "repo-lines-v1:sha256:ae5a3f6c3efad5e0d1a7001ad2341ae8b37c33f295f6217543bb970aaef9c14f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTFlM2E0YzZlZTM3MDdjMDg1N2U5YTAxZTgzYTQyYzMxOTE3YTdkMDc4NTI0YmM5YWMyNmNmZjVhYzU2NGRiYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzEzZjU3Y2YxMzVkODFhY2ZhMTMxMTYyMTM0ZTJlOTVlYTI5YzE0YjNlNzZjYjY0OWVmZjFhOTgyYzIzODIzMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTMzY2Q0YzY5YmUyYzE0NjM5MjRlMDZhNTg0N2I2M2E5NDRlMDBlMDIwZWQ2OTc1Y2M2ZWViYmYxOWI1NjBjOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWIxYmM1YmM0YTIzN2Y1NzhlNmFmNGE0MTVkMDY0N2Y5OTEwYjAzYjM2NGUxZTI3YzFmMWRiYWE3NDNkMDNiYSJ9"
+        },
+        {
+          "resource": "repo://src/main.ts#L84-L87",
+          "version": "repo-lines-v1:sha256:5766c2318b3bc541f69104850da12950add19d880e4812be29b09e2b9aca165b:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjU1NDFmMDg2MGIxZTM4ZDM1MzcxNGYzNjNhNTdhYjIzOWRhOTQwZjI0OGFlMTQ1Y2RhY2ZmM2M1MGVkZDY2NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTM4ZDM0MWFjMWQ1MzAyMzc1NDZlMmIwNmM1YzIzNzZkODk5MDk0MTNlN2NlNDliOGEwMjc5MmI2YTg4MzMwNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2EwZjczYWI5NzdlNzk5ZDFjZmRlMzZmMTg4YzVjY2U4NDMxNjY1ODc5MTBmZjRkOTBmN2M2MjU2ZjFlZjk2MCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f1c0dd3187b64e36bbe082bd32bb041d",
+      "statement": "Log output mode is decided only in `app.module.ts`: pino level defaults to `info` when NODE_ENV=production, and JSON lines are emitted unless `LOG_PRETTY` is explicitly `'true'`; main.ts wires pino in via `bufferLogs` + `useLogger` so all Nest loggers share it. `/api/v1/health` request logs are ignored.",
+      "evidence": [
+        {
+          "resource": "repo://src/app.module.ts#L43-L100",
+          "version": "repo-lines-v1:sha256:46a6ef28d38cb4af946b6b13a657db5d2d9499f64e9cf42e87ef4af728bd5e1b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0MTgzMzc1YmNmNWJjNDRhZjliMTU1ODA0N2M4YTNiNTQyNmE4Y2VmNWM1ODMzZGZkOTRjM2QzYWFiMTQzNTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1OGVjNTEzNWNjMmU1NGY2NmVhNGQ4MGEwMmM1MzQyMjIwNzU2ZDc2MjlmMGJlODIyMTBjZmRlNDkxNDBhN2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3M2JhMmQwZGUyZTJlZjBkMDcwNjNkMDhlYjY1NGRkNmMwMTU0OThmZTQzOWI5MDE3ZjBlMzAzY2UwNGU5NTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM4OGJhZDY0YjU2NGVlY2ZiNzFjMWY4MWFkNTRmMTE2NWU4YzhmOGYwYzUyYTAwZjk0ZWE4OTE3YmQ2ZjY4M2EifQ"
+        },
+        {
+          "resource": "repo://src/main.ts#L30-L35",
+          "version": "repo-lines-v1:sha256:b4a588260255fe34eec7f96aa10683acdb92b93dc24d1e990a860291fb1608e0:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODRlNDIwOGNkNmZmYjhjNGEzNTQ3YjJmNTRhZGExOTk3OGMzZjM2NWU3OGY5NTAyZWY1MTQ1Y2RkMmFhODU0MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODIwODcyNWQ0YjYzMzc3MzIyYzhmZWE3NTM0OTAwMDQzN2NmMTAwYWQyMjJhN2IyNzc1YTYwYjRjY2Q2MDlkZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2NjNDhkMDhjYTU2ZDNmZDZlZTUwZDNjMzJjYzg1YjM2YjE0MzdjN2E5NjkxOTg1YjYyMjI1MWJmZTQyMWI3YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWM1MTlhNGU0ZDJhYzMzNWZlMWI3NDE3NWUwYTkyNjhmYTQwM2ViMjA5Y2QzYmQwZTA2ODZkNTRiYWI0YzQ3NiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5cd6c8213de4491682d65f29a32fd52b",
+      "statement": "`pino-pretty` is a devDependency pruned out of the runtime image, so setting LOG_PRETTY=true in the production container cannot produce pretty logs; only development (NODE_ENV != production) defaults to pretty output.",
+      "evidence": [
+        {
+          "resource": "repo://Dockerfile#L28-L30",
+          "version": "repo-lines-v1:sha256:bb9ddc702e226bd07bc5f562a98f5679985386799230fbb1e4c8e98678607ab2:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjNmOTgyZDNmZWZiZjRmOTZiNDFhZmRiYTM2ZDI5NzI2OTczZDFmODQzODYyOTdiMmJlMjUwMTU1ZThlMjVjOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTRiOTgwZGE5Y2RiMzE1YTFhODY0NzM3MTg0MWQzMTdjMWYzMjc4NDc3MTY2MWMyMGQ4YTNjZjk1ZjA1NTE4YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmZlNTI4ZmEwNzliZjQ2MmI1MTYxMjc0YWU0ODgzMzliYmI5MDFiNThhYTkyYjQyMjhhMjg0MDM0NDY5NGQ2MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzg0OTk4ZTFiM2Q0ODE2YWZkNGRjODgxNzU3NjRjNGY2ZWE4ZWJjY2VkODdlNDYwMDg2MmZmNWQ4MjgyZDkxMyJ9"
+        },
+        {
+          "resource": "repo://package.json#L60-L67",
+          "version": "repo-lines-v1:sha256:f7845b6955a179d2b50431ec6d60897a82888352924078c277269733e1dc00e4:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTJkZGU1M2ZmYmZiYWFiNzJmZjBiMDk5MGVkYTA0YjhiOGViNWYyYTkwZjc3ZTllM2EyYzIxNjQ1NzAzOGY3MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2Q0NmNmNDNmMTIyYzQ5MzcyMWNhZWQ3ODMwYzAyYjYzNTRkNWE4ODMyYWFlZDk0MzFmMTc1YTJmZTNiNTdmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_489dc87f9571402da874dc61bc830e71",
+      "statement": "`openapi.yaml` is neither copied into the image nor excluded by .dockerignore, so it is absent at runtime; with SWAGGER_ENABLED=true the container therefore falls back to the `DocumentBuilder`-generated document instead of the full hand-maintained Chinese OpenAPI file.",
+      "evidence": [
+        {
+          "resource": "repo://Dockerfile#L24-L29",
+          "version": "repo-lines-v1:sha256:68f7c82c6f5393d0470d07f3596fc5d33337692588a628f7c73fa8397f2e5536:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmUzMWY1NTI1NDViNGZlZmZjYjNjNjNkNjkwZjJiY2IxNTkwZDFiOWE1ZDVhZDQ4NjIwNDIzYzNjYjIzMDViZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGYzODFlOTZkMzA4Y2QyZGNmNGViYTZhMmQzMzZmNDM1YzU1N2M1M2IxN2MyYzgxYmEwNzk5MTFlODY2Njg2NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTk3YTZhZjY0N2I4YzU1YzNjZDFkOTM4ZTlmYTdhOGVkZDRmNmY1NTY1M2I4MWY5OTQ4Mzg0ZWRhY2RmODA2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzUxMTAxOTY1MWYwZWEwY2MxYWYzZTIzZjJlZTM3NzYxZmRlM2FhMWE1M2UwMGZhZmU5NGE1NjIxZmI0MGEzMCJ9"
+        },
+        {
+          "resource": "repo://src/main.ts#L62-L83",
+          "version": "repo-lines-v1:sha256:15d839279df3985170109e45632c472888f095538ea8c145d9abfeb7a6771d27:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlZmIxYmRmY2MxNjk5ZmY3NjViMDRiMDA1MDBhOGJiNGEzMTA4NDJiYTNhZDAzMDg5YWI2ZjM4NzIzNzY2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjNDJlZjQyODhiYzQ5MzY0MjhlNTExOTFlOGRkNTEwNzNiMTNmZDkzMjQ0YTg5NGQwMGQ2ZjBlNTZkNjgxNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxZDQ5ZWEzMGU1NDY0ZWM4OTMzYjM4ZDZiY2FlOWY1NGZhZGE4ZTkyNGExYTdjNGU4MGU5MzNhYmJhZjNjOWIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b31f5a7a55f14074b0ab44ffd8cd38ae",
+      "statement": "The release handoff mandates the sequence: back up MySQL, ensure DB_SYNC=false, build the new image, run migrations from the new image via `docker compose run --rm <svc> node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js` while old containers still serve, verify object counts via information_schema, only then `docker compose up -d <svc>` and check health/startup logs, then observe for 10 minutes — an overall ~10 second outage on the final container switch.",
+      "evidence": [
+        {
+          "resource": "repo://docs/DEPLOY_HANDOFF.md#L1-L14",
+          "version": "repo-lines-v1:sha256:46c6740b3af0771aa4d2f0a92c8dedf2bb238ac3a547d59ec8e808e63a710e5c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1ZDllZGUyMTU4YzZhYWViMTljNjkyZGMwZTYzMTA2MDY1OGU5ODNlYmFjOGM2MDFlY2FlZDY2MjE4ZGI3YjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0OGNiZDA1YTg4ZjYyZTE3YmU0M2ZhODRlYjczMzU5NzRjNDIzN2Q3Y2ZlMDc1MDRlMWI2NzYxMWJjNGYwOTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE4ODE1Yzc3MWJjYmY2MWM4NzY2MDYwYmFkNTQ1OGI1MTVkZGNmZjM5ZTkxMTZkZDY3NTUyNzYzNjgzOWJmZTEifQ"
+        },
+        {
+          "resource": "repo://docs/DEPLOY_HANDOFF.md#L96-L210",
+          "version": "repo-lines-v1:sha256:8626fcbfd247b77fbe94bd3b218f8b6974235bbb5d1ad92e2657dfc760a76bb3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJmNzIzMmVhNzEwMzFmOGU3MWVmNTczZjUzMzExMzhiZGVjM2ZlMGVkZTI5MWYxYWMxMzM5NmQ4ZGJiNTgxMGEzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmOTQ3ZmIzYzQ3MDUwNmE5ZWI2NjYwZGUyNzIxYTY3ZjI2YWU2YzIzM2YxYzE4NmM0MTg0MmUwNTllNmNhZTdjIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3OGI1ZTVjNzg3ZTgwYzQyOGI1Y2ViOGFkYWExNmMwNTQzZmE1YmNhY2NmMTBkNjZkZjkxOTc1YmJmMGM2OWVhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlNDk3NGYxMDBmYjA4OThlOTIxYjU5ZDE1ZjU4OWRjNGVhZDYwMzllOTFhY2U4ZGFmNzg1MjRiNjg4NmUzZGQ4In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_8bd7eacbc21a41e0af42b2267a9e0da6",
+      "statement": "Migration rollback on production is discouraged: the documented rollback paths are restoring the mysqldump backup or switching back to the previous image, since BurnV6SoftDelete.down() drops columns/tables; the release itself only adds tables/columns/indexes so old code can run on the new schema, making an image-only rollback sufficient in the worst case.",
+      "evidence": [
+        {
+          "resource": "repo://docs/DEPLOY_HANDOFF.md#L234-L244",
+          "version": "repo-lines-v1:sha256:89f4cedac092d69c4207415bdac5fd6a33f63a56f56f867631c0897f5aa63a7b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5OTcxOGU3ZWE5ZjFiMmNlMjk4NDhmMDFlM2NlMDk0MjM3MjZkYTJjNmNkYzBkZjY0MDYzNzg0MWQyMzk2MGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlYmUwNzljY2JhOGI5ODM1ZjE5MzY5MDI0OGU1ZmU2ZjliY2YwYTdkMWU0ZTA5YTU2M2U2MWY4N2IzNmYwNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5N2IyODQ4NjljYWE1ZWQ4NDA0NDQ5MjZhZjJkYjVhMDdkY2JhNmI0NjQ0Njc3NzllYjI0NmFjNDBhMDY2ZWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwZTVkOWI1NTM3N2E4ZWU1ZTNjNTk2MDkxZjQzZGY4MGY2ZWY3NjVmOTM1ZmFiNWY2NGY5ODVkOTE3MTI5MGQifQ"
+        },
+        {
+          "resource": "repo://docs/DEPLOY_HANDOFF.md#L300-L306",
+          "version": "repo-lines-v1:sha256:27b8694178a98062ca66070bfd2bc26fbd463ca5501df8de7c5aca8f129f5057:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTZmMjg2YTEwMGVhNmQ4NjdkODc0MTYwMmI4MWM5Y2JjMTdkMTI3Y2ZlM2RhNjE3NzA4MzZjOGU1OTRjM2FlMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2RjNjFkYjI4OTdiYzE2ZGEyNTA0ZGQwNTk2ODIxMjNjOWYwNjhmN2Q3Yjk5NGZjNjE0OGY0MjIxZjZkM2Q4OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjNhODhhNGNmYTg0MGFkNGY1ZDcyY2Q1M2ZjYmY2MWI4MTY2OTNjNTI5ZGM4MWM5ZjcyY2U4ZDQ2ZjUxYzVmNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmI0ZTkwOTA2Nzc0ODE1NDRlZWM5ZjUxNDczNWJjZWI3ZGYwZGI5M2YxZjQ5YjY3MTY0ZTg5NDY2ODYzOWI3MSJ9"
+        },
+        {
+          "resource": "repo://docs/MIGRATION_RUNBOOK.md#L199-L206",
+          "version": "repo-lines-v1:sha256:9667257a1c6185adf50ff4ca3792f292d79e3fb5771b6dee06efbd7330502843:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUyZDcxMTEwM2Q1MGE0Mzc4MzBjNmZiY2QwNGZiNGJhYjQ5YTBmODJmNmQyNmQxYzc5MWM2ZTg0ODhkZDA5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjc4YzMxNDYzMjk5NDE5N2MzNTQ3YjVlMDQxNWZmODc5M2UzZTQwZTA0ZjU2MjI2Y2Q4NDMwNDJhZjM5N2UxMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmMyMjBjYWU4NzIwZjdlYTA2MWIwYTg2MDBlMTU1NjQ5MTZiODViNWQyODdjNTRmMmNmM2M1ZWI0N2I3ZWEwNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_84f9c07fad2b4e6ea8deb32c07951a69",
+      "statement": "The release handoff forbids regenerating JWT_SECRET, JWT_REFRESH_SECRET, DESTROY_RECEIPT_SECRET, OSS credentials and DB credentials, because rotating them force-logs-out all users or invalidates existing destroy receipts and attachment URLs.",
+      "evidence": [
+        {
+          "resource": "repo://docs/DEPLOY_HANDOFF.md#L246-L262",
+          "version": "repo-lines-v1:sha256:60886aa29a319504bf898a3aa2644e67c4b3d044f6eee5b23abb7ef20836639c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5MDlmOWRkMGZkMzM1YjhkMTU1YjVjY2MwYTM1ZGM2ZTBmMjU4OWViOThkZjFiMDQ0ODJmMzQ3OGVhMTE3NGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjZTY1OGU1NTA4YjBiYTVjMjlmMDY4OTdiYTA5NWUyNTFhMDIzYWZiMmM0M2UwOGQwNzE3ZmRkNjRkZGNjOTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhZDNjMTg1ODRmNDk4ZTg5YjllMTAyMTYxZDllMzVjNDBkZmExYzU3YTczMjlhY2E4MzQ2OGIyMmY3Y2NiZTIifQ"
+        },
+        {
+          "resource": "repo://docs/DEPLOY_HANDOFF.md#L296-L312",
+          "version": "repo-lines-v1:sha256:75d41f8147721cc707d759c615934e9a6521ee7fef4e360549e08b1e7078ee25:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2OGRhMWRlYTQ1Y2RiZmUyYWM1ZDVkMGRkZmVlNWRhYzc1MmVhN2ZmOTU4YWE1MjI2YmY4YmRhNjI1NDM4NmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdmOTU3YWU4MWJiM2ExNTE0ODNkOTIzMmM4MDg1ZmVmNmFkNjAyMWI5OTg1ZWI3NjRmMDEwMmNiZWY3NDRjMWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc0YzY2NGI1NTNlNTBiMTcyNzI0YmIxMGI3YjAyMTM2NDQyN2IyMWM4N2YzNTNkYWNiMzFkYWExYmY0NjJhZjAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b093fdbc11fa4d53a9d34b469af1580f",
+      "statement": "`scripts/test-rehearsal.sh` is the post-deploy smoke test, depending only on curl and docker (POSIX sh), with `--no-write` for read-only production runs and `--skip-db` to skip docker-exec DB checks; it hard-exits on health failure or login failure and otherwise aggregates pass/fail into exit code 0/1.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/test-rehearsal.sh#L1-L60",
+          "version": "repo-lines-v1:sha256:2e3ac700766a7bd370c845050f7ed109e0cc159b7ca23a916fe5d837c758c0ac:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4MDc2ZDNkMjhkMjFlMDIwMTJiMjBlYWY3ZGJmNzU0MDlhNjI3NzEzNDQzOTAyNWYyODJlMzY4ZTMzMDVhYmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3ODg1NGFhNjZkMDkzYjY1MTUxOGUxNDBkNzI1ZGE2OTZlYTgyNTdiNzJmYzU1NGNiODUxMDllYzA2NzQzNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxNWJhMjY4NDFjNDc4Y2E3YjJhY2I2Mjk0N2ExN2UzMzg4NTgxYzkwMjI4NDA5OGRjMzViYWQ5MzY3MzBjNzYifQ"
+        },
+        {
+          "resource": "repo://scripts/test-rehearsal.sh#L71-L88",
+          "version": "repo-lines-v1:sha256:703bb3eddfb08ff3d4c14533657c20ed02b5d6bd408b50687ef05dd79455b557:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmZGM2ODUyOWVjNzdiN2I4MGViNTQ5YmFmNWJjYTlkOTczMjkzZGQ1NWMwNjEwNWIwYjE3NjA3OWFhM2M1ZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ2YzBhOTQxZmUyYzEzY2Y2ZjQ5NDVhNzAyNGMwMjIzZTFmMzJlMmI3ZTFiYTBmMWZmZGJlOTEyMGI5MjBmZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMzNjYzZDI4YThkNjg3NzgxZmQ1Yzg4NWEyNWIxYWFjNGFkNjIwMDRkNGZlMzk5NWQ1ZDMwZWM5ZjYxZjUyMzkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f3bb5636d0b44a9ca0d1e1a9a7d56553",
+      "statement": "The rehearsal script verifies search by checking the backend log for the string '降级为 LIKE', because `MessageService.search` catches MySQL error 1191 (missing FULLTEXT index) and degrades to a LIKE query with that warning instead of returning 500; it also scans logs for `unknown column`, ER_CANT_FIND_FULLTEXT and ECONNREFUSED, and requires the retired `GET /messages/:id/readers` to return 404.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/test-rehearsal.sh#L130-L165",
+          "version": "repo-lines-v1:sha256:9c457d68dd742efc15abd55ceb891655fc5a291b484cd39d16d3891ffd49fbd3:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmYjc4NWEyNWU0NWZiNDFhZGU2NmE5MTU4MDFhZTBiNjkzMzZkMjFhOWI0YTM0MWYzYTRmODAxZjVjYzYwZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MzljNWNlYmUyMzE2YWY4YjZiODJiNjRjYjA4MmRmMTQ1ZjgxZjQ4Yjk3MzhhZWYyNTM2MGZkYzFlMjc2NTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExMjYyNzdiMjQ3ZTZmODgzZTAzNWVhYzcxYTRjOTMwYmQzYjc0Yzg0ODA4N2YxMDVhMmIwMmQ3OTM5YTg5NGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyNjdjZDY0YzE2ODcxNzZhNGQ1ZWMzMmU4ZGU1MTE4NmMwNTFlZDFhMzA5ZDM4M2FhNzRlMjhjZGFlMDlmNmMifQ"
+        },
+        {
+          "resource": "repo://src/modules/message/message.service.ts#L1302-L1315",
+          "version": "repo-lines-v1:sha256:34b57bab7dfe3fe1ce3dde161553470246bd490ccf94552c3d463b3f239516d3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjZGFmYjI5ZmEyY2E2N2VhMDA3Mzg5ODk3MjM3NWJmMjcxMjFkZGFmNzgxNTkwZTc0OWM1OThhOGRiMDlmMTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0MDM5ZDRmOGEwZTUyNzc2ZWY0MTBmMWUxMDk3MDU0ZGQwOWUzODU3ODU0NTgyZDQ3OTBjMWI3OWUzZjU5OWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1MTZmMGRlMzNhY2VlMDNhMWRmOThlOWZjMmQ2NDAyNTFhYTU5M2IwYTQyMmE2M2M4N2VkMjZiYjQwZTdmOWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2ZTY1Y2NmNWIyN2MzYjU3OWM1MjZjNWRmOTcyM2EwMzZmYzMxMDU2NGI2OGFjZjNjYzVmNDIzNTJlY2Y1ZWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_da8d0f8255f94dcaa52fe983222dc0ac",
+      "statement": "The rehearsal script's DB checks assert 10 rows in typeorm_migrations, 4 new tables, 3 new devices columns and at least one FULLTEXT index, and print the count of messages that will be burned within a minute of go-live.",
+      "evidence": [
+        {
+          "resource": "repo://docs/TEST_REHEARSAL.md#L60-L80",
+          "version": "repo-lines-v1:sha256:dcce7050915e3715b8c729f22e467e9b109298af59cda8b099fc69a176038fad:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkZTJmNTMyOGVlNmU4MDUwZThhYWZkOGRjODY5YTA2OWNkOTU4NGVkYWFmNTRmZTU4OWQ3M2MzYjdkY2Q3OTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY0ODM4MGZmNzE4MWNiMDlmYTI5NGVkMDNkMTQ3YjE4MDg5Y2IyNmY3MmJlZWEzYjBmN2MzZmQzZmQ4NGFiMTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3ZWM0MDFmMTVlMGM4MTQxMGIxMzIwYWU2YmNjZDVmMmQyZDI4ZGFlZjg4NmJlNTBhNTUyM2RiNGZmZDUyMjkifQ"
+        },
+        {
+          "resource": "repo://scripts/test-rehearsal.sh#L196-L235",
+          "version": "repo-lines-v1:sha256:2bd859904d4a8f3fc372a352f9ee0393d542ad14170599d8704e6c426d4eca59:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzNWRmM2Y3MjlkZmE3ZWVlNmY5MTc2N2QwNDViOTZiNmQzYWEzYzI4M2ExODRjYzM4OWRiYTQ2OTZkZTE0ZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExYjllMzkxZDQwM2E5ODFlZWRhN2QyYzk1MzQ5MjY5NjI0NGYwYjJjOTg5YmZhZGIwZmFjMTk2OTFhY2Q4MjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiYjNhZmIwZTM3MDY0NzZlNDZhY2E2M2FlOTQxZjk0MGQ0ZGM5YzE3MTZiNWQyZjRlN2FiNjhmNWE3OTM0OGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0817f32fdb48400fb8ccef78e23af28b",
+      "statement": "The rehearsal environment mirrors production on different defaults (containers fenxin-mysql-test / fenxin-backend-test, port 19091, database yy) and documents using `HEX(LEFT(content,3))` to distinguish a display/encoding problem from data genuinely written as `3F3F3F` question marks.",
+      "evidence": [
+        {
+          "resource": "repo://docs/TEST_REHEARSAL.md#L1-L30",
+          "version": "repo-lines-v1:sha256:7e630ba3f201386fecaf0d33a673a8e52d169b6568e282cb5006173bf2c286b5:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzNjQ4OGVhZTUyNTQyMjU4MTZiOGY5NmJmYzQ3ODdlNzhkZGI1ZTYzZTM3YTVhY2Y4NjZiNGQxNjI1NzAxYjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmZTNjZWU3NDEwYzQ5NWZiOWVmNzFhN2UyOTI1MTBiYzQyNWNkYmFhODlhNWU3MDA3M2RiNmFhNTY0ZmUxYmUifQ"
+        },
+        {
+          "resource": "repo://docs/TEST_REHEARSAL.md#L196-L225",
+          "version": "repo-lines-v1:sha256:7f6fe1d50846cee63b45090596332dd7075ee10e102dd19cecaf8e14e93196a4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MmQ3MTExMDNkNTBhNDM3ODMwYzZmYmNkMDRmYjRiYWI0OWEwZjgyZjZkMjZkMWM3OTFjNmU4NDg4ZGQwOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5ZDIzYTllY2ZlNDVmMGUwMTI4Yzk2MTgzYzYxNGU2NWEwM2UzNjM2ZDNlNzc0NTM5YzM2NDRjZmQ4YjFlYTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyNWE1YzI5MzU0NmYyYWFlY2NlNWNiMjk5YTdjYTRmNTYzZDAwY2JjZGNlZWY4NTM0OWMwNWVmYjc5YmQyZGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1f02d18363614d9c808202fc970dbeb9",
+      "statement": "PushService logs the push configuration state at startup using pure-ASCII messages (`push enabled: channel=… small_icon=… ttl=…s endpoint=…` or `push disabled (no push will be sent): …` listing the missing items), deliberately avoiding Chinese text because downstream log collectors may decode as GBK; this line is the first evidence whether env vars reached the running process.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/push/push.service.ts#L34-L59",
+          "version": "repo-lines-v1:sha256:3b7b032cb011bf27e97a8ea01e45b1c72bb116f1280321e51d70e71b13350148:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MmZmMDFmZTM5YmE1YzZkMDg2MGNhODE2Y2Q0MGNlZTRjMmMzYzVlMjc3OTlmYmFlYTRhOGIwNmExOWQxODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjZjIzYTQ1NWZmOGZhM2NjNjNkMjA1ZGE4MTA2NGMzNTAyMjk3NTk2MTg4MjRhY2VlYzEyMWEwNDNjNGJlMDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYwMTBkMWNlMTZmZjZiNjhkYzc4ODQ4ZTA0MmE2MzUzZWRkYzZlMzQ1MDUwMDVlNWEyNjMxN2EwNGY3YzUyNmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0fa29b216a6d443f856d33c452e6829c",
+      "statement": "The runtime image ships `dist/database/migrations/*.js` and `dist/database/data-source.js`, so migrations run inside the image via `node node_modules/typeorm/cli.js -d dist/database/data-source.js`; `npm run migration:run` is unusable there because `typeorm-ts-node-commonjs` is a pruned devDependency.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L108-L114",
+          "version": "repo-lines-v1:sha256:ad4a5c0cb142b6fb4c2fa48217645ad788be635b9bc3c191378b632dae76083d:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Y3OWM1M2U5ZTA5ODdjNzM5ZjliMjAzNGMxZDliYzFmMThjMzE0MjM5N2VkNDk2YjBjZTU0YzVhYTAyNGVkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjA1ZjM5MzQ4OTQ3Nzk1NmM1YjA3MjlkNTcwOTY0NDIyNTc5N2Y2YTM1MzJhNzhiYzRmMGQ0ZDJiYjNjMThiMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzRjZTQ3NDhmYjU0ZTI5YTdhOTIxNjY4Y2FjNmNmY2I3OWU3NWNjNjhmOWE1YTY4ZDllNzEzMDg4ZDJhZjJkYSJ9"
+        },
+        {
+          "resource": "repo://docs/DEPLOY_HANDOFF.md#L120-L138",
+          "version": "repo-lines-v1:sha256:6d9a027ffab197156077da4bfe4ea798049727563aab71736820b59dd4935689:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhNjM0NWNhODU2MDlkOGM3MmVhZTU3ZTdhNmY1YjMzZmMzYjk0ZGUxM2RjZmY0ODczYzI1NTgxMGE3ZGI0OWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3ZjU5YjhiNzI2MDQ0ZjczN2M4MTU3MDY2NWI5NDBlZGFjOTg0ZDVhNzUzM2UyNjc3ZDJlMzk3ZjFhNDQxNTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2NDEwMzMwM2I5MGFjOTkwMTQ3ZmRiNDdkNjk2NDQyY2ViZjU3NGJhNWIwYzhiNGJiZmM3YmUzYjY0MGI4ODkifQ"
+        },
+        {
+          "resource": "repo://package.json#L13-L16",
+          "version": "repo-lines-v1:sha256:c2afaee43c4837dc3df6d9b82faa97a192ef1531b935363686171bf1c9cb92f4:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmVjYWI4MjUwNThjOWJjM2NlZGQwY2FkNGUyMzAxYjM0ODk5NzVhNmYzNzNmYmEwY2UyZDkyOTk0NDUxZGU2NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODg1MGRhNWZlNDg4NDViZDgxYTk1YzFhMGRjMzNlZjM5MDZlZWEyNWIwOTYwYjhhOGJiYWEzZTczYTFlNzY1NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWQ1OGVkNmRhOTE4OWNkMmY5ZWQ0OWZkMDQ2YmMzZmJlZGZjMTFlZDFmN2I2MjMzMDM5YTliOTRjZjQ1ODQyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTEzYjYzNmY2NzMyMzZkZGQyYzJiYzg1MTBlZjNiN2E3NjQwMDZkNDViMTUwZmFhMmI3ODNlNDNhMGM4NmE1MyJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-10T06:51:51.918Z"
+  }
+}

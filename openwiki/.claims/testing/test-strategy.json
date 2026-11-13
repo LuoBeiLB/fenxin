@@ -1,0 +1,292 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:c6cba64155ecc5ae792691239af1f3c8b6985593f0cb306a529f4b505cd0f230",
+  "claims": [
+    {
+      "id": "claim_23e320abaf7048b3aa039f9e4d08d4ef",
+      "statement": "Jest 使用 ts-jest preset 与 node 测试环境，testMatch 同时收集 src/**/*.spec.ts 与 test/**/*.spec.ts，即 spec 既可以与被测文件同目录也可以集中在 test/ 下；/node_modules/、/dist/、/e2e/ 被忽略。",
+      "evidence": [
+        {
+          "resource": "repo://jest.config.js#L12-L21",
+          "version": "repo-lines-v1:sha256:beedb909fd21c1bda0928d811b9cefff351c816cc6b71933bc35d4699b3710b0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyYmY2MzU5MzFkYzY5NDEwMmFhNWI2YjE2N2JiNDU1YTk2NDAwODc4ZjQ0MmRlODExN2VmNGQ5ZWQ5NGMzMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNWNkMmZiNGYzZGY4ODQ1MTUyNTViMzk1MjNmMmY4YjU0NzJiZWVhOWY1NjZmZmNhMjA0ZGI4MDI1NjEwNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlNDlmMzI3MGY3MDU5NTZjYzQ0YmJmMmEzNmEzMDY2YWQxOTgwNjA4OWNkZjE2NTkzMDc3ZGEyODE4ZDU0MDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0M2NlNDE2YWM4MjZkMDA0ZTU4YmU4YTgyNzY2OGY4NWYzYzI2NDU0MmQ1ZmQyNjM3OGUzMTVjOWU5MzNmOGUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fcc3a9c1e5b946fc8008ba2c30302728",
+      "statement": "jest 的 moduleNameMapper 把 `^src/(.*)$` 映射到 `<rootDir>/src/$1`，配合 tsconfig.json 的 baseUrl 使 spec 与 tsc 使用同一套模块解析规则，spec 中统一以 `src/...` 导入被测模块。",
+      "evidence": [
+        {
+          "resource": "repo://jest.config.js#L18-L28",
+          "version": "repo-lines-v1:sha256:0bfd86aa3369e4c9830d5e3c0fb694d19091b82cb855631152cb9a7aa5034884:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkYTQ0ZmY0NTA2ZjVhNDViYTM1ZTVkMWVlMTA2NmQzNWQ5M2MyZDQ5NzMzNWNkNDE1Zjc0NzZjODI0NDUzOTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2M2Q1MzVjZTM4MDYzZDZiNGM1MWQ4YzM4NmE3ZjliM2U1ODBhMTRhMTBjMDdiMTk4ZGZhZjE5YzkzYTNiZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVjNjhjNDUwODE3N2Q2YjhjZDNhNmFlODU1ZjMxYTE2MWMxOTg1ZGU3NjUxYWE3YjA2N2EyMDZmNDhmODhkMWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyZjYzNWVmMDI0MTAwODdmOWI1Nzc2ZWYzN2FjY2JmNDhiZjdkNjY5MmY2OWM5OTNmOGYzYjU0YTFmMjY4MTAifQ"
+        },
+        {
+          "resource": "repo://test/modules/message/encrypted-send.spec.ts#L1-L6",
+          "version": "repo-lines-v1:sha256:444aa6fa81d47629f8508a18c9a0212bac4eb6e0271740d52f2bb888a7013a63:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjRmODgyYmI2Mjc2N2MyYmQ2ZTNhMWQ3YjI4ZjgwY2JjODNmNThiM2Q2ZWVlY2FmZTkyN2E4NTg3ODdlZTY1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjNmM2ExOWI5ZWZjZmM1ZDZiMGExZGYxNTEyMWM0NTJlNDk2ZTBhYTI0MTAzMmI1OGMxOTFiNjliYTU0Njc2YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTY2ZGI1MjZlZGI5MGE4YjgzODYyZDAxY2YzZWY2OGJiNzU4ZjgyNGMwYWU0Y2UwMzBhYTZjNTBhYmFlNzBlMiJ9"
+        },
+        {
+          "resource": "repo://tsconfig.json#L1-L12",
+          "version": "repo-lines-v1:sha256:8722781f438a299e296eb269dfe130c1c54409bbd58eaa6cb87347346af8175e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2ZmIwOGZkYTFhY2I5NTdiNjExNmJkMzc4MTFhMWZlNDFhMDE2MTFjMDYzMWVkYmY3ODZkNjg4OWEyN2E1NWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwZTkxOTAyZTdkNWIwOTllOGQ2YjUwM2I1NDg0ZDhkN2NlZGE2OGEwOTg3ZDYwODE3ZDQwYjlmOWQ1YTE5ZmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5MTA1MjNmNzMwMDMzZTc5N2FjZjU2YjdjMzc4MTJmNTNjZDJlMzg5OTY5ZjdiMDQ0MGM5NzM5ODNjMTIxNzcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_00e9c3883b0147c3a6c4846e5a8dba2f",
+      "statement": "覆盖率统计从 src/**/*.ts 收集，但排除 *.module.ts、main.ts、*/index.ts、*.dto.ts、*.entity.ts 这些无分支逻辑的声明性文件。",
+      "evidence": [
+        {
+          "resource": "repo://jest.config.js#L30-L38",
+          "version": "repo-lines-v1:sha256:193093d8d021d3a3b9064657cc8bcb6ba91bd3a9ac8e2aee90de549a610df3ec:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjExNWI1OWE4NTgyMzNlZjg1MGU3NDI3MmJhZjVkZmIzNzFlNzhkZDRlZmVkMzM3YTY1MzU5MTU4MzMxMGMwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTEwNzRlY2I4Mzc2ZWMzNDE5NzAwMWRjZDc3ZTY5MGRjYzBiMjY3YmJkNzA1YTc2OTdlODc4MTExODRjZTM5MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWNmOTdhOGU4YjA4YjUwMjY3MDEwNWY3MzMzNmFlNDhkZWZhN2VhZWZjNzQ0NmY1Njg4MWY2MjBkYjMxOTQ3NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTdmNDA0YTFmYmUyMjU4MGZhMmYyMWRjNjJmMmI4YTQ2NWFhMTEyZjg1ZjU2OGVjNGFlODJiNDI5NTE5Mjg1YiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_02ae487356c44b4db9e1a39330c0ea68",
+      "statement": "test/jest.setup.ts 通过 setupFiles 在测试框架安装前注入环境变量：NODE_ENV=test、三把 ≥32 字符的假密钥（JWT/REFRESH/DESTROY_RECEIPT）、指向 burnmsg_test 的 DB 连接占位值，以及 AUTH_CACHE_TTL_MS=0 以默认关闭鉴权缓存保证用例确定性；它不注册任何全局 mock 或清理钩子。",
+      "evidence": [
+        {
+          "resource": "repo://jest.config.js#L40-L40",
+          "version": "repo-lines-v1:sha256:312bf08268487b62f84a0357ef13aa43a1d223e2f578c42fd5600adfdc8a09ae:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzEyYmYwODI2ODQ4N2I2MmY4NGEwMzU3ZWYxM2FhNDNhMWQyMjNlMmY1NzhjNDJmZDU2MDBhZGZkYzhhMDlhZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzEyYmYwODI2ODQ4N2I2MmY4NGEwMzU3ZWYxM2FhNDNhMWQyMjNlMmY1NzhjNDJmZDU2MDBhZGZkYzhhMDlhZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDRlMzk1NDkxNTczYjkwMWQzNjVmZWY4YjRiMzQ4ZTYwMGJlODdmNWVkNTYxM2FkZThkNjJhMGUyMDFiYjQzNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGM1YWViZTU0ZGFhNjRlZDdlNDBmYzQ2MWU1YWMzNTY0YjU1ZGI2NTA1N2QwODk5NDkwM2YwMTg1OWQxZDhkNiJ9"
+        },
+        {
+          "resource": "repo://src/common/cache/auth-cache.service.ts#L36-L52",
+          "version": "repo-lines-v1:sha256:1af889b6ade7a14dc150198cc8f08bdead8b443b845d3d0b93bbf09790a7fd38:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4YTc1NGVhZGQ2ZDJkMzE0ZGNmNmJkM2NlZmNmMDI4MjAwZTJlNjZiM2E1MmQ2ZTNjNTcyZTY3Njk4YTcyMTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ5OWQ3YmQyNTEwMjgwOTMxMzYzMWFjMGVkNDdmZTQ0YzdlYjEyNTZlMWNjOWMxNDM3NjEzMjE5YmE4MDI4NzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5ZDU2MDAwYmQ2NmVmZDRlZmE3OGY1MGVhZmNmZjIxYWEyOTZmYjBjNDVjYmZmMzYwMWQ3M2U4NGJhZjBiZTMifQ"
+        },
+        {
+          "resource": "repo://test/common/auth-cache.service.spec.ts#L9-L24",
+          "version": "repo-lines-v1:sha256:f6c329a8cff2547f112ee49e123c09d4aeb3464dbb51ed8109e1276b5ec5f70e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwNmI3ZGZhOWRlN2UyOTUxNTc4YzQ2MGIyMTZhZTAxZDY5Y2M0N2I3YjFlNTEzYTNhODQyODE2ZGM0MjBkZTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0NzA5ZmYwNmQxNjEyNmIzMTlmNTJlZDBkMjE2NGQyNzBiNjg2YmIyN2ExM2NkZDk0MjE1YmM2ZTM0NWRjMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMyZWMxMjIwZGNjNzZkZWVkNGI3NzAyYzhmMzg1YjM0MWVhMDk2ZGJhYjExMGYyZDM0N2U2MmE1NmQwZDhmMDkifQ"
+        },
+        {
+          "resource": "repo://test/jest.setup.ts#L1-L12",
+          "version": "repo-lines-v1:sha256:235ec044350c5b5d51c552e5ea86d83c30b213a84047fff7cffcedd1e8681f6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjMGFiOTkzYjVhYmRlZTM1ZjM3NmQ3MGQ1NWU2MTMwNDllNzllYTQ3MzM3ZGVlNDcwMDEwNzVjNWVjNWRkNTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_352875cfb79e4895b9fcd8021f755c66",
+      "statement": "单元测试的主体范式是 DB-free：手写替身 repository（链式 createQueryBuilder 自引用、末尾方法返回预设结果）与替身 DataSource（按实体类分派 getRepository、transaction 直接执行回调），再以 `new XxxService(...)` 按构造函数位置注入替身，不搭建 Nest TestingModule；断言落在保存的实体字段与 emitToUsers 的事件名/收件人/payload 上。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/message/burn.scheduler.spec.ts#L18-L58",
+          "version": "repo-lines-v1:sha256:79ba4637714d352355d9a6259576abfa546f8dfc3036ca28d38ea188f901c79d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4ZThhZDQ5MzY5ODEyMzc3ODg5NmU0MGZlNTk5MzYxNWVhYTVkY2U5NTAwODdhMTczYzgyNjNiZGFiNTJhZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3NjQxODAzNzAzZTNlYTAzNDhiZjEyODJhZTMxNTU0ZWIwNGYxNmExMWU4Y2IwMWU1NTQxMDcwZDcyNDc4NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3Nzg3OWYwMTQyNmIyZDI0MDM3OGIxYjY1YTlmZTAxZGJlYjE4MDU2YTk4MzJjNDBmNmRjMjIxMGJhYTNlNDkifQ"
+        },
+        {
+          "resource": "repo://test/modules/message/encrypted-send.spec.ts#L17-L24",
+          "version": "repo-lines-v1:sha256:905010db422c2752fe710d359d1ebc6a0a2c75565f343942423ea2f51e66acb9:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjIzMzI4MmYwNjcxZTFjNTQyMTY5OTE2Y2I4MzE3OWY0MjEwMzg2MWIxYzBjZDY5NWFmNzE2NjdmMjFiN2U4YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTM5YzM2ZmY2NzY0OWE0ZDE3YTQ5MTBkN2M2OWNlYzEyNmNiYmY5MTRiMDU1NmIyYWZkZjk0NzA4ZTZkNGI5NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTQzMTg0MmZkZmFiOGY3YzA0ZTIyYWE2NjgxNTcyMzM4MDU1NGY2NzBjMjZkY2UwNjYwOGU2N2FhY2Q2NDFiYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzIwNDY0NGU3OWFiYWFlNzYzYTA4ZmRkZTQzZGRmZGRlZGQ0ZDgxZTcwZjhhODU4MzE3NTcwNGU2YjE3NGVmZSJ9"
+        },
+        {
+          "resource": "repo://test/modules/message/encrypted-send.spec.ts#L37-L110",
+          "version": "repo-lines-v1:sha256:5e242ff7a48741655fc4fbad45a86395a34f56587a42c7eb87a0a1a9c76a7e38:eyJzZWxlY3RlZExpbmVDb3VudCI6NzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViZTgxMTY1ZGJkZjc2YjNiNzA4OThhNjZlZjdlODkyYTA5YTU0ODY3MTA3MjBkOWU3ZGMyNmE3ODM1NWUzZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhZjYzZDBiZjY1MTllYmRlM2NlY2RhYTFiNTkzYTVmNGU5OWU1Njc5NjcwOTQwZWIyOWYzMmM2MWUwNzEwYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdiYWQ1NWQzNTI0NTk1NTE5ZDU2ZGRiOTBiNDU2Y2ZiM2RjOTcyOTU2NWJkNTA5OTZmOTUwMzgxOGM3MmUyZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhMjE2NjliYjI2NDMwOTFiYmM2OWRiNzc5ZTFhNDc4MTRlMzQ2MmRlNTAyMDFjM2QyMjhiYjRiMWQxNzBjM2IifQ"
+        },
+        {
+          "resource": "repo://test/modules/presence/presence.service.spec.ts#L15-L40",
+          "version": "repo-lines-v1:sha256:f52fec438731a9cf2202adc2cfe2f9872166f201f4991b798bce1f8fb1eaba56:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxZThmM2JjMWJlN2E1YmYxMzg2ZmE4Y2ZmY2JlMzE0YzYzMWEyZGVhNDNjZTEzYTM4YTZhMmY0YTg3YzhhOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1ZWQ1MjQ5MjJkYThhYTY1YjA2ZDZkNTE5Mzk1OTE3YjJjYjQ2NWU1ZDBiMDQ0NjFmN2E2NDhkYmJlYmIzNGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJmNTVmZjY0ZDhhNTFhMWUyNWVjNzgyZTJjNGViNDhhZmMxNDg2NDY2NGY5ZGE4YTQ2YjkxN2UyMTU2NWJkNWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1MjM2ZDJjOTk4MjZkYTJkZmY3N2E5MmUxNWY4NmZkYTZmOGJiZWMwOGVlOTFiY2RjMWJjMDAxMTUzNDllYTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f8bee0ab24f54a6d8162a3e32e4f19ad",
+      "statement": "因为 spec 按构造函数位置注入替身，ActorService 等类增加依赖参数时会同时打破多个 spec，需要批量补空实现（如 MessageService 增加 OssService、PushService 参数，AuthService 增加 KeysService、E2eService 参数）。",
+      "evidence": [
+        {
+          "resource": "repo://test/common/auth-cache-invalidation.spec.ts#L78-L80",
+          "version": "repo-lines-v1:sha256:e419bd6cd2bcae7dd3f00a45b93bf2d73ed0bc5259cd019cd9e75bb2be650d51:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWUxN2QyNjdhMDk1ZTVkY2FmNzE5N2ZjYjU3MzYyN2I0Mzc2OTM4NDRlODhhOGNiNTUxMzBjZjE5YzgwYjkzMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjdlZTQ2ODEwMWY1YjM3NzgxODE4OTA3Y2NmYmUwNTE2OGFkYzI4YzQ0OGEzMDdkMmFhNTZkMGI5NDhkNWUyYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmUxYjJjY2IwZDQzNzQ4MDZlZGI0NjA1NzkzNGJiNjNiYTU3YWY3MDU5YmNlOWJkMGI2YzZlOWQ0ZTdiNGQ4ZSJ9"
+        },
+        {
+          "resource": "repo://test/modules/message/media-burn-consume.spec.ts#L78-L84",
+          "version": "repo-lines-v1:sha256:fa9e5fdd07f08352eda1a550d6b0bbfbf095ac62cbae4b6d97c126d9085d545b:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzRkYTY4MWNiZWNmNDU3Nzc1MTkyZmJkYWYxY2EwYzMwMzdmYjMxMTNmNTU5MThjMTljNTFhYTc0MmU0NGZlMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTA2NTMzMWY0MjcxZTJkM2RkMmRhYmZkNzY5ZjNjZGFlNjY3N2Y2MGY1MWI1ODdiZDFkMmM5NWQ2YmNhOGZmOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjUwYjkyOWEyNTJlMmYyYWM2NjJjYzY2YTczOTBhMmNiYTNlODM2ZTA1MjRkYWE1NDBmNTkxNjQyN2FkMTZhMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWZmZTY4MTcwMjNmZGJjMzc5NmE5YzBiNjRhZDM1MjliZDllYzA3NDAzZDlmNzk0MjQyN2YyM2E4YTc0OTY0NyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_b13f553a5410404fb0b24751b88ed181",
+      "statement": "原生模块与外部 SDK 必须整模块 jest.mock 且置于所有 import 之前（TS5 下 argon2 的属性为 non-configurable getter，spyOn 会报 Cannot redefine property）；仓库对 argon2、ali-oss、fs、sharp 都采用这种做法，sharp 的 mock 工厂需惰性引用变量以避免提升导致的 ReferenceError。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/upload/oss.service.spec.ts#L12-L20",
+          "version": "repo-lines-v1:sha256:d96c74306222d43f7778a710e1b2f8cd8b9596ac4d9ec47927a34c4f417689df:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmY4MzU5M2FiNmVlZWU3MWI2OGFmZWY4MTM1YmNkNGNlYzBmOTdkZjFhZGMwNGE4NDU3MmVhMjBhNjBhMTUyZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjZmNWI0MGIxNTg0NTdkMTc4NjRmMjE3OTA3ODZkZDVhMmVjZGI2NGI2NmE2NTFmNzg4ZDRlMjVjZDMzMDNkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2I0YmQ5MjBmNWMwNDJkMjNkNzg2ODcwNzQyNThkYjVlZmQ5OThmNjhjZWI2MjQ0MzAxMTM2MTcwNWVhNDI1MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODgwNGMwZDk2ZWQ3YzM5NTJmYmQyYjE3MjUwMTc3NWY4NzhjYWQxZDRkMjQ0ZWYzNjg4ZGUwMTEyMmZiM2ZiMyJ9"
+        },
+        {
+          "resource": "repo://src/modules/upload/upload.controller.spec.ts#L5-L27",
+          "version": "repo-lines-v1:sha256:af136fd5bdd1ebf77c40377ab07231510851a66c8c0a24e2fcd776800d7369e1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzODk0MzBmZGFlNjYzOWVlOTQwNGRhM2EzMWRjNjRkZjJmMzRmNDk5OTM4YjllNjk0ZGQzZTE3ZTIzNmE1YzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIyODZiNjk4OTkzMTkxNDRkOWQ5ZDAzMjNiNGI2ZGI1ZGY4MGQ4MzQ3OTRkN2Q2MTU3YWFkZDcwMDA2ZTAyOWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyNGZhNTA5ZDc0YWQ1MTMzZTRiMTIyZmYxNDllZjIxM2JiYTVjYTBhMDNiMDkwZTllZjY1NDJhZTdlNjA4ZGUifQ"
+        },
+        {
+          "resource": "repo://test/modules/auth/auth.service.spec.ts#L1-L8",
+          "version": "repo-lines-v1:sha256:0d75be5f7203e721ee0fa2789e8f0fb7b0d4ab3e7fc9a89b9b87c7392a78ecf2:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGI3Y2UzNTk3MjM1MzNhMjVjNTMxNjdlYTM5N2Y5YWQ3YzQwNTZlOTFkMjFiZTM1MGEzMDkyN2ZiNDM5ZjA3OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDA5YTgzYzliNjBlNjA4OTlkNTY0Y2UzMTNkYWVmNjc0NTEzNDI5N2MwNTQyZWE4NjdjNjMzMWMxZjZmMTZhYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDgyM2U5ZTRmYTA5NjAxOGNjZmY5Nzk3MDliM2E1YWUzMGNkZjc0NjVhMTE4ZWRjZDk3NjZhYmRlNWU5NTU2ZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_dbc5cc2fb6b54b80a236160d4a202cc2",
+      "statement": "依赖时间的逻辑通过固定 TTL/窗口参数与容差断言保持确定性：缓存过期用例把 AUTH_CACHE_TTL_MS 设为 1 后等待 10ms 断言 get 返回 null 且条目被清除；焚毁窗口用例在 beforeAll 固定 BURN_MEDIA_BUFFER_SECONDS=30 与 BURN_MEDIA_DEFAULT_WINDOW_SECONDS=300，并用 ±50ms 容差断言 burn_at；未 await 的 WS promise 链用 setTimeout(0) 冲刷。",
+      "evidence": [
+        {
+          "resource": "repo://test/common/auth-cache.service.spec.ts#L26-L38",
+          "version": "repo-lines-v1:sha256:3afa65d610cfb3e6b373a3868caf8cff6820a74394b9753c3eae88c1554d30ee:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkN2E3ZWRhODdiMmRkZjVlYzNmMmUyYzY0YzIxNWI4YzllNDdkMGE1MjY5ODgxNzBkYTM0NjIyMjJjZTI5ZGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI3OWVkMGY3NGE2NThiY2JlMDhmOWE0MzdkMDAxNmY2MWViN2U3OTk2ZjA0NTM4NWNkOGUwYzVjNDNjZjRmMmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRiMmZjMzlhODM0MjgxZTZkNTQzODExZWJmNTU3YzJjMjIxYTg0YmFiZWEzM2NhMmFiOGExMzY1ZDVlMGRjYjgifQ"
+        },
+        {
+          "resource": "repo://test/modules/events/events.gateway.spec.ts#L47-L48",
+          "version": "repo-lines-v1:sha256:c33ab865eb5d2d4f810dce091eab9279ee91181284bae6050ec6bbbb08e055dc:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2FjYWYzN2Q0MzcxMTBkYzY4NjhiMDM3ODNjNmU3Njg0ZWE0NjY5N2M0MjUwODU0ZDYzOGI1ZjM2MmQ4NTY1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTE1ZmUyMGIzMDJjMGM4NzJkYTNjZjlmOTA5YjYzMzQ3YjUzYzE0OThkNmM4NmFkOWRhYTYyNTNkZDcxNDQ5MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTA1MWY0ZTRlYTRjZmQyYmExNzc5MTE0OWM5YmIzNGY5MTI0OWM5NDVlOTlkNjMxMzE4NTIxOWE0NjFlNGE1YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWY2MTJiZjY4YzJhZDU5Mzc1NWVlNmFmM2ZjYTZhMGY0MTQ2NmE3Y2ExNDk5ZGI0YWZjNzlkZDE2YTI5MTEyMCJ9"
+        },
+        {
+          "resource": "repo://test/modules/message/media-burn-consume.spec.ts#L86-L100",
+          "version": "repo-lines-v1:sha256:5db42c5e69f284c103c676981f93a47363555d8cd566c017e32dde116ba513e0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjZTc1ZmE1YmJjNmRkZTZkZjk0OGY3OGM2ZDZiZjk4N2ViZmQ4ZmFjMzc2Y2E1MzJhZWQ4NjFlZWUzMzRmOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlZDJiMzI4YmJlMDlkN2NkNTVmNDgxZTg4ZDM3MzliMjEyMzliZmQ5YWI3YTJmNTQ4NjA0NTkyMWZhOWUyMWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlMDQ2MjBlNzYwYjk1NzExZDMzZWYyMmU3MTYyOTE5MjE1NTdkOTRhZmRhZjQwMGM0NDk4MDQ2NzAxN2RiNTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU5M2Y2MWQwZjFkYjk1MWUxOGRmNTdkOGVkYWVlZTcyZTU3ODc2Y2ZmZjk4YTZhMzdkY2RmMGE0NWM3NTQ2MzYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f79a2d3039e9413693fbf41c9a57e2a8",
+      "statement": "用例优先保护安全与销毁承诺而非 CRUD 表面：双 JWT 密钥交叉校验必须抛错、伪造 token 必须抛错；加密字段只允许三个全填或全不填（半填一律 BadRequestException，全填时 content 被强制占位为 '[加密消息]'）；BurnScheduler 只标记 is_destroyed/destroyed_at/destroy_reason 且绝不 DELETE，DestroyService.purge 是唯一物理删除入口且只接受已标记消息、重复调用返回 false。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/message/burn.scheduler.spec.ts#L6-L15",
+          "version": "repo-lines-v1:sha256:32fddc65364dfdc5e92e7ce9af74bc310605acc46c38420fa300608b7ef8fd41:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmNTM3MzliMTZhNDM3NTAxMWZiY2JkY2IxZTQ5ZTVlMTdhYzRhZmEzYWI2NDQ5Mjc3Y2RjZWZjZTU4NDExMDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjYWQyNWYwZWFiMWQ4ZDM4OGFkODgxYWY0N2IxOGViMTM5OTcxZWQ2Zjg0MWJkODc3YjdkYWFlY2Y0NGFjZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3MGE5ODY4ZDFiZGU5YWFlZWVhYTMxNjBhYWQ3NzFlNDI4OTRlNzc1NGMyN2E1OGUzOTQxOTVmNzBiZGMxMWEifQ"
+        },
+        {
+          "resource": "repo://src/modules/message/destroy.service.spec.ts#L15-L23",
+          "version": "repo-lines-v1:sha256:90e0b020b2c99a017ec6c38beb0e8e04280d7ffb8c5ac758d6c5099deb15ac32:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDlhN2YzNTk2MTAxNDI3ZDc2ZDZlZGUwMDVjMTU1MTdhMmI1Y2QwYjE3NmI5NWUwZjI5MTZkOWFlYzEzMmZhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODRhYTRiZjdiN2UyNmI0YzVmYzQyZWM0YTI1NjM4YThiNGY2OGExNTQ2MWU0ZDdhZTEwNzI4NzM0MGQ4ZDZjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTMyMDk1NjU0OTU3OGMwN2UwZDAwZDBlNWJkZDA1M2JkNDQ2ZDAwYzhhZDFiNDEwMmI5MjI5YmMzYzhiN2IwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjFkYmYyZmQzYzg0YTlhYTk2MjZkYTRkOTYyODgzZTA4YjY4NWI4ZDI1NDYxNmU1MjAzZTcyNWNmNWY5OGVjZSJ9"
+        },
+        {
+          "resource": "repo://test/auth/token.service.spec.ts#L26-L36",
+          "version": "repo-lines-v1:sha256:aa8239a02ac0eda18d81b1f1025c88662d91f735335262aeb7dae553d4a7bca5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkMDA4Y2JjMjlmOThiOGI1ZGEyM2VkN2RiODQyNjkwYzJjOTU4NzliYzNmNTM3YTkyNGVmYTliMTEyYTM3YTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUyMjBhMjE2MDkzMmY0MmJkMjJiZTJjZDc4NWZmMGE5NTJjYWE2YjUxOTZlMjhkYjE4ZDdmODBjY2I3OWFkYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ2ZGU4NWM3OGEwZTc3YTM3MzJlNmZkZTU5YzZlMmI2NTc3YTY4MzBhYjRkMTU4MGI5NjY2ZWI5ZmFkZmQ4OTYifQ"
+        },
+        {
+          "resource": "repo://test/modules/message/encrypted-send.spec.ts#L7-L16",
+          "version": "repo-lines-v1:sha256:09a20e59631bb70a1ce7853f887eedec653c1152a6c50f4eb3eb817fae1612fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1YjU1ZjAyODcyNTQ3YTU0YTQyZWUxNWY2Yjg4NjdkZGIzMjEwYWRjMzkxMzU0OTVlOGMwNTJiMzhmMzdiZGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM2NjlkY2Y3NzM3MzQ1NDcyZDk5MmE3Njg0MmIxOGE0ZjU4ZjI1MzhjMDc0ZjljYjg3OGFjZDliYWIxNGRiNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE3OTM2MDIzNWU4M2Q2Zjg1NzkxNTkyZDMzNWFhMzJmZDQyYWQwOTM2MGI5NTEyYTliMWM3OTI3OThiYzMxMDcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fde20fcb01364a94852ad8c58109af19",
+      "statement": "存在直接对应历史故障的回归型用例：FULLTEXT 索引缺失（MySQL 1191）时消息搜索降级为 LIKE 而非 500；pending 私密会话必须返回 e2e_expires_at；WS 断连时 socket_count 归 0 立即置离线，使用 GREATEST 防负数并以 socket_count=0 AND is_online=1 双守卫避免多标签页误判。",
+      "evidence": [
+        {
+          "resource": "repo://test/modules/events/events.gateway.spec.ts#L6-L16",
+          "version": "repo-lines-v1:sha256:a690bb994c556a00bc8efdad4f6ce01618a915f9f87035f3ed6357011ae88d15:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNDY5ZTI0ODQxOGFhY2UzMDQ4ODhlOWRkZGRjY2ExZGE0NWQ1NTAyODFiMzVjMGM0ZjZhYmRlNzhlZmQ5MGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3MmYwYzhmMDU0YjhkZTlkNmE4NzVhMWFjN2I4OTRlNTUwOTdjZDBhNGFlMWY1MjkwNWQ2OGZjMzNjN2Y1YzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2NTkzZDYzMDQ2Y2VkYzA5NDFkYTQ0YjJiOTFlMTliMjdlM2RhMTdjZThiN2E1ZWRiNDY4ZTk1MmMzZmIyOTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI4MTg0ZWI2ZjJlYjcwYTA2NjlkZTQxMjZhMTE0ZGVhMmU2MWMxZTBmZTVkYTY5OTU4NWM3ZGYwN2IyZjE1NDkifQ"
+        },
+        {
+          "resource": "repo://test/modules/message/search-fallback.spec.ts#L9-L17",
+          "version": "repo-lines-v1:sha256:1a4231b55eefbc8f98feb5e691abb8c41ce341f0417d4886e69504b4a6c762e4:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjIzY2I0YzEzZDY3NzU5ZDU0Zjc2NzFkNDQwMzQ5NzJkMDkwM2EzOWQwOGFmYWU3M2JiOTgxZWI5YWIwZGNmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWY5MjJmZjQ2ZmJlZmMzYjIzZDliMWRjYjM0ZjUxYmI2OWQ3Zjg5Y2ExYjA5ZTA2NDY5YzJhYzQzOWY1NThlZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmRmNTQyYzExNWVhNDNiNmQ0ZjQ2MGNiZWQ5MDEzNTJjODBlNTBiYzY3Y2IwZjJiMWY5MDI0NWQ3MDhkZWI0NyJ9"
+        },
+        {
+          "resource": "repo://test/modules/secret-chat/conversation-list.spec.ts#L12-L16",
+          "version": "repo-lines-v1:sha256:cac8b47ab38d2f567ecfeb4bb723a020beacec37fa17d84299ba74dfd9d08771:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjIzY2I0YzEzZDY3NzU5ZDU0Zjc2NzFkNDQwMzQ5NzJkMDkwM2EzOWQwOGFmYWU3M2JiOTgxZWI5YWIwZGNmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjI4YzBlOGFjOWY1YzI0YTI1YmY2Y2YyZWFjYWQ4MDVhM2Q5MmRiMTBjMGUwMmFiMGMwOWJiODU5OWEzYmFlMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmZlYWRlZDFhMmE4YzZkOTdlNWI4M2U2ZDBhZGFhOTU3MDk0MTQzZjAzZDk4YTMzZGI3OTdkNWE0NDc5NjMzMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjI2YmVhMzQzMmQ5MTRjZDYxNTFkZmQ0ZTBmYTQ4N2NmNmFkZDYxNTdmMzAzYjNmZTU5YTFmMjFjNTY1NTkwMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_60bde968f49c4dbeb37c5e6f412ac7f2",
+      "statement": "仓库当前没有任何 e2e-spec 文件，Jest 配置只为 test/e2e/**/*.e2e-spec.ts 预留了位置（该路径被 testPathIgnorePatterns 排除）；真实链路验证改由 loadtest/ 下的 k6 脚本承担，supertest 仅作为 devDependency 存在而未被使用。",
+      "evidence": [
+        {
+          "resource": "repo://jest.config.js#L20-L21",
+          "version": "repo-lines-v1:sha256:52a6b4bd86c27a6733e0d3d3c91f6fbe60273e83b5ec5c99c2ecf08b76d5fb8b:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2JhNmRlN2E1NjA1MzVmMDllMTk0N2I1YmNmMzhmZjNhZmI1NjE2MjBmMzg2MjBjMTM4NjcyMWMxMDVhZDE3NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQ1Y2QyZmI0ZjNkZjg4NDUxNTI1NWIzOTUyM2YyZjhiNTQ3MmJlZWE5ZjU2NmZmY2EyMDRkYjgwMjU2MTA0MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDgyNjQ4MzIwYTc4NWNiYmM1ODI5ZTkyZWJiNGVjNDdjZTBhM2FiNDkyYjlkMDQ0NjE3YWZiOTE2OWZiYjJmOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDQzY2U0MTZhYzgyNmQwMDRlNThiZThhODI3NjY4Zjg1ZjNjMjY0NTQyZDVmZDI2Mzc4ZTMxNWM5ZTkzM2Y4ZSJ9"
+        },
+        {
+          "resource": "repo://loadtest/README.md#L1-L14",
+          "version": "repo-lines-v1:sha256:31a5524ede39b9be351c9f5a9a39ce1837a41f3910d4bdc1bfb4f0085749bd6e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiOWQ5MzA0YWUyOTRkMTM3MWU2NWFjYTI1YTZjZjVjNmNmMjdjNmU0YjZhMWQzNmZmZGMxYmZlN2FmN2RkNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzNmM3NGM3MGZmNGRlMDZlOWFhZTAxYTQyOWQ1NDNmMjFlZjljMjkxMWFlNTE5MDczZWM3MWIwYWJhMzkwYTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyNDE1MDU4NTgxMzI4MDcxYTFhNDQ4MjM4MDA2OGJmZGQzNzcwYTFlOGYzZjFlYTRhYmNiM2UxOWQyYzhhMDMifQ"
+        },
+        {
+          "resource": "repo://package.json#L60-L67",
+          "version": "repo-lines-v1:sha256:f7845b6955a179d2b50431ec6d60897a82888352924078c277269733e1dc00e4:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTJkZGU1M2ZmYmZiYWFiNzJmZjBiMDk5MGVkYTA0YjhiOGViNWYyYTkwZjc3ZTllM2EyYzIxNjQ1NzAzOGY3MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2Q0NmNmNDNmMTIyYzQ5MzcyMWNhZWQ3ODMwYzAyYjYzNTRkNWE4ODMyYWFlZDk0MzFmMTc1YTJmZTNiNTdmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5b0f688b9a354e9d8cb5e16ddbbaa8e0",
+      "statement": "开发机的验证命令绕开 npm script 直接运行本地二进制并要求串行：node node_modules/jest/bin/jest.js --ci --runInBand --coverage=false（Windows 上并发 spawn 会 EPERM），外加 node node_modules/typescript/bin/tsc --noEmit 作为独立类型检查门禁；npm run lint 就是 tsc --noEmit，仓库没有 ESLint。",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L171-L185",
+          "version": "repo-lines-v1:sha256:ec41bf80692724288a7cfa80f7b412076fd8e3ac942099d252c699a246c74392:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZkOTFkMDZiMzc0ZWNhMjQ2NThmZmRkY2U1ZTE4YTA5ZjVmYjNkNzQ0ZTJkMTU3N2Y2YTZjMDQzMjQyYTliMzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwMWYyZWMxNzU5M2MxMDU0ZWI0NjM2N2Q4NDUzZWYyNGExNzNjZTk2YjcxMTdkOTFmOWE2OGQ0NGZlZjhiMDEifQ"
+        },
+        {
+          "resource": "repo://package.json#L6-L18",
+          "version": "repo-lines-v1:sha256:9592d332fd2900415c52ecd61e9289a70cbed81426c5382353878d0b5ca068e0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0ODMzZDU5NDljMDNhNDBjYTk1MjQ5MTYxMGE2NjU5NjQ0YjNhYTQ2NjM2MmY3OTkwMjBkYmYxOTgxNTQ3ZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyZDk5MTkwY2UzNTU0MTgyODUyZTY0ZTBhMjdkZDA3YjE3Mzg5NGNkYTg1MjY0MTMyNDY4N2U5YzlkNzk1MGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyMWVlNDM0NDU2ZGRjMjZkZTIzNmY5MDA1NWNiMWIyNWVlNDQ1OTA4M2RmNjEzZjg3ZmViZTUyZGUyZTU5ZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY1ZWNiZWVhOTE4ZTM5NjAyMmFiZWEwY2ViMjg5OWRlZThkNjMxODIxYjIxNmIwMTA3M2QxZjdjZGM2NWRmNmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_84cf3e52ec2c4380b58e70994f8f616a",
+      "statement": "package.json 提供 test / test:watch / test:cov / test:ci 四个 Jest 脚本，其中 test:ci 用 --maxWorkers=2 而非 --runInBand，因此与 AGENTS.md 要求的串行语义并不等价。",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L180-L182",
+          "version": "repo-lines-v1:sha256:f8b76b424d7296a926e57748f987327d6f1e12154a820f4e7a65a4091f7f4c8f:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmE1ZGFmMGVkMDlhYThlYWIzMWM0ODZkYTEyMDYzYmZiYWNjZmJhYmJmNGUxYTlhMjAzYWJhODdiMDk4ZWE0NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjQzNTUyZTY5NjgyODIxYmVhZjhmMDhhYzBmYjM5NDk1ZTk0NGMyNjhkMmY1YmU0NWUyZWIxMmRjOTg0NzFiMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGJmMTk4NjFhODMzZTFmNjE1MTU1M2UwNTI0NzE1MmNlYjNlOThjYzlmOTAyOTk5NTk3MmRiMDRiNTZkNDY2NiJ9"
+        },
+        {
+          "resource": "repo://package.json#L10-L14",
+          "version": "repo-lines-v1:sha256:e6b2c8b6a8d2049f1b6252f9a97364805009dc630598563652a64b1893ee09e1:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjlkMjI3MzNlNGZhN2JjZWMyYzVkM2I2NDVjZjQxOTI0ODYzYTRiZDg3ZTc3MzRhMmIyMjA3ZDJiYzZjZjRkZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjIxMjAxNjUyMzY5YWJjZjJhZDM5ZmQwOGJlNDNkODUwNWVlMDQ5YTA0NWIwZjcyNTg3MmNlZjY5YjFjMDc2OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjg4OWEzNGFhMWE1YTNiYWY2YTYyYWJjYjBjN2Q0MTk1MDY2ZTdmMTFhNzNkMTBlMDMwZDZkNGUzMTE0MzAyZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmZlN2E4NzM2YjBiZDIwNmQ5MWM3MWU5MmE1YmE2NzQyZmU1ZDI0MjM0ZTY0ZWMwYTYwMThjZGE4NzkwMDkxZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_b4dc109285094e0c889e22eabc9c4154",
+      "statement": "改动类型对应最低验证要求：新增或修改 service 方法须补 test/modules/** 单元测试；改 schema 须跑全量测试并做 migration:run → show → revert → run 的本地迁移验证；改接口契约须同步 openapi.yaml；改 WS 事件须同步 docs/websocket-events.md。",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L163-L170",
+          "version": "repo-lines-v1:sha256:093bccd2f12ad0abc15f4d9f795b378c821db21f0b00dda3c16351a954908196:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTVmY2ZlNGJlNjFmOTEyNTU1ZDQ5ODA5MzY2NTlkMzUyMmU1NmRmMGEzZmVhMmJiYmUxMGI3Yzk5N2U1MmMyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWNiMWUyNmQ0MDM4MjExMWYwMzcyMjA2NmEyZGRlOGJhMmQ2Y2NmYWFhZmY1M2EwY2M3OGE3OTg3Mjg1ZWVkMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmJjODQ3M2M3MDI0NjM1YzAwYWQ1MzI5ODRhODMyZTA0MmUyNzVlOTY0NzgwYTQ0MDA3Y2NkYzdmYTExYjVjYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmU5ZWYwYjJlZTAyYTZjZDFjZTBlOGZkZjM4YTgzOTI1MjJhNmI2YmNmMDEzYzRkNzk2YTMwM2QxMWMzYmE1ZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_dde2634a64364f3e88b3de24ad5fb61e",
+      "statement": "唯一的 GitHub Actions workflow 只负责 OpenWiki 文档更新，不执行 Jest 或 tsc，因此测试与类型检查是提交者本地执行的约定，PR 模板要求写明测试数量、手工验证步骤与迁移是否跑通。",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/openwiki-update.yml#L1-L45",
+          "version": "repo-lines-v1:sha256:89416219158105b8c2ec421bb17d8c0674e857e5d78233ff48a4b84e5dffc3d9:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2MDI3ODdhZjZkY2MwODM0ZGUxMjFjYmIxY2I5NWY5NDU5YjcyMWVhYjAzNDlmMTA1MDFiOTk2YzFjNzdmZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkNWM3NGE1ZTZhZDc0N2Q4ZGQ1NjRjYzg5MzZiM2E0OWVjYTUxNmQ3MWI0OWE4MWNmNjA0OTIwM2FkMjJkMWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3ZGQ3NWM0YTI1NTVjMTY3Y2NjZDY1MWJmYjU4MTYzMWNiMDEyNTllMjExZWZhMWQzYjQ0NWQ0YzhmMDE3MjQifQ"
+        },
+        {
+          "resource": "repo://AGENTS.md#L203-L214",
+          "version": "repo-lines-v1:sha256:34d0fd68ce3eea1ab7092e85abff4c69a3d298235eb3def8d7eba9d3fe8e96e1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxM2I3MWNkZmY0ZWI2ZTA0M2M4M2Q0YTQ1OWYzYjNiZTc1OGJiYzNlY2U2MDU2MzIxOWM3YmYwMGUxZWQxNjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0MGNlMDI1YTc0YWQxMjY0M2MxNTc5ZThkZjAxNzRhZGM1MGVlZGQyMDFmOTU0MTQzYjBhNjM4ZmQ3MTBjZDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAwMWYyZWMxNzU5M2MxMDU0ZWI0NjM2N2Q4NDUzZWYyNGExNzNjZTk2YjcxMTdkOTFmOWE2OGQ0NGZlZjhiMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2MTE5NDljZGU4MDczZGY4MWRhM2FjYjE1MjU2YjQzOTdlYWNkMjRjN2JiYTI4MDhjZTkzMWNlYWE0NDMxZWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d78cc1244b3a47b5bbeb48816e2ccddf",
+      "statement": "k6 压测脚本不属于 Jest 体系，需服务真实跑在 9091 端口并连真库，因此禁止在生产执行（会刷 device 表与 heartbeat 写入）；脚本分工为 login-burst（登录限流与 argon2 路径，p95<800ms）、api-mix（鉴权缓存命中 p95<200ms，关闭缓存后退到 300–500ms）、e2e-send（密文落库，p95<400ms 且 is_encrypted 必须为 true）、burn-encrypted（马赛克 → reveal → 到期物理删除，checks 100%）。",
+      "evidence": [
+        {
+          "resource": "repo://loadtest/README.md#L113-L118",
+          "version": "repo-lines-v1:sha256:8e0fc9444a470c52d8c8c1be8080c9be94350a5b7602f1da174f89603df5065c:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Q2MTI2OGVmNzU0NTFiOWY2ODdhYzM1NmE0YjAyZmY5YzEzZDZiMmVkMTVhYmNhM2UwYzE1ZjA0YjZkOTJhNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQzMTk2YTg1OTZiNjViNmJlNTcxY2M3Mjk0NDI2YzY4NDZmMzgyZTI2Mjc1M2ViM2I1MmU3NWJlMzhjNWIyNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDZjODE4NTVkNDQ4NjU1NjI0YzViZjA4Y2E0OTA2ODc3YTY3OGI2MDQwYjNhYzZiNmNkNDJmYzM3ZmEzZDI3ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWU5MWQ1YTdiOTdmMTFlOThmYWY1ZDE1YmE4Yzk3MTM3MTY5ZTE3MTE4N2Q1ZTQ2MTMwOGMwMzg5YmZmMjdmZSJ9"
+        },
+        {
+          "resource": "repo://loadtest/README.md#L14-L25",
+          "version": "repo-lines-v1:sha256:cee597c61b3f6335981aaac60ca20c3df7d3aed5304a887750172f284ae96af3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzNmM3NGM3MGZmNGRlMDZlOWFhZTAxYTQyOWQ1NDNmMjFlZjljMjkxMWFlNTE5MDczZWM3MWIwYWJhMzkwYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjYzgyN2U5NDM5ZmY3YjEzODQzNGFlMWIwYzEyNWJlNTk2YjJmMjU1NjVlYTdkZDIxNDJmYmQ5NmRhMTA5MzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFkOTBjNzg2ZDRiMjM0MDYyZjhjMGQ3NjUwZjQ4MWEwYTFiZGMyYmQ0MTYxMGQzZGU2NTc1MjNiY2FhOTAzNGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmZjlmODVhYzc0ZGZhNThmYTUzZTgyYmQ4Y2U5Mjg4YjhjYjE2YmEwMzEyNDhlMzE0Y2U5NDk3OGY0MGY4MGUifQ"
+        },
+        {
+          "resource": "repo://loadtest/api-mix.js#L1-L32",
+          "version": "repo-lines-v1:sha256:b6aaee2c9b93e77914219c15381933843dea65f180d47a36f1cca8efcceac7fa:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjNzRiZmRlYzk1OTAwZTgyNTRlMzIxNWJhMDIwN2Y4NjcxNWMwNDE5MjQyYzM3ZmU5NjBhOTE3MzEwNTk0YzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1OWViZTVmZDQ4MjNhNjZmMjQxOWYxM2U2NGVjMjIzNjMyYjkxOWE2MDI2ZDE2MDU4YTYzNDYzZmIwMGQ5MGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdlN2IxNzI2MzMxNjJkYzY5NDg2MWFhY2ZlNDIzZDgzNTdiN2IxNDQyOWM2MGFiYTBhNDc4MzRmMGFlMjAwYmYifQ"
+        },
+        {
+          "resource": "repo://loadtest/burn-encrypted.js#L1-L41",
+          "version": "repo-lines-v1:sha256:9b8d6bacbed0475f105c1b9b2f09ec6b93e62e7734ed35d6d58a720e37f4fad7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1NWE2NjYzNTVhNTQ3OTAwYjM4NDEyMTMwM2UyNjQzYTRmNDVlZjc1NTI2YWIxYmU5NjQ3NTQ0ZDdmNTRmNjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3MzEzMGRkODlkNWY3OWY1NzAzZDVhNjQ0YTJmYmY4NTBiNmM0YjMwNjczMGQ3MjM1YTc5ZDY0NTQ5YTdhZWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjMjYwODNiZWFiMWU0OWNmZGNhYjY0MWZlZjRlMTVhMzMzN2E5NmY4ZjU0NTVjODk0YzE4ZmZlMzFiYTA3NjcifQ"
+        },
+        {
+          "resource": "repo://loadtest/login-burst.js#L1-L25",
+          "version": "repo-lines-v1:sha256:897f45dd2cc0afda366abcc6b548e2ee7e1ea58390194aeb2b22b05faac76edf:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1OGRjZWRmNWE2NDU3Y2U0MTZkMGQ5MzAxODFjYzE2MDAxOTRiMWUyMzUzY2E1ZTAwMmI3N2Y4ZmQyZjZkY2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIxZDM5NmJhZmUwMTZjM2M2Mzg1MDcwNGE2YmRmY2QwOGMxYWIwMTBmZGI0Y2RmNGRkNzAwZDdjZDExMzMzYzkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1f7194ea7f1b47488d6324766cc56a00",
+      "statement": "burn-encrypted.js 是唯一自动化验证销毁完整性的手段（每个 VU 约 80s = 5s 倒计时 + 60s scheduler tick + 5s 余量），它不做真实 X25519 加解密（k6 无 Web Crypto API），只压服务端“接收密文 + 落库 + 强校验”通道，密码学正确性依赖客户端实现。",
+      "evidence": [
+        {
+          "resource": "repo://loadtest/README.md#L102-L104",
+          "version": "repo-lines-v1:sha256:f94c58d05d7fdcd54f389adeb75a28d3f075532c6ccdcbc4027a7e884797716e:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODQ2NDM0MmQ0ZTUyMzhhM2VhZjA0NWI5YTdlZTIwYTE5ZDg4MGNhNzVmYTJjMmM0NmRmMGMyMzNjMGE3Y2Y4MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWMxNzJmODU4MzhjN2FjNWEyNTVlYjM3N2Y4ZGMzYzQ5ZGNkYjc1Y2Q4MDc5YzA1NThkOGNkNzZiODliYzUzMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWRjNjY1MDZlNGY2ODM5NmNiODI2NjUzM2EzNmVkYzZmOTQ4MTIzNzgwN2I5NDVmOGVmZDk2OTY0YzA0OWJiZiJ9"
+        },
+        {
+          "resource": "repo://loadtest/burn-encrypted.js#L1-L10",
+          "version": "repo-lines-v1:sha256:4b1d3bda398ab8f692f21525ae52c5e46f5f2320825848b2cb21ec893957d9d0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1NWE2NjYzNTVhNTQ3OTAwYjM4NDEyMTMwM2UyNjQzYTRmNDVlZjc1NTI2YWIxYmU5NjQ3NTQ0ZDdmNTRmNjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5MTQzNGQzYTU0NGE1OTk5OGMyOTNlOGQwNWM4MjFhZmJiZDBhNDMyMGEzYjgyZDgyZjhkZjExMzI5MzY1MDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0MTAxMDU1OTUzMDdkZTZmMWFjMjI3ZmYwZWY0ZTE3ZGNkZDFiODdmOGJjMDlmNzk2MWZjOGM3OGRmMWU5NjMifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-10T06:51:51.918Z"
+  }
+}

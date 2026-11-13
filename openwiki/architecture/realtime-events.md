@@ -1,0 +1,274 @@
+---
+type: architecture
+title: 实时事件网关 — socket.io 房间模型与事件契约
+description: 焚信服务端唯一的 WebSocket 出口：握手鉴权复用 JWT 语义、user/device 双房间模型、按领域分组的服务端→客户端事件目录，以及「推送失败绝不影响 REST」的隔离规则。
+tags: [websocket, socket.io, realtime, events, presence, architecture]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-11-10T06:51:51.918Z
+sources:
+  - id: openwiki-source-55228d6185a66e44a273144a
+    resource: repo://docs/TOFU_FRONTEND.md
+  - id: openwiki-source-8f7fe5967c33ec70065500a4
+    resource: repo://src/app.module.ts
+  - id: openwiki-source-8702013a1a0b1ec8366508d7
+    resource: repo://src/common/guards/jwt-auth.guard.ts
+  - id: openwiki-source-176fe1b4af39b0ef45634913
+    resource: repo://src/database/migrations/1767900000000-AddDevicePresence.ts
+  - id: openwiki-source-d596c5ad4748aa6dce1d1cc5
+    resource: repo://src/database/migrations/1768200002000-DropUserKeys.ts
+  - id: openwiki-source-0b8174028dbe5d5c051e8686
+    resource: repo://src/modules/admin/admin-message.service.ts
+  - id: openwiki-source-f0c61a5db4b027b4b39f78b1
+    resource: repo://src/modules/announcement/announcement.service.ts
+  - id: openwiki-source-7e3f35d5874be17192d2fa26
+    resource: repo://src/modules/app-version/app-version.service.ts
+  - id: openwiki-source-2158d263fb4ad3ca9a43283e
+    resource: repo://src/modules/auth/auth.service.ts
+  - id: openwiki-source-76b180792080282088b51d99
+    resource: repo://src/modules/auth/presence.scheduler.ts
+  - id: openwiki-source-3a6323d22114c3bcad743034
+    resource: repo://src/modules/auth/token.service.ts
+  - id: openwiki-source-3c8f1a9f2ef40d8edbec1e87
+    resource: repo://src/modules/e2e/e2e.service.ts
+  - id: openwiki-source-bfd70ba958cc4ad8a6a63901
+    resource: repo://src/modules/events/events.gateway.ts
+  - id: openwiki-source-7ff5d9478b5324c4034755da
+    resource: repo://src/modules/events/events.module.ts
+  - id: openwiki-source-eceed436240c2c225f21f376
+    resource: repo://src/modules/events/events.types.ts
+  - id: openwiki-source-bb4012f260543f261bd37552
+    resource: repo://src/modules/group/group.service.ts
+  - id: openwiki-source-b22936119c2d1b66a59a14b9
+    resource: repo://src/modules/keys/keys.service.ts
+  - id: openwiki-source-287e86deb9630ba278195d56
+    resource: repo://src/modules/message/burn.scheduler.ts
+  - id: openwiki-source-1472414fc0b326cfe44482d9
+    resource: repo://src/modules/message/message.service.ts
+  - id: openwiki-source-126b7e8baa05ea43e33b667a
+    resource: repo://test/modules/events/events.gateway.spec.ts
+generated: { by: "openwiki/0.9.0", at: "2026-11-10T06:51:51.918Z" }
+---
+
+# 实时事件网关 — socket.io 房间模型与事件契约
+
+服务端只有**一个** WebSocket 网关：[`EventsGateway`](../../src/modules/events/events.gateway.ts)，基于 `@nestjs/websockets` + socket.io v4。它注册为 `@Global()` 模块 [`EventsModule`](../../src/modules/events/events.module.ts)，因此消息、会话、群组、频道、认证、E2E、公告、App 版本等模块都能直接注入它发送事件，无需各自 `import`。
+
+网关的设计边界写在类注释里并且代码严格遵循它：**只做「服务端 → 客户端」单向推送**。客户端不提交任何业务事件；所有写操作仍然走 REST（享受校验管道、限流、审计）。这条规则意味着网关里没有 `@SubscribeMessage` 处理器——整个仓库只有 [`@WebSocketGateway`](../../src/modules/events/events.gateway.ts#L28-L49) 一处装饰器，没有任何消息订阅。REST 侧的鉴权与写入路径见 [请求管线](./request-pipeline.md)。
+
+## 连线参数与 CORS
+
+| 项 | 取值 |
+| --- | --- |
+| 协议 | socket.io v4 |
+| `path` | `/api/v1/socket.io`（与 REST 全局前缀对齐，不与任何 REST 路由冲突） |
+| `namespace` | `/` |
+| `serveClient` | `false`（不对外提供 socket.io 客户端 bundle） |
+| `cors.credentials` | `true` |
+
+CORS 的 `origin` 回调刻意与 `main.ts` 的 REST 白名单同语义：没有 `Origin` 头（原生 App / React Native 握手）直接放行；否则按 `CORS_ORIGINS` 逗号列表匹配，包含 `*` 即通配，未命中则 `callback(null, false)` 拒绝——注意这里是「不抛错但不允许」，而不是全局拒绝。
+
+## 握手鉴权：与 JWT 守卫同语义，但不共享缓存
+
+连接建立时 `handleConnection` 执行三步校验，链路与 REST 的 [`JwtAuthGuard`](../../src/common/guards/jwt-auth.guard.ts) 一致：
+
+1. **取 token**：`extractToken` 先读 handshake `auth.token`，回退到 `Authorization: Bearer <token>` 头；两者都没有直接抛错。
+2. **验签**：`TokenService.verifyAccessToken()`（`JWT_SECRET`，默认 TTL 2h）。
+3. **查库**：并行查 `AppUser` 与 `Device`；账号必须存在、`status === 'active'` 且未软删除，设备行必须仍属于该用户。
+
+任一步失败 → 记一条 `WS handshake rejected` 警告并 `client.disconnect(true)`。
+
+差异点值得特别注意：
+
+- **网关不走 `AuthCacheService`**，每次握手都是至少两次 SQL。因此停用账号 / 下线设备对 WS 的「吊销」语义是**连接级的**：已经建立的 socket 不会因为设备记录被删而主动断开（除了 `device:removed` 这类业务事件让客户端自行跳登录页），真正的拦截发生在下一次重连握手。
+- **网关不检查 `force_change_pwd`**。强制改密拦截是 `JwtAuthGuard` 里的 REST 专属逻辑（白名单路由 + `FORCE_CHANGE_PASSWORD` 错误码），WS 侧没有等价实现。
+- 由于 token 默认 2h 过期，前端刷新 token 后必须 `disconnect()` 再用新 token `connect()`；旧 token 握手会持续失败。
+
+握手失败与成功都只影响这条连接：`handleConnection` 内部 try/catch 吞掉异常，不会冒泡到 socket.io 服务器。
+
+## 房间模型：`user:` 与 `device:`
+
+房间名由 [`events.types.ts`](../../src/modules/events/events.types.ts) 里的两个纯函数生成：
+
+```ts
+export function userRoom(userId: string): string   { return `user:${userId}`; }
+export function deviceRoom(deviceId: string): string { return `device:${deviceId}`; }
+```
+
+鉴权通过后 socket **同时加入两个房间**（`user:{userId}` 与 `device:{deviceId}`），并把 `userId` / `deviceId` 挂到 `client.data` 供断开时使用。两个房间对应两种投递语义：
+
+| 方法 | 目标房间 | 语义 | 典型用途 |
+| --- | --- | --- | --- |
+| `emitToUsers(event, userIds, payload)` | `user:{userId}` | 命中该用户**全部在线设备** | 消息、回执、会话刷新、公告、版本发布、`e2e:requested` |
+| `emitToDevices(event, deviceIds, payload)` | `device:{deviceId}` | **精确命中单台设备** | 登录冲突踢人 / 提醒、设备数超限淘汰、私密会话全部事件 |
+
+`emitToDevices` 存在的理由非常具体：`session:conflict`（`single` 模式下的 `kicked_by_new_login`）与 `device:removed`（`MAX_DEVICES_PER_USER` 淘汰）如果走用户房间，就会把「你被踢了」推给刚刚登录的那台新设备。同理，私密会话（`e2e_mode = 1`）的全部事件都只能走设备房间，否则该用户的其它未绑定设备会收到「存在一条私密消息」的元数据。
+
+注意 `emitToDevices` 接收的是 `devices.id`（设备记录主键），不是设备指纹字段 `device_id`——`handleConnection` 加入房间时用的也是 JWT 里的 `payload.deviceId`，即记录主键。
+
+业务侧还可以**按会话动态选择房间**：`MessageService.emitConversationEvent` 先查 `conversations.e2e_mode`，私密会话改投 `emitToDevices([e2e_device_a, e2e_device_b], ...)`，普通会话走 `emitToUsers(memberIds, ...)`。这是「一条业务事件默认推给用户、必要时降级到设备」的统一入口。
+
+## socket 生命周期
+
+```mermaid
+stateDiagram-v2
+    [*] --> Handshake: 客户端 connect 带 auth.token
+    Handshake --> Rejected: 验签失败 / 账号非 active / 设备不存在
+    Handshake --> Joined: 校验通过
+    Rejected --> [*]: disconnect(true)
+    Joined --> Joined: 加入 user 房间
+    Joined --> Ready: 加入 device 房间
+    Ready --> Ready: socket_count +1 且置 is_online
+    Ready --> Ready: 广播 device:online
+    Ready --> Disconnected: 连接断开
+    Disconnected --> Ready: 仍有其它连接 affected = 0
+    Disconnected --> Offline: socket_count 归 0 且 is_online = 1
+    Offline --> Offline: 广播 device:offline
+    Offline --> [*]
+```
+
+连接与断开时的数据库副作用是这个网关**唯一**的持久化写入（其余都是纯推送）：
+
+**连接**（`handleConnection` 成功后，`await` 串行执行）：
+
+1. `deviceRepo.increment({ id }, 'socket_count', 1)` — 同一设备多标签页会累加到 >1；
+2. 置 `is_online = true`、`online_at = now`、`last_active_at = now`；
+3. `emitToUsers(DEVICE_ONLINE, [userId], { device_id, online_at })` — 通知同账号的其它设备。
+
+**断开**（`handleDisconnect`，两条 UPDATE 刻意分开执行，避免 MySQL `SET` 子句左到右求值造成的计数歧义）：
+
+1. `socket_count = GREATEST(socket_count - 1, 0)` 并刷新 `last_active_at`；
+2. 仅当 `socket_count = 0 AND is_online = 1` 成立时才 `is_online = false, offline_at = now`，并在 `affected > 0` 时广播 `device:offline`。
+
+第二条 UPDATE 是 V6.2 的关键修正：离线推送只发给 `is_online = 0` 的用户，如果等到 `PresenceScheduler` 每分钟、且 `last_active_at` 超过 `ONLINE_TTL_SECONDS`（默认 150s）才判离线，App 切后台断连后最长约 210 秒内业务消息完全不推（表现为「控制台有、业务消息没有」）。`socket_count` 守卫保证多标签页场景下最后一根连接断开才置离线。
+
+两条 UPDATE 都没有 `await`，各自在 `.catch` 里 `logger.warn`；握手未完成的连接（`client.data.deviceId` 空）直接 `return`，不碰数据库。
+
+`PresenceScheduler` 仍作为**兜底**保留：每分钟扫一次 `is_online = 1 AND socket_count <= 0 AND (last_active_at IS NULL OR last_active_at < cutoff)`，最多 500 台，按用户分组后逐台补发 `device:offline`，覆盖「断连事件丢失导致 `socket_count` 残留」的情况。设备在线/离线状态的其它读路径（管理端总览、批量查在线状态）见 [设备与在线状态](../concepts/devices-and-presence.md)。
+
+## 事件目录（按领域分组）
+
+事件名常量 `WS_EVENTS`、payload 接口与 `WsEventPayloadMap` 类型映射都在 [`events.types.ts`](../../src/modules/events/events.types.ts)；文件头明确要求与前端 `fenxin-app/src/services/ws.ts` 的 `WS_EVENTS` 保持同步，**勿单独改动一侧**。
+
+`emitToUsers` / `emitToDevices` 都是泛型 `<E extends WsServerEvent>`，第三个参数的类型由 `WsEventPayloadMap[E]` 推出，所以加事件必须同时补常量、payload 接口和映射表，否则编译期即报错。
+
+### 消息领域（message）
+
+| 事件 | 触发点 | payload |
+| --- | --- | --- |
+| `message:new` | `MessageService.sendMessage()` | `WsMessagePayload`（完整 `Message` 实体） |
+| `message:edited` | `editMessage()`（48 小时内、非焚毁） | `WsMessagePayload` |
+| `message:recalled` | `recallMessage()` | `{ conversation_id, message_id, recalled_at }` |
+| `message:consumed` | `consumeMessage()`（音视频焚毁消息播完/放弃） | `{ conversation_id, message_id, user_id, consumed_at }` |
+| `message:destroyed` | `BurnScheduler.markBatch()` / 管理端 `manualDestroy()` | `{ conversation_id, message_ids[], reason, destroyed_at }` |
+
+发消息会**同时**投递 `message:new` 与 `conversation:updated(reason: 'message')`，两者都走 `emitConversationEvent`，所以私密会话会自动降级到设备房间。焚毁消息（`burn_ttl_seconds` 非空）推送前必须经 `maskBurnMessage()` 马赛克化——`content / file_url / file_name / file_size / file_original_url / cipher_*` 全部置 null 并加 `is_blurred: true`，否则客户端可以直接从 WS 推送体里拿到明文，马赛克形同虚设。这条规则是发送路径的一部分，详见 [消息发送与焚毁](../workflows/message-send-and-burn.md)。
+
+`message:destroyed` 只表示「已标记焚毁（两阶段销毁的阶段①）」，此时消息行与附件仍在、只是对用户不可见；物理删除由前端 `destroy-ack` 确认或 `ACK_FALLBACK_DAYS` 超期兜底执行。`BurnScheduler` 按会话分组后再广播，payload 里的 `message_ids` 通常 1~500 条，`reason` 取值 `fallback_expired | all_read | owner_dissolve | admin_dissolve | manual`。
+
+### 回执领域（receipt）
+
+| 事件 | 触发点 | payload |
+| --- | --- | --- |
+| `receipt:read` | `MessageService.markAsRead()` / 按条上报的 `markMessagesRead()` | `{ conversation_id, user_id, last_read_message_id, read_at }` |
+
+只有在确实把回执从「未读」翻成「已读」（SQL `affectedRows > 0`）时才广播，避免用户每次打开聊天页都向其它成员发一次噪音事件。`last_read_message_id` 取「本次标记范围内」的最后一条（有上界时不是会话最后一条）。
+
+### 会话领域（conversation）
+
+| 事件 | 触发点 | payload |
+| --- | --- | --- |
+| `conversation:updated` | 新消息、会话创建、群成员变动、群资料变更、群解散、群主转让、频道资料/订阅变化 | `{ conversation_id, reason, new_owner_id? }` |
+
+这是一个**信号型**事件：payload 不携带会话实体，前端收到后重新拉取 `GET /api/v1/conversations`（建议 500ms 防抖）。`reason` 的完整枚举是 `message | created | members | info | dissolved | owner_changed | updated | subscribed | unsubscribed`，前端对未识别的 reason 按默认刷新即可。`removeMember` 会把**被移出的用户**也放进接收列表，让他的会话列表能移除该会话。
+
+### 设备与登录领域（device / session）
+
+| 事件 | 目标 | 触发点 |
+| --- | --- | --- |
+| `device:added` | `user:` | `AuthService.login()` 新建第 2 台及以后设备记录时（复用已有设备行不推） |
+| `device:removed` | `user:`（自助/管理端）/ `device:`（超限淘汰） | `removeDevice`、管理端 `forceOfflineDevice`、`MAX_DEVICES_PER_USER` 淘汰 |
+| `session:conflict` | `device:` | `applySessionPolicy()`，按 `SESSION_POLICY` 分支 |
+| `device:online` | `user:` | 网关 `handleConnection` |
+| `device:offline` | `user:` | 网关 `handleDisconnect`（socket_count 归 0）与 `PresenceScheduler` 兜底 |
+
+`SESSION_POLICY` 三态决定行为：`allow` 什么都不推；`notify`（默认）向**其它设备**推 `reason: 'new_device_login'`；`single` 先删掉其它设备记录、失效鉴权缓存，再逐台 `emitToDevices(SESSION_CONFLICT, [d.id], { reason: 'kicked_by_new_login' })`。顺序很重要：踢人发生在设备落库之后、签发 token 之前，避免新设备登录失败导致两边都掉线。
+
+### 密钥领域（key）
+
+`key:changed`（payload 仅 `{ user_id, updated_at }`）是 TOFU 支撑事件：某用户轮换 identity 公钥后，通知其共同会话用户重新比对本地钉住的公钥。payload **故意不带公钥本体**，保证所有公钥都走「客户端自己拉取 + 比对」这一条路径。
+
+> **当前实现状态**：`WS_EVENTS.KEY_CHANGED` 在 `src/` 内**没有任何发射点**。它原先由用户级 `keys.service.uploadIdentityKey()` 触发，而 V6.2 设备配对私密会话把密钥模型改成 `(user_id, device_id)` 粒度的 `device_keys`（`user_keys` 表已在迁移 `DropUserKeys` 中删除），`uploadDeviceKey()` 的轮换分支只记日志、不发事件；[`docs/TOFU_FRONTEND.md`](../../docs/TOFU_FRONTEND.md) 顶部也已标注该文档连同 `POST /keys` 系列接口一并废弃。因此常量、payload 类型与 `WsEventPayloadMap` 条目仍在，但事件实际不再产生——改动密钥模块时不要误以为它还在工作。E2E 侧的现行契约见 [私密会话端到端加密](../workflows/secret-chat-e2e.md)。
+
+### App 更新与公告领域（app / announcement）
+
+| 事件 | 目标 | 触发点 |
+| --- | --- | --- |
+| `app:update` | `user:`（全部 `status = 'active'` 且未软删的账号） | `AppVersionService.broadcastUpdate()`：发布新版本、恢复发布、已发布版本切强更；仅改 `notes` 不广播 |
+| `announcement:new` | `user:`（目标用户集合） | `AnnouncementService.createAnnouncement()`，仅 `priority = 'urgent'` 时推送 |
+
+`app:update` 的 payload 带 `platform`、整数 `version_code`、`version_name`、相对路径 `apk_url`、`file_size`、`force`、`notes`、`published_at`。客户端必须按 `platform` 过滤并用整型 `version_code` 比较（`"5.10" < "5.9"` 的字符串比较是错的）。这两个事件与单个会话无关，因此**不带 `conversation_id`**。
+
+### 私密会话领域（e2e）
+
+5 个 `e2e:*` 事件**全部**走 `device:` 房间，从不走 `user:` 房间：
+
+| 事件 | 目标设备 | 触发点 |
+| --- | --- | --- |
+| `e2e:requested` | 目标用户的全部设备（任何一台都可接受） | `requestSecretChat()` —— 唯一走用户房间的例外，因为它按 userId 广播 |
+| `e2e:accepted` | `[e2e_device_a, e2e_device_b]` | `acceptSecretChat()` 绑定当前设备后 |
+| `e2e:rejected` | 发起方设备 `e2e_device_a` | `rejectSecretChat()`（直接物理删除，不留 rejected 状态） |
+| `e2e:request_gone` | 该用户的**其它**设备 | 已接受 / 已拒绝 / 已过期 / 已撤回，让其它设备把 pending 从列表移除 |
+| `e2e:closed` | 两台绑定设备 | `closeSecretChat()`，服务端已物理删除 |
+
+`e2e:closed` 的 `trigger` 枚举已扩展到 `user | device_removed | admin | logout | device_change | device_gone`（V6.2.1 新增后三者，用于解开「换设备后死锁」）。`closeSecretChat` 会按 `wasPending` 分流：pending 撤回发 `request_gone`，active 关闭发 `closed`；服务端清理触发的 `request_gone` 用 `reason: 'expired'`。细节见 [私密会话端到端加密](../workflows/secret-chat-e2e.md)。
+
+## 不变量：推送失败只记日志，绝不污染 REST
+
+`emitToUsers` 与 `emitToDevices` 的核心契约写在各自的 try/catch 里，并被业务侧多处注释反复强调：
+
+```ts
+try {
+  if (!userIds || userIds.length === 0 || !this.server) return;
+  this.server.to(userIds.map(userRoom)).emit(event, payload);
+} catch (err: any) {
+  this.logger.error(`emit ${event} failed: ${err?.message}`);
+}
+```
+
+由此得到几条可依赖的性质：
+
+- **返回类型是 `void`**，不是 Promise——调用方无法 `await` 也无法捕获推送失败，业务事务不会因为广播失败而回滚。
+- **空目标与未初始化 server 都是静默 no-op**（`!this.server` 判断），所以单测里没有装配 socket.io 服务器也不会炸。
+- **`server.to(rooms)` 是多房间广播**，传入 N 个用户即命中 N 个用户房间的并集，不会给同一个人重复投递。
+- 业务侧常用「fire and forget」：`MessageService` 用 `void this.emitConversationEvent(...)`，推送与离线推送（`PushService`）都在主流程之外，并各自 `.catch` 落日志。
+
+改动这条规则的风险最高：如果哪天把 `emit` 改成传入校验失败会抛错的实现，或把 `void` 当成 `await` 的 Promise 来处理，REST 主链路的可用性就会与实时层耦合。
+
+## 运行与配置
+
+| 环境变量 | 作用 | 默认 |
+| --- | --- | --- |
+| `CORS_ORIGINS` | 浏览器跨域白名单（逗号分隔，`*` 通配；空值 = 拒绝所有带 Origin 的浏览器） | 空 |
+| `JWT_SECRET` / `ACCESS_TOKEN_TTL` | 握手验签与 token 有效期（秒） | 内置占位密钥 / `7200` |
+| `SESSION_POLICY` | `allow` / `notify` / `single`，非法值按 `notify` | `notify` |
+| `MAX_DEVICES_PER_USER` | 单账号设备上限，超限按 `last_active_at` 淘汰最久未用；`<= 0` 不限制 | `5` |
+| `ONLINE_TTL_SECONDS` | 心跳兜底离线阈值（秒），网关与 `PresenceScheduler`、`AuthService.heartbeat` 三方共用 | `150` |
+
+部署注意：socket.io 的粘性会话问题不在本仓库解决——`socket_count` 是**数据库计数**，多实例部署时每个实例的 `handleConnection`/`handleDisconnect` 都会加减同一行，因此计数仍准确，但 `server.to()` 只覆盖当前实例上的连接。多实例需要 socket.io Redis adapter 才能跨实例投递（`docs/ONLINE_PRESENCE.md` 已把「Redis 共享态」列为后续项）。
+
+## 测试覆盖
+
+[`test/modules/events/events.gateway.spec.ts`](../../test/modules/events/events.gateway.spec.ts) 只覆盖 `handleDisconnect` 的离线收敛语义，用手写的 query-builder stub 捕获两次 UPDATE：
+
+1. `socket_count` 归 0（`affected: 1`）→ 第一条 UPDATE 的 `set.socket_count()` 含 `GREATEST`，第二条带 `socket_count = 0` 与 `is_online = 1` 双重守卫，并广播 `device:offline` 且 payload 含 `device_id`；
+2. 多标签页未全断（`affected: 0`）→ **不广播**；
+3. 未完成握手（无 `deviceId`）→ **完全不碰数据库**。
+
+`handleConnection` 的握手分支（验签失败、账号停用、设备不存在）与 `emitToUsers` / `emitToDevices` 的 try/catch 目前没有专门测试；相邻的 `message:destroyed` 广播契约由 [`burn.scheduler.spec.ts`](../../src/modules/message/burn.scheduler.spec.ts) 断言（按会话分组、空批次不广播、只标记不物理删除）。
+
+## 延伸阅读
+
+- 客户端如何接、如何断、如何重连： [WebSocket 客户端集成](../integrations/websocket-clients.md)
+- 日志与事件之外的 REST 鉴权细节： [请求管线](./request-pipeline.md)
+- 设备在线状态的数据模型与读接口： [设备与在线状态](../concepts/devices-and-presence.md)

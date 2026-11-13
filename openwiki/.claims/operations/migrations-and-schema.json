@@ -1,0 +1,282 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:755c583d770999f7a58c56fdd7a51619b3ec190268b7902f138990b43e715d58",
+  "claims": [
+    {
+      "id": "claim_5b926230ddc44969a36606ad859153b8",
+      "statement": "表结构的所有权只属于迁移文件：CLI DataSource（src/database/data-source.ts）硬编码 synchronize:false 且以 typeorm_migrations 为记录表，仅服务于 migration:generate/run/revert/show；运行时 TypeORM 配置（app.module.ts 的 TypeOrmModule.forRoot）只注册 entities、不注册 migrations，所以应用进程永远不会执行迁移，结构变更必须先经 CLI 通道跑完再启动新镜像。",
+      "evidence": [
+        {
+          "resource": "repo://src/app.module.ts#L99-L112",
+          "version": "repo-lines-v1:sha256:2ba0ad992ab9a9a684c5378bd988e9dbaba755547de48d5783882428d21897d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmMjMyZjY4N2U5NDQ3ZDc0YzQ2NGZlNGU3MWJiY2VjMmZlZDA0OTU4YzQyMTkyMDg1Mjk2OTJkNDQ5OWRiYWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhOTUyNDVjOWEyNjA5OWJjYWQzOTEzNWQ0YTc0YzcxMjMwOWYxMTZmNjE0MGRiNTNmNTI1MzM1Y2IyNDk2OWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxN2RlN2M2NTIxMTMyMGE5ODRhOGZkZTExOTZiZGNmZTU4ZTQwNmI3OGZlM2UyM2JhMGUzNmI5ZWQ0YTk1ZjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhZGNjNGM4YjM4MzNmZDVlMzNmMmI3ZDBlN2VlMGViMjRiN2QxMTFkNGYxNGQzNjJkNjQ5YzRjZGY3NWM2ZTQifQ"
+        },
+        {
+          "resource": "repo://src/database/data-source.ts#L6-L30",
+          "version": "repo-lines-v1:sha256:337e43897de27ce8134bbdec7c0d546a7649723c48e711f51a688d3a2775167f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIwMTlhYTk3NTkxMTM4N2UzNjQzYjFmNGE1MWZkM2I5MDU0MWYwNmNiMjE0YTdiNGEwMDk1ZjRlMzBhOTI5MjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f8eccc527fd944e8b20a64119224dac1",
+      "statement": "迁移文件位于 src/database/migrations/<13位时间戳>-<PascalName>.ts，类名为 PascalName 加时间戳并显式设置 name 属性（该字符串写入 typeorm_migrations.name），TypeORM 按时间戳升序执行；已合入的迁移视为不可变，改结构必须新增迁移。",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L52-L62",
+          "version": "repo-lines-v1:sha256:bc96f4c2203d3da53170a801ee04197ac2f4844b8e84b022bff036f546981157:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MTk4NTZhMzVhNzk5MjMwY2UwNzJjYmM2OTIzZDZiNWQwNmJmOTFhZDA0ZTUzODIzOTU4ZjgyNjQ1YzczMTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwZThiNDcwZDY3MDgwNjIxNGY4MjA5YzUzOGMwZDk3NDVhZDZlNmM4ZTdmOGY5Yzk0NmE2ZGFhM2MyYzk4NDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkMmYzZTkxZDc0N2MzOGZlNTNlNTYxNjE1Mzc4MDRkZjU5YTMzNWRkNjdhOWIwMmU1OTNlODBlYjY5ZWUzNDMifQ"
+        },
+        {
+          "resource": "repo://src/database/migrations/1767800000000-BurnV6SoftDelete.ts#L22-L24",
+          "version": "repo-lines-v1:sha256:e8b3c9597e4a656d761fe097ee585f2fdedc89ace646055cce650285b385adfc:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTBlZDY3Yzk2YTM5M2JkOWRlYmJlMmVlMTEzYmYyYTc2NDEyNDFhMGYxNGZjODYzZDY1MWI5ZDZlMjE5YzBlZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODFmNTc2OTRhZjNlMjQ5MGI5NmM1YWE4NGFmNWZkNTczN2I0YWJlOTVmNTEwMTJjZDU4NDMzODMzMGRmMDAwNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjk5NzdlNTBjNTcxNzIyMWEyY2YyNWUxNzk0OTE2YjY3NDZkMDkyY2Y3YzJiNGY2YzYwYmVhZWFlMDYzMmFhZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_78f8407844c041149c0167ae8db980c0",
+      "statement": "每个迁移的 up() 都必须幂等：用 information_schema.tables / columns / statistics 配合 table_schema = DATABASE() 探测 hasTable/hasColumn/hasIndex 并归一化 COUNT(*) 返回（Number(rows?.[0]?.cnt ?? 0) > 0），helper 在每个迁移文件内私有复制而不抽公共基类，因为历史迁移不可修改。",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L29-L105",
+          "version": "repo-lines-v1:sha256:e2763c7fcdcf4ab13d4f5e30e8858298b61dff2d1f0cb1184588307052389119:eyJzZWxlY3RlZExpbmVDb3VudCI6NzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxODRhYzI1YTJlZmExMjBjOGEyYTZhZjdmNzVjYTY4ZjU2OWZjZDJhZjEzNTViNWJjOWNlNmI2NmU1YzVkODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwODIyODk1ZmI4MWRhYWFkMjE1M2UxZTllNmIwNTQ3NDJiYTkzMzhlNDg3MWM0MTU2M2EwYmVmYzMzZTg0OGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiNzA1NmJlNjNjY2IxYTdkZGRlZDY1MGQ3YTk4YTM5MzAyMDBiOWEyZWUyMmJkM2UwY2JkMWM1NmE3N2Y3NmQifQ"
+        },
+        {
+          "resource": "repo://src/database/migrations/1767800000000-BurnV6SoftDelete.ts#L160-L197",
+          "version": "repo-lines-v1:sha256:6806c4aabb2e92493ce641393bf6a61772c3abcf2529d72d9ec3b52543c68ef0:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxM2I5MDk2MGFjMmQ2NmM4N2VlNTQ0NWY4NjBhMTczZDRkNzdhNTJiM2I1YWUxYjgwNGM2ZTdiYzI4YmM3MGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/database/migrations/1768200000000-AddSecretChatFields.ts#L90-L104",
+          "version": "repo-lines-v1:sha256:cb4ea3b50830c20a3cc7bcbf21a412c9834d332fa83c6ae12ad8bfa479a9c74c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5MTBjNGE5MWU4MDc0MWUwMzdlZWMwZDQzZmFmMzkxN2U3MGY5YjgzNzhhZGRmNTE3ZjVkNDg2MWQ4ZTY3NGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc0MzY3OWM4YjJjOTdjMjcwYzY2Njg0YTlkN2IxYjk1ZDk0NTQ5ZjQ0NzY2ZGYzYWRjMWFkMWYyMTM2ZGY1MWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c0f1e4c65ed247faaef6ce8218c9be75",
+      "statement": "幂等守卫的对象级（而非记录级）判定是本仓库的存活前提：生产库原先没有 typeorm_migrations 且大部分表由 DB_SYNC=true 的 synchronize 建出，因此首次 migration:run 会从第一条开始重放整条迁移链，已存在的表/列/索引必须被跳过，否则批次会在第一条 DDL 上中断。",
+      "evidence": [
+        {
+          "resource": "repo://docs/MIGRATION_RUNBOOK.md#L5-L56",
+          "version": "repo-lines-v1:sha256:fb3594133745ccce0def8ab8b82ce6bf308e3137fcd147c0f384a9b87a34659c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViZjljNzExYzczNzlhOTkyNDA2MmEzYzdlOGNjZjU5NmJlMWEwMjhmM2JiZGVlZjYwOWMzN2FlN2MyYmRmMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhZmJiOWFmYWUyODI3OGU5NGU2M2Q1ODlmNWJiMGU5MjhkM2M5ZDc1MDIzZTExMDk0NGNmMzdmMjViZjYyNGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhNzFjNmJhODlmMDhhNWE2OWQ5ZDVmNzAyZDQxYmVkYTRkNTA5YzNiNjA2ZjRlYTQwMjlhMmE4ZDNjNmQ0ZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM1N2EzOWVjNmFmMjMwYTI1NWFiZjc2NWI2ZjBhNGI4MGY4ZWZkMjNhYTQ1NDI0YzE3YWZhNTYwNjlkNTA1NDIifQ"
+        },
+        {
+          "resource": "repo://src/database/migrations/1767300000000-AddAppVersions.ts#L1-L24",
+          "version": "repo-lines-v1:sha256:d5535ed620d3787b03d2555174748f2bd6b6607461612fcec7404831f06f0aa7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjODI4ODcxNjVmNzA1Yjg5NzhhOTU3ZmRlNDY2ZGEzNDU5MDZjMGQzMDViY2U3N2ZiZGYzZDZiMzI1YWQ3ZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhNzA1OWJiZWZiYjEzNGY5ODI4ZjFhZmVjNDVhNDJiMzY0MTlhOTNkOGM5ZTU2OWIyYzg4OTc1NTAzZDRmODgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE4MTc3OTk0NGYxZDJjMTIzZDE0MmU5MWNmMmJmY2E3M2U5NzA4ZjQwMDBmNzhiNGQ3Y2QxZWI5NGRkMGZiNTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_47525defe24c450e8bf124b20d3bfdfd",
+      "statement": "destroy_receipts 没有对应的 TypeORM 实体，只能由 AddDestroyReceipts1709000000000 迁移建立（因此 synchronize 永远不会创建它）；由于它按 hasTable 而非迁移记录判断存在性，从备份恢复导致记录丢失时可以重新执行而不会撞表。",
+      "evidence": [
+        {
+          "resource": "repo://src/database/migrations/1709000000000-AddDestroyReceipts.ts#L1-L26",
+          "version": "repo-lines-v1:sha256:80e207d20ef85ca30d5f5882bc5916dd5a068a01187e87827ba051622efa9976:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1NTE2YjcxY2M5OTcxNTc2Nzg5YTdlZGQ0NjYwOTUzZmRiNDkwMGYxOGFhYjZmMzhjODU1N2FkMzA2ZTc2ODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1Y2VmZTI4NDI5MTI1NmZmYjg5NGY5N2JhOWRjNTFlZDM3Mjk2YWZkZWJhMTZlYjU5Yzg2NjRlZmY0MjcyN2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkZjdhY2IxZWEzNzlmMDhmOWY3ZmM0ZTUyMzk3YjY5ODc1YzZlMDA1ZDVlNTU0YjcxNmMyMTljYTIxZGQwNTIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c62a31a1f1774baabca5165b734f2f88",
+      "statement": "存在数据修正的迁移必须分批（LIMIT 循环 + affectedRows 为 0 时终止 + 有界迭代次数）；BurnV6SoftDelete1767800000000 以每次 1000 行、最多 100 批的方式把 destroy_at 抬到不早于 created_at + burn_ttl_seconds，其 WHERE 子句在修好后不再命中，因此循环能收敛。",
+      "evidence": [
+        {
+          "resource": "repo://src/database/migrations/1767800000000-BurnV6SoftDelete.ts#L1-L21",
+          "version": "repo-lines-v1:sha256:e9aa961cc5be839f24a6a4850c6695a0dcc7da56e8801e7e24cd9c4494c1b49d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1NTE2YjcxY2M5OTcxNTc2Nzg5YTdlZGQ0NjYwOTUzZmRiNDkwMGYxOGFhYjZmMzhjODU1N2FkMzA2ZTc2ODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjMWEwM2IzNjA1MzNkZTgzYjM3ZGJjODZlOTgxYmY0YmVmZGFiMzUxODY0NmE0OGYzNjEzOTc2ZjM3ZTZmZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU4YjNjOTU5N2U0YTY1NmQ3NjFmZTA5N2VlNTg1ZjJmZGVkYzg5YWNlNjQ2MDU1Y2NlNjUwMjg1YjM4NWFkZmMifQ"
+        },
+        {
+          "resource": "repo://src/database/migrations/1767800000000-BurnV6SoftDelete.ts#L106-L125",
+          "version": "repo-lines-v1:sha256:129c4337747a7ce6c08aa3d5764e80ece34c21716bd770441bb6fe925d901b2d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlZjY5MDA3YTdlNzVjY2RiMmMxOWVmYTlkOTVjNDNiZjc4N2YzM2EyYjljODI2NWM0YTVjZTY0MmZlNmRiZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NWZjZDMyMzVmODU3MmYwY2Q5ZTQ0YjhiMWFhNGY5MmU3MjUyMzkwM2I4Zjg3NDVlMTkwYWY3ZTIwYzliMDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyNWYxYTVjYTE5YzI4MDMwMmI3YjhkNTAyOGJkOWJkNDJiZTczMWI1ZDllZTFiNjUxNzgwY2I4MGJlZTUwNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM4NWYwMDRmYzM2N2U3NzA2NzNlNDgxMDQ1ZDg4OWE2ZjQ4Y2RiYTc4MDNmNDljNjJmMGQ2OTg0MjI2M2YwZGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f608d87f659f4774bf1391bf0ca8cfc7",
+      "statement": "down() 是必需的，但只还原结构、不还原数据：DropUserKeys1768200002000 的 down() 仅重建空的 user_keys 表并注释说明数据不可恢复，BurnV6SoftDelete1767800000000 的 down() 会删除墓碑与确认表，因此线上回滚应优先恢复 mysqldump 备份而不是执行 migration:revert（且 revert 只回滚最后一个迁移）。",
+      "evidence": [
+        {
+          "resource": "repo://docs/MIGRATION_RUNBOOK.md#L162-L170",
+          "version": "repo-lines-v1:sha256:51df2cb2935ff3b343a3dff613fa55fb0389c028ec7b0d2fc71e53b9a9e08bac:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTY3Njc1ZmM2ZGUzN2FkZWE1ODU2ZjJlMzYyYWY1NjAxZmJjMDQxMTQwZjUyODQyZGYxNjBjMmVkYmIzMjRkMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmVhMjc1OGY5NzdlYmFhNDJmNDdhZmJlN2Q4OGE4N2FlMzM2YTA5ZmQ4Y2VmZGFhODU0MDNjNjg3OTFhZDMxMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDAxZjJlYzE3NTkzYzEwNTRlYjQ2MzY3ZDg0NTNlZjI0YTE3M2NlOTZiNzExN2Q5MWY5YTY4ZDQ0ZmVmOGIwMSJ9"
+        },
+        {
+          "resource": "repo://src/database/migrations/1767800000000-BurnV6SoftDelete.ts#L16-L20",
+          "version": "repo-lines-v1:sha256:4a6f4efceb703b584e4cd249394d5eec254329ee96337fdbb7dd254e3d582566:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGFiZjQzZWVkZWM3MWVhOGQ5MWQ0MzIzMTFhZjY3Mjc0MWU2MTMxMDQxZmJiZmQ3NmVlM2E4YjU3YzhjYzVkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjIzY2I0YzEzZDY3NzU5ZDU0Zjc2NzFkNDQwMzQ5NzJkMDkwM2EzOWQwOGFmYWU3M2JiOTgxZWI5YWIwZGNmMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGJhMjJkNTU5ZDRjOWQwNWVmNjNlZmZiNzlmYTQzYjNjMzFkZjU2ZjI3OWIwOGZiYzkzYmM4ODkyMzI0YTU1YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDhiMjg3Yzg0MDQ1N2RhYzE5OTgxMmQxMmMzNGE0ODUzNmM1YTU5Y2NkNjMzY2MxZmU5NThjOWUyOGQ2NTUyOSJ9"
+        },
+        {
+          "resource": "repo://src/database/migrations/1768200002000-DropUserKeys.ts#L1-L45",
+          "version": "repo-lines-v1:sha256:1cf15bf733c6e37fbe641dc5b0f903202226fc45b40b0da7f672372eb9d40178:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1NTE2YjcxY2M5OTcxNTc2Nzg5YTdlZGQ0NjYwOTUzZmRiNDkwMGYxOGFhYjZmMzhjODU1N2FkMzA2ZTc2ODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1NWViZTgyZmUwNWEyOGQ5Y2QzM2U3ZGI3Yzc3ZjQyZjQ1Y2Y1NDA3OGRjY2MzYTNlNmYxN2U0MWM0Y2E2MzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3MTZkZjJkZDVkMGVkZTk4OWFmMzIwM2Y2MzRlZDIyZjI0ZjRkYTU4NWQ0MzE3OWE0OWRhNzc2MzM3MDI1OTIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0dda89c2e53d43d7bf03b92ca4d053d5",
+      "statement": "AddMessagesFulltextIndex1768100000000 用 information_schema.statistics 判断 ft_messages_search 是否已存在（MySQL 8 无 ADD FULLTEXT IF NOT EXISTS），并创建与代码 MATCH(m.content, m.file_name) 完全一致的 (content, file_name) WITH PARSER ngram 索引；ngram 解析器缺失时捕获异常并退回普通 FULLTEXT，让迁移不会失败但中文搜索会静默失效。",
+      "evidence": [
+        {
+          "resource": "repo://src/database/migrations/1768100000000-AddMessagesFulltextIndex.ts#L1-L71",
+          "version": "repo-lines-v1:sha256:4674ddb0818818b0b523a11c6b08470495c7ce85b6655dcd351b2df80fa11382:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1NTE2YjcxY2M5OTcxNTc2Nzg5YTdlZGQ0NjYwOTUzZmRiNDkwMGYxOGFhYjZmMzhjODU1N2FkMzA2ZTc2ODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3f7a38417e0b4691b6314f4e68ed91e6",
+      "statement": "索引缺失时搜索接口不只依赖迁移兜底：MessageService.searchGlobal 在 FULLTEXT 查询抛 MySQL 1191 时（由 isFulltextIndexMissing 按 errno 或错误消息识别），会告警并改用 LIKE 重跑，接口不返回 500 但性能下降，所以「搜索返回结果」不能证明 ft_messages_search 存在。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/message/message.service.ts#L1300-L1320",
+          "version": "repo-lines-v1:sha256:32ba6e7140f45fc96f381efeeae325e48d2e6cd17b17936e885e5d9dbcb6e57a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5NGUwMGQzNTE1MjEyZTZmODYwZTY1YmY4YmFkM2M2ZWM4OWQzZTE2Yzk2ZWE2MmM1YWZmM2I0ZWI5MGU2NGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmYjQxM2I0OTkyM2NiYWY3MmE2ZDBhMTg2NmMzMDNkOWRhYzY4NTZkOTgwM2NlYjM3ODk0ZmI0YTliOTNiMjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhZDhlMThiMmE2ZjAwZjg4YjdkNmJmYzY4ODcyYjE4YTE3MDZhMTdkYzczYjMzZDBhNzljNzAzYWVkZTgxYmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNkZWY2MzliYTA3MjEwOWMwNDNkNTg0ZTU4MmY3MTNkZGQ4MTg0NWU3ZDhmZWEyY2NlNjBiOGE0Mjk3NzNiYjYifQ"
+        },
+        {
+          "resource": "repo://src/modules/message/message.service.ts#L1336-L1343",
+          "version": "repo-lines-v1:sha256:d24cd91b179c73e4db6fe98c744c86c25452ebc200ad4d9f979470afed82c3b3:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDdkNmI5YWM2MDFkZDZhZWIxNGMxZDcyY2RhMmJlN2UzMzYwZTJmODgxNTc5NzY3NWFjYTFlMjRmZDk5ZGU0OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzBjNjA3Y2U4YWRlYjNlYmYzZjZmYjU4ZjkyNDU4NmY1NTI2Y2NhYTk3OGQ2OGQwYWFmMjM4MGE3MTBlYmE3OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_4fea2b9f65a14c9e89983b8acd97592a",
+      "statement": "conversations.e2e_pair_key 是 STORED GENERATED 生成列，其唯一键 uk_e2e_pair 与索引 idx_e2e_devices 只存在于迁移中（实体只声明了 idx_e2e_state），因此这些对象属于迁移而非实体，是 synchronize 最容易删掉且最不易察觉的资产。",
+      "evidence": [
+        {
+          "resource": "repo://src/database/migrations/1768200000000-AddSecretChatFields.ts#L1-L63",
+          "version": "repo-lines-v1:sha256:aa7d256b59cbe183ce28bd6d51fb7018d2e90130aa6603847ff9ab221f162615:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1NTE2YjcxY2M5OTcxNTc2Nzg5YTdlZGQ0NjYwOTUzZmRiNDkwMGYxOGFhYjZmMzhjODU1N2FkMzA2ZTc2ODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUyYTk4M2U0YmEwNmI5MjZmMWQ1MmZkZGFiNjI3NDhjMWZiYmViMGNhOTA0NTA0MzlkNDAxMzE0NTc3NWIyNDAifQ"
+        },
+        {
+          "resource": "repo://src/entities/conversation.entity.ts#L56-L64",
+          "version": "repo-lines-v1:sha256:1c3ba6e7b1364c622ef5c63146b8bafa60713f11798aa2bc7c9fe1e21b164639:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzM0ZGE5MDMzNmQxOGJlMjQyY2I0M2JlMzhmMGViZTI0N2QzNTM3ODQ0ODkyZjA2MWVmMWI2N2U0YTVlNjYxOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmYxNmY0ZmYyZGQwOGZjYzA5ZmY1NzI4NTI5ZmEwNTU5YzNhYWU4YTdhZjcyMjc3NDgxZGZiYzdkOTA5OWZmZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmVhOGY3YThjMWMzMDM4M2U4YjFiYzkwYTgwMjA1MjBmOGFmZGRkNGY3MjA0NzcyODM4NDkwNmRiMzhmMzNiNSJ9"
+        },
+        {
+          "resource": "repo://src/entities/conversation.entity.ts#L8-L10",
+          "version": "repo-lines-v1:sha256:11307405ff3d86396989fe9b60cc38fdd122a93570090ad683b5ba91ae425288:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWY3MGE0MGZlYjY2OWVjYWQ2YmQ0NWY4NTAxNDIyYTVhY2RjMTRmMDE3N2NmZGQxNmRhZDdiM2RmOWI5ZjFmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmI1NWE5MDZmZjcxYWJkMGM5YjAwOWRmZWI5ZjA0NmIwYjlhMmNmMTQ1MmRiM2IxN2VkZjQzZDYyZmEyYTYxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzY5MWI5MDY1YTYzNWM1NmJiNzdhODFkZGRjMjcxYjE4NDkyYTc5NTM5ZGRmY2Q0NTJmMDI4OTg4OTEzNzljOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTY5ZjY0N2FhZGE4NWY4ZDYwNTQ2YmZkNDBjZmU2ODFhYmM3ODE4NDk1MGMxZTQyNzgyNmNhMmI3ZTc1YWM1MCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ce519b6c47ef4f028984f90aa95d652d",
+      "statement": "AddTypeormMetadata1768200003000 用迁移手工创建 TypeORM 的簿记表 typeorm_metadata 并把现有生成列的 generation_expression 登记进去；因为 TypeORM 在 synchronize 模式的 loadTables 阶段会先查这张表（早于建表），而本项目只用迁移从未让 TypeORM 建过它，造成鸡生蛋问题——有生成列时 DB_SYNC=true 会以 Table 'yy.typeorm_metadata' doesn't exist 直接启动失败，该迁移只保证误开时不再崩溃，不改变「不要开 DB_SYNC」的结论。",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L119-L160",
+          "version": "repo-lines-v1:sha256:c89392799f0e5e4c63c43528ffdd6364dd6e1495043c1db0b130a7e08aae5b7f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhOThmNDEzN2YwY2EyYjkxZTkzNWZmMjBjZWVlNzE3MzAwNjczNWMwNDY5ZmY2NzJlMDY5MGJjNTViZjk5NzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkMjlhMTBlNjE5ZGIxOWRiODI3ZDExODljNTNmY2ZmN2JkZWI2NDRiMjE1ZWI4YTRiYmVmZDAwODNiOWRhYzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmOTEwYzZkNDg4OGI2YWQzMzkzMjQwYjE5YzZkZDVhYTJkYjcxZDQ5OWE3MGUzZTRlY2FlYWUxYjExMTFmOGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIxNjk0NzA5ZTMwODczZDEyMTY4YTQyY2E0OWQwNmRmNDQyYjExOWIzYTZkMzE2MjY0MWQ3MWNjMGZhOWQxZDQifQ"
+        },
+        {
+          "resource": "repo://src/database/migrations/1768200003000-AddTypeormMetadata.ts#L1-L97",
+          "version": "repo-lines-v1:sha256:145502e90a40151a7458488125fb04f300394df4349870f422825ed619269c98:eyJzZWxlY3RlZExpbmVDb3VudCI6OTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1NTE2YjcxY2M5OTcxNTc2Nzg5YTdlZGQ0NjYwOTUzZmRiNDkwMGYxOGFhYjZmMzhjODU1N2FkMzA2ZTc2ODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d6648d6a75b44be294b3b7cfc76aba80",
+      "statement": "DB_SYNC=true 下 synchronize 会静默删除迁移建立的 uk_e2e_pair / idx_e2e_state / idx_e2e_devices 索引与 e2e_pair_key 生成列以及 messages 全文索引（不报错，只表现为慢查询或搜索降级）；src/main.ts 因此在启动时检测该变量并打印醒目警告但不退出。",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L146-L150",
+          "version": "repo-lines-v1:sha256:fe0da6d9a8e6074f1a83a0d2485ec682b68d3bcdbcb3a852889211f6514dfc07:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjFhY2E2ZDkwYTkxMjE3ODIwMjhhOWZmMDA0YWZjMDVkMDYwMDI1MjA4YzE2YTQ3YjMwNzZhNmFhNGExODEyZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDU5NjUzNzdlZGI5Yjc2MjdhMjhkNjIyM2RhYjFlYTg2MmVjNDdlOWM3ZmM3ODEwMjAwMWU3YTkwZGI4NzZhYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjQwMTg2Njc3MDNjZmRmMTgwYTM4YTNiYzI5NDcxMDI1ZjA0ODY0MDQxODhiOTI5YjE0MmQ4Mzk4Zjk1NzQ5MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWRhMzBmOGRmYjYwN2Q1MjU0MWM5MjMyNDBiNGMzMTg3ZGFkNzA3MzhhMjUwNDk2ZWI2MWM5ZGM4ZTYzMTk0NiJ9"
+        },
+        {
+          "resource": "repo://src/main.ts#L17-L29",
+          "version": "repo-lines-v1:sha256:1ca95f2bc7e1c5fb3f408ece0b2b0e1f89ed6f78f03abeb447605bb984cdf51a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkMGUwZWFlNjY4NDkzZWM0NDk0MTkwNmU5ZTU0YzIwMGI3YjRlYWQzNzBlYzEzNTIzMWUwZTBhMGUxZDVjYjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5MGUxZWE2YzEyMTllMDcyNzlkYjIyYjBhYjk4ODQ1NWNkNGE0YjAwZDE2MjFhMDFlOWU5MzcyZTk1MjZlZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxOTZjNjcxNzUxOGFmYTdhMTQ4YTVkMTAyZTU5YzkwMmViMWMxY2MyZTFjMzFiYzA0OTE2NTg3ZTlkYzRhZTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkYjNlN2NkMGMzYTYyMzA0NzY2ODE2MWQxMDRlOTlkODYyMDljYTNlNzc1NGEyNWIxMTlhNDkwNzg3ODA0MjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_217a2bc5f84340749c03f6089850e8f6",
+      "statement": "误开 DB_SYNC 造成索引/生成列丢失后的自愈方式是删除相应迁移在 typeorm_migrations 中的记录（如 AddSecretChatFields1768200000000、AddDeviceKeys1768200001000、DropUserKeys1768200002000、AddTypeormMetadata1768200003000）再重跑 migration:run——因为守卫按对象是否存在判断，缺的补回、存在的跳过；这使 typeorm_migrations 只是缓存，库的真实结构才可信。",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L152-L152",
+          "version": "repo-lines-v1:sha256:45d90976d8052f053a09cc744865025268a7178e1ef10241574ba6457c3bca58:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDVkOTA5NzZkODA1MmYwNTNhMDljYzc0NDg2NTAyNTI2OGE3MTc4ZTFlZjEwMjQxNTc0YmE2NDU3YzNiY2E1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDVkOTA5NzZkODA1MmYwNTNhMDljYzc0NDg2NTAyNTI2OGE3MTc4ZTFlZjEwMjQxNTc0YmE2NDU3YzNiY2E1OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2JjOGJlYWM4Y2U1NTEzMTY4MDc4MDZmNGU2MTRlNmRlMTg4ZjdhOTExMDI0MzQ3YTRlNDlhZjdkNjZkMjI2YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDAxZjJlYzE3NTkzYzEwNTRlYjQ2MzY3ZDg0NTNlZjI0YTE3M2NlOTZiNzExN2Q5MWY5YTY4ZDQ0ZmVmOGIwMSJ9"
+        },
+        {
+          "resource": "repo://docs/MIGRATION_RUNBOOK.md#L232-L243",
+          "version": "repo-lines-v1:sha256:5710268b4f4848ad5c0d9231b5952d67e169783ba1bdacbf9ddf276097a1a24d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjZTQ0NTdiNTJlYTAyMTI0MDIyMDFkZTA5OTM1YTk3NzczMTc4Y2E5NTkwZTk0MzU0NTQ0MWFkMjU2OTdlZDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFlYmE2NDhjYTMyNmMxYWI5Yzg2YTRhMDA2YmM4YjU4Y2FhZmQ1MGM5YmFmNTg5OGRjMWI0MTU1YjA3YjJmZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_76c5b7b93bdc4e04a4152db5baac63d4",
+      "statement": "生产镜像只保留 dist 与生产依赖，package.json 的 migration:* 脚本依赖 devDependency ts-node（typeorm-ts-node-commonjs -d src/database/data-source.ts），所以在容器里必须直连编译产物：node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js（或 npx typeorm -d dist/...）。",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L107-L116",
+          "version": "repo-lines-v1:sha256:f212aa4e7b9e5de2096a1799ea95ddada149e0f547fdc93a4b1a94f366731a98:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjhhYjcyYWM1ZDZkNTdlZDZjYjk3ZGZhY2UwYjQ2MWE3NjVlYTYyZWQ0OTQyNjkxM2E2YzQ3YzZiZmZlN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4MDkxOGFjNjQzMDcwNDAzMDA0MzI3OGFiYjE2NzAwMWM2ODM0M2ZjNWEzYWRmN2Y4MmI2MTY5NTI5Yjg0YWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiOTk3Y2JmYjE2YTc3Yzk0ZGJlNTUxYTI3ZTU4ZWRhYjBiODMzMGM0MGQ4MzE5YTIzMzAyNDdkZTM1NDRiNWMifQ"
+        },
+        {
+          "resource": "repo://docs/DEPLOY_HANDOFF.md#L113-L124",
+          "version": "repo-lines-v1:sha256:c4c6fadc571aea2667e920bf19b5099b9339db26f4e30b041b39b80a03ba9e6d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxN2EzMjAxMDhiNDRkY2ZmYjY5ZmRhNjE4N2M3MWJjNzYwY2IyZjdkMTUyMDQyYTBkOTIyNGRkY2FkMmI0OTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4ZWRjZTI2ZWY0ZDA1Yjk4MWFmZmUxMmNjYTY2N2RkOWRlNjBkMDNhZjFiMTgyZjQ5NmJhYzc5MGE2NDA5ZDMifQ"
+        },
+        {
+          "resource": "repo://package.json#L7-L18",
+          "version": "repo-lines-v1:sha256:01669d05c22d2037969ee1f0c9443b986631adc8f2ae5d34747b11bc5ecd6c56:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2MzQwMjM0MGUyNzE1ZDhlZmE1ODZhYzNjYjg2NWY0ZTEyYjM3N2Y0Nzg4MmNiOTExYzNjMzY3OTEyN2JiY2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyZDk5MTkwY2UzNTU0MTgyODUyZTY0ZTBhMjdkZDA3YjE3Mzg5NGNkYTg1MjY0MTMyNDY4N2U5YzlkNzk1MGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2NGM4YTUzYjViOWU1Mzc2ZThlMWUwOThjZWVkMTUyNGUxMmJjNzZlOTViN2E4NDVlZTEzNzNjZjgyM2QxZTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY1ZWNiZWVhOTE4ZTM5NjAyMmFiZWEwY2ViMjg5OWRlZThkNjMxODIxYjIxNmIwMTA3M2QxZjdjZGM2NWRmNmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1601fc0887984ddcabb980776069441d",
+      "statement": "生产执行迁移的顺序是：mysqldump 备份（--single-transaction --quick --no-tablespaces）、确认 DB_SYNC=false、确认目标库、migration:show → run → show（全部 [X]），随后用 information_schema 核对迁移记录、新表、新列与 FULLTEXT 索引，大表 DDL 在低峰执行；发布时迁移在切容器之前用新镜像以一次性进程执行，使结构变更先落地、旧代码仍可运行，出错只需回滚镜像。",
+      "evidence": [
+        {
+          "resource": "repo://docs/DEPLOY_HANDOFF.md#L113-L155",
+          "version": "repo-lines-v1:sha256:10f38cf6f420e6be29bb7a5f2d9599df703cf3f64aa71eed62c34de8ad8e0add:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5Nzc3YzY0MzlhNmE1OGFhYzcyZDU5MmMxOGYzMWQ1NDEyOWJiYzQyNTRiZTQwMTQ0NzVkM2FmMzNhZTZhM2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxN2EzMjAxMDhiNDRkY2ZmYjY5ZmRhNjE4N2M3MWJjNzYwY2IyZjdkMTUyMDQyYTBkOTIyNGRkY2FkMmI0OTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5M2MyYjU1YjEyYTlhYWE2MWI3ZTdmZDZjYTZlYWFiNWY5OTZhOWUwY2YwN2Y4ODE4ZmFmYTk3NDI4YWVjMTgifQ"
+        },
+        {
+          "resource": "repo://docs/MIGRATION_RUNBOOK.md#L114-L160",
+          "version": "repo-lines-v1:sha256:7a48caed9be3309ed9f2c9d6a7f1bf75ec1a06277e332c378bee616a7c0012de:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlMjEzNDYzZjI5MTdjNmM5MTBhMjU5OWFiODNjOGU2NzIxMjEwNWFhZDZmOTNiZjYyZDhkN2U4NjgwNGUyZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI4YjUzNGU3Y2VkNTQ5YmU2MGRkM2JlMGZiMWIzMmFhNzJiODQ0NWYyMGY3YThlMzU3Y2Q1ZTg1MDAwMzlkYTgifQ"
+        },
+        {
+          "resource": "repo://docs/MIGRATION_RUNBOOK.md#L58-L112",
+          "version": "repo-lines-v1:sha256:4864a06da3d40a25ef4c903f5ca9506c3a248544457d0489570bbb4dad38573e:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkZTc5ZGI2MGYxODc3OGI4YTRlNmRmYTJlMzE2OGIxZmZmNjk0YWM0ZDQ0ZTBlNTlhZjZlNmI0YWQzZDgyZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5NWZjMWY3ZjhjMzBjNWYxMDRlZmE0Zjc5MDY3MGUyZTFkZGEwYmQ5YmY4OWNlMDA0NjBiNjE4M2ZiYzA1YmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNkODdlNTYxZDdlNTA2YTUxYWYzZGMzZmEzY2YyNzc4NzU2ZWI1ODZjMDU2YjFjYjRiZGNlOTkxNDBiMTc1MWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdlNDcwYjMyMDk2OGY4YTExMmQwZTRlZWU5Nzc5MjczNjMwYmM0M2NlZDNmZTk5M2Q0OGY4MTQ2OTFlYmViYmUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e8dbcc19bcda4065bc46a084a0170631",
+      "statement": "本地改 schema 的验证仪式是 migration:run → migration:show 全部为 [X] → migration:revert → 再 run，并确认再次执行输出 No migrations are pending；test/ 下没有任何迁移测试，schema 改动的保障只有「跑全量测试 + 本地迁移验证」这条人工路径。",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L57-L57",
+          "version": "repo-lines-v1:sha256:f9f53bad4261b432ab7f9c8a3ddbb6489c96965234b6df486fe34f9227799f6b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjlmNTNiYWQ0MjYxYjQzMmFiN2Y5YzhhM2RkYmI2NDg5Yzk2OTY1MjM0YjZkZjQ4NmZlMzRmOTIyNzc5OWY2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjlmNTNiYWQ0MjYxYjQzMmFiN2Y5YzhhM2RkYmI2NDg5Yzk2OTY1MjM0YjZkZjQ4NmZlMzRmOTIyNzc5OWY2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjI0ZjcyY2E5NTE3OTY5ZDZhOWM1ZmM4YWUzYWFmZWQyMDZlZjJiMzI4NTljZThhNWM4ZWU2NzAzZWY0NjI5MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWJhZGM4ZDA4N2Q4ZDRlNjhlOWNiYmU0YzhlYmQ4YmE3ZDBkYzFhMmU1OGM3YTAyMzFmYmZjNjFmODAxNjVjYyJ9"
+        },
+        {
+          "resource": "repo://docs/E2E_SECRET_CHAT.md#L847-L864",
+          "version": "repo-lines-v1:sha256:7a43171118167ba96b3226d7ba4d8136838c8c97f8b73528801eb489fba3c350:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlMGIzY2RjYWMxODcxZTdjYWJiMjIwYjE2ZTE0OGFkZmMzMjhiM2Y2OGQ3OTczYmQ5MmMxYTlhNGFhOTYzZjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlZGRhMDJlNGJmMzU5MzBkYmQ3OWEzZjIyNzI4ZGZlYmQ0NmUzYjc5NmExODlhNDkwNTljMzUzMTBmMThiYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFhMWFmMDMzYmJkY2VkN2M5YTM4YmQ3ZjIxY2E3MjZjZWJkOTQyYTg2NDAyYmEyYzlkNmU4YmQwMTJmNjBmOWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_79402fc80ede4d0d872ac3933001b45d",
+      "statement": "docs/ 下的 migration-*.sql 是手工执行的遗留归档，已被迁移链取代：migration-20260904-messages-fulltext.sql 文件头明确写明由 AddMessagesFulltextIndex1768100000000 取代、仅作参考与应急手工执行，并记录了「只写在文档里要求手工执行」导致漏执行环境搜索接口报 1191 的教训；README 的「老库升级」一节仍教人手工 mysql < 这些文件（其中提到的 user_keys 后来已被迁移删除），属于过时路径。",
+      "evidence": [
+        {
+          "resource": "repo://README.md#L68-L82",
+          "version": "repo-lines-v1:sha256:4bd705a9eb3755c1f7440fba115b9039f5e168f61a4d130d6dec856b96d2b9ee:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3NGVkMjE2NTlhYTM2ZGJiODY2ZTcyNTJiM2Q3NzAyYTg2YTM1NGQyZjNmNzg5NTQ4OGViNTU2MTY1NzVhZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlMWM1NjI5YzEzYjVkN2VjOTJlNzJkMWM3MzBmYTExMzRmMzAxY2Q0MWM4YTRjYWIyYzQyOGYyZjg3YjJkNjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJjN2FkOTVjYjhiYTNiNTgwMzk2M2JkZTcwMDU0ZjUzMTNkNTY1MGNkODQ0ZDg2OGZjNGY0MjY5ZDhkZjIzMGEifQ"
+        },
+        {
+          "resource": "repo://docs/migration-20260904-messages-fulltext.sql#L1-L27",
+          "version": "repo-lines-v1:sha256:1fdf5c696bb0d51af0d663ea985ed2c267fa56fc9d77dc83ed7a152bcfe0bcd8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1ZGFjZmEwYTQ0ZWZiNjcwMTRjOWNlNWU5YTgxM2E2NzYzMjYyOWQ5ZmVkODVmMmQ5NmI1ZDI1ZjQzYjE3NTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiZWFlNWM2MTY4NDQwM2VjNmRjOTk4NDZhMzkzNDlmMWM3YmExZjhkYTRmMTllNTUwYjZjODFiYzE3ZTU5ZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/database/migrations/1768100000000-AddMessagesFulltextIndex.ts#L3-L10",
+          "version": "repo-lines-v1:sha256:2567b3389e8f125a196783cbfc2fdda663214716fd7f88212f911aac34493624:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzI0YmQ3YWQ5MzRjMDA0ODgzMmVhYmM5ZGU5MDE1MDU1ZGM5NjU4NTkzYmM4MmJkOWY0M2Q1YThhNzA1MzY3MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmI5M2ViN2ZmMTIxZDIzNzA4MjlhNTAxMTQ0NzEwMmJhNjM0ZTc0MDNlMDI2NzQzNGFhMWIwY2VlMzdiZjRmMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWM5ZTc5YTQzYmE1ZmJmNzMzN2UwNTM0YzIxNmNlM2JmYWQ2NzMyMDkzZjE5ZWY0NGQ5NjNjZDBiMjNhN2FmNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_88eb0684d52845c9aecdd738bc0b7a22",
+      "statement": "文档中的迁移条数常数已过时：MIGRATION_RUNBOOK、DEPLOY_HANDOFF、TEST_REHEARSAL 仍写着「10 个迁移 / 10 条记录」，而 src/database/migrations/ 当前有 15 个迁移文件，核对时应以目录中的实际文件数为准。",
+      "evidence": [
+        {
+          "resource": "repo://docs/DEPLOY_HANDOFF.md#L142-L152",
+          "version": "repo-lines-v1:sha256:224bbec783a1d041c74d593aa215ab230b6d76671b12e160dc0d330d723c1665:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwNjlkOGIwZGQ1NmU2NGRjMjg1N2U4YWJlNzZmNGQzZmZjNGQ0NzI0N2ZmNDRhOGJlYzZkY2MxY2EyZTVlZDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhZmVjMjBjODQ1NmQ4NTZmYzdlZThjYmZmOTczNDdiY2Y5M2I2Y2YyYmU1NDdlZGM0MDdmNGY5MTkxZmFhYWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM2NDEwMzMwM2I5MGFjOTkwMTQ3ZmRiNDdkNjk2NDQyY2ViZjU3NGJhNWIwYzhiNGJiZmM3YmUzYjY0MGI4ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM0MGZmMWExOTNmYTE2NjcxMGVjOTFiYjg4YzIyZTQwMTE4ODgyN2M0Y2I1ODMyZWFkMTE4YTYxNmNhMzY1ZjEifQ"
+        },
+        {
+          "resource": "repo://docs/MIGRATION_RUNBOOK.md#L5-L5",
+          "version": "repo-lines-v1:sha256:5bf9c711c7379a9924062a3c7e8ccf596be1a028f3bbdeef609c37ae7c2bdf1c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWJmOWM3MTFjNzM3OWE5OTI0MDYyYTNjN2U4Y2NmNTk2YmUxYTAyOGYzYmJkZWVmNjA5YzM3YWU3YzJiZGYxYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWJmOWM3MTFjNzM3OWE5OTI0MDYyYTNjN2U4Y2NmNTk2YmUxYTAyOGYzYmJkZWVmNjA5YzM3YWU3YzJiZGYxYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGE3MWM2YmE4OWYwOGE1YTY5ZDlkNWY3MDJkNDFiZWRhNGQ1MDljM2I2MDZmNGVhNDAyOWEyYThkM2M2ZDRkMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDAxZjJlYzE3NTkzYzEwNTRlYjQ2MzY3ZDg0NTNlZjI0YTE3M2NlOTZiNzExN2Q5MWY5YTY4ZDQ0ZmVmOGIwMSJ9"
+        },
+        {
+          "resource": "repo://src/database/migrations/1768200004000-AddDeviceUaFields.ts#L30-L40",
+          "version": "repo-lines-v1:sha256:edd502b3cc5ae7009e26657ef824b070bb420132d274e48564f00ec998df0931:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiZGQ5ZWZjNDVjZmYwYWE1YjMyZGYzZjQ1NTljOWQ5OTYwZWVjYmQxZGI2ZjIzZDc0ZjdmYjdlZTYzM2NjODUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgwMzQyMDQ0YWI5NjM0ZWM3Nzg3ODg5Y2RjNTdmMzgwY2IwNDQ4Y2ZkMGNiNTNjMDM1NzkxOTA4NDE1YTY5NGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjViZjgwOGQ4ZmFlYmMyZGZmOGVhYzg2YWQ4MjY0N2NiY2E1OWI1ODI1YzRjZmMxNWEyNmRlMGU1MzdmN2E5YmQifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-10T06:51:51.918Z"
+  }
+}

@@ -1,0 +1,240 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:674faa99e8a3baa4ef3169d5cc943091dbcaad7be06b589ebca6e56f1c1e9d7f",
+  "claims": [
+    {
+      "id": "claim_d24ee23fc0ca4de2b78c21cfc813add0",
+      "statement": "会话域由三个模块分工：ConversationModule 负责私聊去重与会话列表，GroupModule 负责群成员/群资料/群主转让/双路解散，ChannelModule 负责一人一频道、广场发现、订阅退订与频道主解散；成员关系的唯一真源是 conversation_members，其 (conversation_id, user_id) 唯一约束 idx_conv_members_unique 是幂等加入的实现基础。",
+      "evidence": [
+        {
+          "resource": "repo://src/entities/conversation-member.entity.ts#L4-L20",
+          "version": "repo-lines-v1:sha256:3c9bd270bff1de24309aae82fa15ebf007678c62a6188b3d57eda95e67a167a9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwYzhkNDMwYWNlM2UzZDg1NWE1YzhjOGQ0MDRhOWI4MzU1MGM2ZDlmNzI5YWJjZWI0YTI2NDZhNmM1MjU5YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhZDY3OWRkMjA4NmU4NTFkNmY0YjE3MTE0NzdkZDc3ZDhkYmM2ZjM1NTU4OWY5MjczMTU1ZTQ2YTMwZTNiZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0YWNkMzVhNmJjNGMzM2IzZTYyODA2ZDA0ODA4MDkyYmM4N2MzM2UxNmJhZjZiYTZmZTM0NGM3ZmExOTQ3NWMifQ"
+        },
+        {
+          "resource": "repo://src/modules/channel/channel.controller.ts",
+          "version": "repo-file-v1:sha256:3b52803526229362d5935daaf69bcab8c300beccaac8dc415690005e453d1b9d"
+        },
+        {
+          "resource": "repo://src/modules/conversation/conversation.controller.ts",
+          "version": "repo-file-v1:sha256:0d750ddc9935c6b36c79126b7b2cbdfd4a046039e8922996012fe3ca305a98a4"
+        },
+        {
+          "resource": "repo://src/modules/group/group.controller.ts",
+          "version": "repo-file-v1:sha256:b4c8bb6798b887b160b2851b076056096c0cd950d24c7c0f56e73418f0116f0f"
+        }
+      ]
+    },
+    {
+      "id": "claim_602ab292c1294e969f149ab873f70f25",
+      "statement": "会话角色只有 owner 与 member 两个值（MemberRole = 'owner' | 'member'），不存在群管理员层；GroupService 的 assertOwner 只接受 role='owner'，而系统管理员的跨群权力是在 getGroupMembers、removeMember、adminListGroups、dissolveGroup 等方法中逐个写死的 operatorRole === 'admin' 旁路，没有统一封装。",
+      "evidence": [
+        {
+          "resource": "repo://src/entities/conversation-member.entity.ts#L3-L3",
+          "version": "repo-lines-v1:sha256:7fe841627f5886351d244b92da6861d4997896edb922e5a29c6ee4671cd1508b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ZlODQxNjI3ZjU4ODYzNTFkMjQ0YjkyZGE2ODYxZDQ5OTc4OTZlZGI5MjJlNWEyOWM2ZWU0NjcxY2QxNTA4YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ZlODQxNjI3ZjU4ODYzNTFkMjQ0YjkyZGE2ODYxZDQ5OTc4OTZlZGI5MjJlNWEyOWM2ZWU0NjcxY2QxNTA4YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjU5Y2UyNjkyMjQ0ZTRkMGU4N2Y3NWM2YWFkZWRhYjRlNmZlYWEyMTFlZDI0MWMzMjY4NDk4MjgwZWI0MmE4YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzMzYmVjZjkxOTRlYmIxMmM0Mzk5ZmY2MGFlZTgwYzYxMjA5ZjEyNzBhNDUyY2ZiYzRiZjA3ZjRkOWYxY2NkNCJ9"
+        },
+        {
+          "resource": "repo://src/modules/group/group.service.ts#L113-L125",
+          "version": "repo-lines-v1:sha256:ed5bbbca473e2982b8a622b552e398863d3ac8bc85084965678895c58e601377:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5OWUzZDQwNjNhOGViNDZkZGVkYjM1MGRjMGY5OGM2ZGU2ZjEwYWVmNjBmM2RlZGQ3ODkzZjg1OWRkNmRmMTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwY2UzNmE0MTg3Y2JkYTUzOTdlZDZjZDZiMjI2MzU4NjJiZjhkMGQyOGEwNjcxZGE3MjUwOTEyOTEyNDNkNTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkYjNlN2NkMGMzYTYyMzA0NzY2ODE2MWQxMDRlOTlkODYyMDljYTNlNzc1NGEyNWIxMTlhNDkwNzg3ODA0MjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxMjY2MjRjZjY5ODZhY2EzYTY1ZDI2MDQxOGNkOTZlZTU5M2Q1MTg5NTYzYTgxNTViZWNiZDI3NzRlMDBhZTEifQ"
+        },
+        {
+          "resource": "repo://src/modules/group/group.service.ts#L183-L188",
+          "version": "repo-lines-v1:sha256:61780b2485629906738b88785fd335d70225e84c618b605c9ec9bb3f222cf374:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWI4NzdjYzM2Zjc2ZmY5MjMxYTMzNTdmMzUxMGQ1YzBjMTdkMDQzMTZhN2JjOWIyYWNlOGU3ODU4NzhmOGY3MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTg3OGY1Y2U4ZjQ4MzMzZTE2OWRmN2ZlYjQ4OWY3NGIzYjc5ZjUyNDQ3YWIyZDY4OTAwNTkxNjY2YWM5YmE0NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmRiZGViMGMwOWU0NzgxOWRiMmZmNGY0NjE5ZmM2OTAxM2Y1NGYxMTYzNjJkZjczYjM2NDRhNmU1YmEzODNlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjJkZWU1ZDk4NWRhZGYzNjdlNTgxNTM3NzQwYmY4YTI5NDYzMDA3NDM4ZjMwMDZlMzEzMjMwZGUzOWMwYmRlNCJ9"
+        },
+        {
+          "resource": "repo://src/modules/group/group.service.ts#L37-L47",
+          "version": "repo-lines-v1:sha256:d55aa436ca1aa47ffdc9922ec39dc886a99422e994832d6cbe9c2a85ec69015c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczZGE2NDE3YTM3ZGEyMGIzMzRkYTFiZTQyZmE0YjVlNDVkZDkzMDgzM2M4NWIyYzNjYTIyMWE3Zjg1MDUyOTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5NzVkMzk2NmQ2ZjFjOTJmNzFjMWEwNThjNDJmNzdmOGZhYjU3NDQxOTkxZjRjNmMwNjVjOTUzNmE5YmJiNWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlZjZlNTM4MzU5Yjk0NTViMzQ4ZDUwYmRkZmVjMTVlZGIzMmY5ZTcxNDAwMDhiMjM3YzdiZDljYjVlNDY0NmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzOThmYWZkMDQ1ZWQ4NjczZTU1ZTAxN2ZjM2VmZjFmZWNjZTEwZTJkZjg4ZmIwZDUzYjJhZDJlYjMwMWRkM2QifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a3cef2afdc1b42e59a97442b32adfbbf",
+      "statement": "私聊创建先求双方 conversation_members 集合的交集，再用 type='private' 过滤，因此同处一个群的两个人不会被直接返回那个群会话；只有不存在共同私聊时才新建 type='private' 会话并写入 member_count=2。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/conversation/conversation.service.ts#L20-L58",
+          "version": "repo-lines-v1:sha256:fa0379bb8ea149fe29195390b15794a33669834c26ae55f53fcc450d0cd019b3:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5M2MwNTYyNDVkYTc2ZGJmNWE3YjEwZTI0YzNjZjJiOTIwNWUxZDk5ZGViMGFiY2U2NGU0OTBmNWMwNDFjMTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlYmFhZjhhZDI5NTE0ZGZkMjQ0YTI0MzQ5NGEzNzUyYTQ0NGJkYTAxNjNhNmMwMWQxZmEzODJjYmI3ZTc1YmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFlZTBmNWQzY2MwY2NjZTNmNjllNDRmODFhM2YxNTE4OWRmMGM1YTY4NjU4OTg5MmNkZWI2MDc0ODIyMDU3OWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc1NGM0ZDBjYjJiNzM1ODMyMmE5NWE1NDVmNzk2ZTdmMmQzZGJjM2EzZWZmYjE3ZGUyYmZmZTU4ZWU1ZWRkYzIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b858114b31614f4abead8f02612b07b1",
+      "statement": "removeMember 区分三种情形：主动退群（target 等于 operator）只要求调用者是本群成员，且 role='owner' 时 403 提示先转让群主或解散；移除他人时仅当 operatorRole !== 'admin' 才走 assertOwner；任何调用者移除群主都会被 403 拒绝。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/group/group.service.ts#L113-L152",
+          "version": "repo-lines-v1:sha256:425416b16eb7a46829bfce8c1306b6f4569b4148d09c1e0b5a966820f7a8b514:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5OWUzZDQwNjNhOGViNDZkZGVkYjM1MGRjMGY5OGM2ZGU2ZjEwYWVmNjBmM2RlZGQ3ODkzZjg1OWRkNmRmMTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhN2FlNTk3ZTMwYjMzZTE0ZGM3MDUyNjhjZjk5MGMyYTczNzZiMDQ1NDBhMDA0NjYxNDIyOGVkYWY2NmZkZDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkYjNlN2NkMGMzYTYyMzA0NzY2ODE2MWQxMDRlOTlkODYyMDljYTNlNzc1NGEyNWIxMTlhNDkwNzg3ODA0MjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2YWE3YjdjNGY0ZWRiMjRmMjNiZjU1ZGM5ZDVjZTNiNDkyNmU4YzI3MjhmNDU2ZTViMTg0N2NkN2RiYTU4MGMifQ"
+        },
+        {
+          "resource": "repo://test/modules/group/group-leave.spec.ts",
+          "version": "repo-file-v1:sha256:1c11a51c0a028ab842dad97986ecb17bc7c0e5c9ba1c0a06d134102e106e2ed1"
+        }
+      ]
+    },
+    {
+      "id": "claim_4a1bfd4a3d0d4128997d3b21eff34c5e",
+      "statement": "transferOwnership 在一个事务里完成三步更新（Conversation.owner_id、老群主 role 降为 'member'、新群主升为 'owner'），并以老 owner_id 作为 UPDATE 谓词实现乐观锁，affected === 0 时抛 ConflictException 防止并发双重转让破坏审计；事务提交后的 WS 推送被 try/catch 隔离，推送失败不会把成功的转让变成 500。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/group/group.service.ts#L330-L420",
+          "version": "repo-lines-v1:sha256:c65c049baf5e9be6ae6df1ad9971b15e37ddfdd52c20f988ef9c4054cdb92d8b:eyJzZWxlY3RlZExpbmVDb3VudCI6OTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmZGE2NTM1MGUyNWMzOTRmODMyNzZjMjg3NWE1ZjZlMTkzNGE4MmY0MjBhMzIzNjU1YjY5MjVmYzJhZTQzOWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlNzExMjdmN2Y1ZjE3MTdiOTZlN2U5NzY5MGE3ZDE4MWE1MDcyMzdmY2FkMTg4NDBiYmIwOTM0MDIyYTkyMGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjMmQ3NzliYWNlOWEyNTdlYWExYmM2Njc1YTdiYzAxMGYyZmI4ZWZjZDg0ZjMxMmM3ZTQ4ZWM1ZDRhNTRlOTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM0NTE3ODEyY2MyYzE0Y2I2NzYyMjBkNGVmOTljNTQ2NmVkNjI2M2RjOWNlZDBjOTkwYzcyMGY4MTQyNjkwOTQifQ"
+        },
+        {
+          "resource": "repo://test/modules/group/group-leave.spec.ts",
+          "version": "repo-file-v1:sha256:1c11a51c0a028ab842dad97986ecb17bc7c0e5c9ba1c0a06d134102e106e2ed1"
+        }
+      ]
+    },
+    {
+      "id": "claim_0b44d08aa11b406c92485c05d2ffc93a",
+      "statement": "频道广播语义的唯一拦截点在 MessageService.sendMessage：在 assertMember 与 dissolved_at 检查之后，只要 conv.type === 'channel' 且调用者 membership.role !== 'owner' 就抛 ForbiddenException('频道为广播模式，仅频道主可以发布内容')，因此无论哪个 REST 入口调用发送，订阅者都只读。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/message/message.service.ts#L241-L267",
+          "version": "repo-lines-v1:sha256:0a372a754735f2360971b2e3166fcc7116b5a6799c11cfff0b1d9d70038d88b9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdlODNlZWU3Yjk5MTI5ZGNjZmE1MzIyMzNmY2Y0YTkyNzU3YzE5OTg1ZTllYzVmZDU5M2YzODUyMDFhNjIyMDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwMGEyZmQxYzEzYzNkYTAwZjRjOGY1OTg5ODA3NThiOGY0NzA4MjBhZGMxYWMwNTJlODQ4M2NmOGNkNTQ4ZjMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e12c053e0eaa4d538b15ede3f0f0145e",
+      "statement": "频道 member_count 只靠增量维护：createChannel 直接持久化 member_count=1；subscribe 命中已有成员记录就提前返回，否则插入成员后 increment 1；unsubscribe 无记录时提前返回，有记录才 remove 再 decrement 1；频道主不能退订自己的频道，避免出现 owner 不是成员导致计数漂移的状态。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/channel/channel.service.ts#L200-L232",
+          "version": "repo-lines-v1:sha256:8ba493067a7d7f0aff3d273cb1d07c176f2c02e40a376d5233b4c526407be83a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4MmI2NmMxYTVmNTU2NWQ1OTRlMDc0ZGUyMWY3N2ExMTM4YTY2ZTg5ZTc3NTdlNjkyM2IxZDZhZTYxOTkxZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlZWVmZGQ1MTEzZDk5MDU2ZjFlMTlkZTFiN2Q1YmVkZTZlMGEzMDFmOWU4ZjdiZTRlYWQzZjhmOGRhODY2YzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyMDk5YWUzN2YzZjc5MjI0N2JiNTQ3ZTMyOTEyYTEyZDc2MDQ4NDNiNWViNWJkOGU0YjE4Yjk1YjQzZjY0YzcifQ"
+        },
+        {
+          "resource": "repo://src/modules/channel/channel.service.ts#L51-L82",
+          "version": "repo-lines-v1:sha256:4a5b5ff95619a0eeaa88d4281766e0d2e362acb09089a23cb8769204b0e96036:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkZTc4NmJkODkzNDVmYWJkZmIxZGZlOWQ0MTFhZDk0MDkwYWVjNzgyMWY4OGE3NWNiNDZkOTVkZTkzMGJmZTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2NzdkMmYwMzFlOThiNWU5MTFjNWFkNGZiOWIyMTg2YTkzMjUyMmU4ZjQ2ZWU0MGJhYmZhZTNkYTAwZmMxMjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyYjFjZDZkZGU1ZDY2ZjVlZGVlZDBiZjBjOTg4NDBlYjBjNjFiOTAzMTZhNzJhN2ViZWM1Y2ViMjFmYzI0YmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1YWQ0ZTQ3NDQxZDdlZDM1YmM1MTQ2NTAxOWU0ZGExMTU1MTY2Y2YyYmFlZjYzMDBmZDIyZTE2ZGFhYTE1YzkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_60390f1ad26a4344aa91192c1f2d4b1f",
+      "statement": "频道广场只列 type='channel' 且 visibility='public' 且未解散的频道，按 member_count DESC 再 created_at DESC 排序，并标注 is_owner 与 is_subscribed；而 getChannelDetail 刻意不校验 visibility，任何人只要知道 ID 就能拿到元信息，内容侧的门由消息接口对非成员返回 403 承担。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/channel/channel.service.ts#L138-L191",
+          "version": "repo-lines-v1:sha256:8f8e3b2a8119407d0154b0103ef6e70b0e21ceafe2a638de6dcfd53c965c4319:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMDBlMTYzZGQ2YmM5Y2RkZWE2NDk1ZTNiNmQzYmI1ZDMzMTNkMGVjNWRkZjA3OTJjZmI2ZTBjZDI3NjQ2YzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4OTc2MDc2NTIwNTlmOGE5MDc3OTE1ZTVlODQyZjE0Y2I2ZjgyNzBmMWQ0ZDlmNWYzN2YzNTE2NmIwNzY3ZjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE4OTNlZWM3NjE5ZGY0N2EwMTY3NzAyM2ZjMWVmYmRmNWUyZDcyYjBmNGMzZTAxNzE0NzFjMzA4ZjUyN2Q5NDQifQ"
+        },
+        {
+          "resource": "repo://src/modules/channel/channel.service.ts#L193-L198",
+          "version": "repo-lines-v1:sha256:ce8fcdb22df3d72bf0f3ab13ab605a5b47108f5eda004b4ad7f301b0bce1ef3d:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGRmZmIzNTA5NmJjNGExZjlkNWFkOWE5YmNhOTAxMTUwZDVjNmMwMzJkN2YwZjE3NzllM2VkOGYyNzdjYzE3NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmJhYzVhOTQwYmNhZjEzMDM4MzFlZTk3MzVkYjUxMmQ5YWQ4YmQ5MjY3YjIwMTE2Yjc1ZjY1YWVjMGQ3MzQyMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTcwOWRiZDY2ZDk5MGQ2ZGI5YmEwNTc3ZjViMjE0YWExOGIzMjQyMWRhZjFkMThjMDVhZTUxZGYwOTM2ZDcxYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_692fa69d5ff34c3f9a352765dc4a1feb",
+      "statement": "频道不需要搜索相关代码的原因在于 searchGlobal 用 INNER JOIN conversation_members 绑定请求者身份，退订频道后该频道的消息立即从全局搜索结果中消失。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/message/message.service.ts#L1183-L1189",
+          "version": "repo-lines-v1:sha256:0331a745d90ef5457c226034e995f6f79ab886428dbe2168f10ed53297b9b2de:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGYyYTJmOTk2ZjA4ZTY4MGJkMjkyMTM1YTZmYTQ5NzhiZGEyNmU2MDJkODRmMzNjYjFkNTk0Nzc1ZDQzMDRiNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2NmOTVjYjY0Yzg3MWQ4ZjJiNDRiOGMzNjY3NTg3YTM3NzBlODAyMWYyODk2OWI5NmU3MDA4ZTYyMzM4YjQyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2M2NDcwOTI3MTgzM2I2YTZkYjc5ZjNkMGQ2NWE0NmU2OTk0NjI0NzZkNGM4YTY1N2QzOGM4MzNlZTJkZWNhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWE0MGJjNWM3OTVkZmNkOGJiMWJiMmExZWI3Y2NlYzgxZmRhYmVjNzRkYzYwNTZlOGVhZTZkMjYzZWQ3MTgwMiJ9"
+        },
+        {
+          "resource": "repo://src/modules/message/message.service.ts#L1240-L1250",
+          "version": "repo-lines-v1:sha256:f171975ad167e00d7ccfe1ab63581e917dbb691fc192152bd3d36089c9ed539a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwYWQwZWVlNDQ1NTJkYjBlZjliZGNhZDJmOWJhNTYxMzI0ZmEzMDZhMDg1NzE3NTk3YmYwOGY0M2NlYjRkOWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmMzRmODcyNTRhYjkwZjZkYjNhMTMzYjY1MDAzZmY0YzVkZDJmYzdjNWM2ODVmMWJiOGU5YjZhNGI1NDcwM2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkY2JhMTAzOTQxYjhmZjgzMzEzYWY1NDFkZGMyOTdhMGUxMTFhMmI0MGMyYmYwNDgzNDE3NDUwZThhY2Q0ZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3OWI2ZTkzMzY2MmMyZDM2NTkyMDFlNjlmMGYxOGU2NTIzZjM2YjZlZjhmMDU2YTgwMjkzZmMwZmM0MDY4MzgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_35da02e4dead44c9a62983573dc16774",
+      "statement": "群主/频道主主动解散（dissolveGroupByOwner 与 dissolveChannel）用一个事务同时写 dissolved_at 与 dissolved_by，并把该会话所有未焚消息的 destroy_at 批量置为解散时刻，使内容立刻对 listMessages 与未读数查询不可见，而物理删除交给既有焚毁链路（BurnScheduler 的 R1 fallback_expired 标记，再由 DestroyService 连同磁盘附件清除）。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/channel/channel.service.ts#L244-L286",
+          "version": "repo-lines-v1:sha256:b78aeaebdf387a6f0aaa3972400bb6c26fc5fbeeaf283bc4c61b27037372b874:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjOTQ2ZDJhNDEyMzFiMDFiNWFiNzNlNjk1ZWExM2E5ZjI1YjVmZThlMmUwY2VmYzk3MzZlYzgxODVjYzY4Y2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkOWIyNTAwOTlhNzFkZjUxNzFlOTMyNmIzN2U3N2YwNzNhZjQxNTgzYmQ2NWM2ODg0YjY4OTcyZmJjNjgzNjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmMzg4MjUwMjQ5ZmYyMmQ0NDMwNWE0ZWRlYTIwNDAwZDhmZWYwNGJhOTRhOGQ2MDJmYTBhMDA2YmMxOTdlOWQifQ"
+        },
+        {
+          "resource": "repo://src/modules/group/group.service.ts#L286-L330",
+          "version": "repo-lines-v1:sha256:810e4776042931b8dcffdaf1edb05f296ddbe69dc61a162792181bc7e971b634:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmZGE2NTM1MGUyNWMzOTRmODMyNzZjMjg3NWE1ZjZlMTkzNGE4MmY0MjBhMzIzNjU1YjY5MjVmYzJhZTQzOWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI3Mjk5ZWVlNzE3MmRkYTkzMzA3MmRkZWNjZTEwMzc0MmI3OTE4NWM1M2NkMDRmZjVkYjYwNDFhYzk1ZjE2MWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1NmNlNTY4MjAwNmIzNzFjZjVjMTU1NGQzOGExZDBmN2VjMGRiZDBmNTEyOWY4MTI5MjM4NGMxNGNhNTA0NDYifQ"
+        },
+        {
+          "resource": "repo://src/modules/message/burn.scheduler.ts#L50-L62",
+          "version": "repo-lines-v1:sha256:b4cac3121eb3e438ba4287163cf35cfd3921d40adec0bfac5da3aaa31e9c52c4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMjc1NzUyNTRmMGI2YTQyYjBlZjBmNDFjNjkyMTRkZmVmYzBmZGNkNGYzNmNiN2EyMmM2YzU3MjE5NDI3ZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyYTU2ODg4NDhmMjFkMTVjNTU2OGU1Zjk5N2NiNGM0ZGRkYjY2MTQxMWZiNDNkYTdjNjQ0NzViYWE2MTJkNjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEyMDIyYjc5MjhjMTU1NjQ5YTJjNWUyNGY4NjNhODhkOWQxYjdlNzdkOGM5MzI3MmUxNjkyMDhhMjAzMmM2YjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5N2Y2M2VhOTcyMzI2Zjc0ODRhMDBkMzdlYjFmMzUyYzBjYWQ2MTg4M2ZhYzNjZjRhYzRiN2QxNzdjYTk1YzgifQ"
+        },
+        {
+          "resource": "repo://src/modules/message/message.service.ts#L455-L470",
+          "version": "repo-lines-v1:sha256:99e241c66d653f526130a5fb2b542ac176e9d90d8b57b90b44bb229f35674d69:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlZTgwNTYzZjU1OTUxYjAwYWJkZjJhNDRmOGUyYjIyNjFkNzg3NjE1ZjExM2VmYjBhODFmOGUxYWZkMzE0MjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM3MTZiZDI4M2Y4MDYyMTE4YTk3MjIxNjQ2ZjRjYWE2NjQ0YjNiYmY1ZWEwYTM5YWIxYTk4Y2I5NzFkZTI1MmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiY2E0NDU4N2E2YzBkMjAzMThkMTk2OTg3YmFkMjVlZWE4ZTFjYWFmMDIyZjcwNTQwZTdlYWRlMjE1NDExODgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_47c288c2c00e4546b652a68b7778d30c",
+      "statement": "管理员强制解散（DELETE /groups/admin/:id，@Roles('admin')）只写 dissolved_at 且完全不碰消息，因此成员不能再发消息、会话从列表消失，但消息行、回执与附件全部保留供审计；它记录的审计 action 为 'dissolve_group' 且带调用者 IP，而群主链路记录 'dissolve_group_by_owner'/'dissolve_channel_by_owner' 并写入 dissolved_by。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/group/group.controller.ts#L34-L39",
+          "version": "repo-lines-v1:sha256:23d20b7bdd29c9ef59d9abf9d199047a0342fe4ddf59b92187578165680da0b5:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmZlOTZjNjI1ZmFhMzgxMWMwZDA4NzRlOGVjMzRmNWRjOTBjNjE0YWM4NTM2ZDE0YWRmNjgyMzE3YjQ5NTFiNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODRlMWVmNWI2MDA0NTQwOGJlZTQwNTQzOTA1MTgwN2RhZGFlMGY5OGE2NWYzMzNhOTUyZmNlYzViNmE1ZmNlMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWUxMmI2MTE4OTQzZTMwYzAwNjgzM2U3ODE2MzBhNTNiMzJmNDE3ZWY1Zjk3OTVjM2YxMmYzMzA4MDI0YzVkOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmQwMjE0ZmVmMzliYzRlMzk2Yzc5OTdmMmQ5ODEyMDVhNjk1MWNjMjdkYWFlZjJlYzQ1MjQ5MmQxMjcxZmZkYyJ9"
+        },
+        {
+          "resource": "repo://src/modules/group/group.service.ts#L257-L282",
+          "version": "repo-lines-v1:sha256:8e46f97ef65ee4c39faacab88d072e45156977e37cc58f9ec7c70c358d1d65ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmZGE2NTM1MGUyNWMzOTRmODMyNzZjMjg3NWE1ZjZlMTkzNGE4MmY0MjBhMzIzNjU1YjY5MjVmYzJhZTQzOWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc1OWY2YjlkMTczYTNlZTRjZGI1ZjUzNDlmM2Q1ZTE1ZWE5NTljMDhlZjZjNTU5OTkxOTRmNmFmYzc1MTM0NWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3Mjk5ZWVlNzE3MmRkYTkzMzA3MmRkZWNjZTEwMzc0MmI3OTE4NWM1M2NkMDRmZjVkYjYwNDFhYzk1ZjE2MWYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3518ff843209424c920508b0607b3439",
+      "statement": "解散永不删除 conversations 行且不可撤销：dissolved_at 非空时两条解散链路都返回 400，listMyConversations 用 dissolved_at IS NULL 过滤，频道访问器 getChannelOr404 带 dissolved_at IsNull；已解散的频道不再阻挡 createChannel，因为「一人一个」检查同样只针对活跃频道。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/channel/channel.service.ts#L40-L46",
+          "version": "repo-lines-v1:sha256:e4c512617dce5be3e1eda7267bc8b6ec4820e6630bd884722cba4a0177e45aa8:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk4Zjg3NjM3NWI0ZjRkNDMzNTc1YmZmM2YyNWFmNDFhMTdiMWQ4MTg3NTQxY2VkNjZiMGI0YTQxOWU0ZDRhZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjBhMGEyODc4YmNkMjdhYzUwN2E1ZDk2ZmYyNTNiYWM0NDAzMDZhMmI4YzA1Yjc2ZTFhNDE4NTM3ZTY0ZDdjNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGQzZTNhYWU5MWRjNGNiZjdhNDQ5MjlmMzg2MDgyZDU2OGI3ZmE0ZGNmYTFjMjVmNmQ2YWNmZDBmNzE0ZGFiYSJ9"
+        },
+        {
+          "resource": "repo://src/modules/channel/channel.service.ts#L58-L63",
+          "version": "repo-lines-v1:sha256:a0383467d6cf436e7a37e57e2dcc09f66f8ffb6781a737cc4c9204d2b59b8972:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGY1ZmNlZGEyNmVkMzJlYWJlNDY5NTVhZDhkNTVlOWU4ZWExYjIzYTFlNGMyYWZkMDhlMTlhOGVmNWRlZTRhZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjJkMTFjYWY0M2U5N2VmMzY5ZTZiZWVkMWEyNjhiZDA1ODM4ZjI5YjlkZDI1NGJmNjliYTY0ODg0MTQ3MjM0YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmYzYTc4MTZmNTRhZDI5YmJiZjYzODZlNTg5YTljODc2NDJlZGRmOGY1ZWI1MTgwY2VkYmVkZGMwZTgyMTM0OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGEyZjUxMzMwY2VlM2U5MjljZjNjYjk2MDE0YWI3NTI2ZTIzOGMzMDk3YTFkNmJlNDU0ZTE2OWUyNzc1MzExMiJ9"
+        },
+        {
+          "resource": "repo://src/modules/conversation/conversation.service.ts#L64-L72",
+          "version": "repo-lines-v1:sha256:13a9c6993997025286c09dd154f1ca75320298a64e36bd8033c639814382ab9e:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDYxZTVmODliNmZkY2NlZGZiNjlmMGFlZDIyNmFkNWRiY2NkZGY0NjMxZTM2YWUzMDQ0N2VmODYwZDU1MmJiNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTFlM2NlN2M1NDBiZjJkYWZlN2I4OTVlODBhMzgzMzkyNGMyZmU4MzcyMTZkZjRhN2Q2NWY5ZTc4MjdmMmJjYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzljMGRhYjY1NjJjNjllMDUzNWExODEzMWRiMDYyNGFlNTE4YzJjZDI2YzMyMmNmMzA1MTdlNzBjNzRmZGE3YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTdmYTI4MWY1NzdmY2YxYWVmZmQyMjVkMTNlYjdkYzNlMjQ2OGE3MGI5OTM4YThjMzBjZmNlNmVmZDJjYzdjMCJ9"
+        },
+        {
+          "resource": "repo://test/modules/channel/channel-dissolve.spec.ts",
+          "version": "repo-file-v1:sha256:73dcb9a5498fb6c29ed571fc69374e2d62f2c7571864a42283227cf8aac0341e"
+        }
+      ]
+    },
+    {
+      "id": "claim_f3314921f69c48c18b0829837c68b208",
+      "statement": "账号软删会级联触发群主解散式焚毁：dissolveGroupsOnAccountDelete 遍历该用户拥有的活跃群，每群独立事务（dissolved_at 加批量 destroy_at）与独立审计后再推送 conversation:updated，并吞掉单群失败以免阻断其余群与账号注销主流程；返回的 { total, dissolved } 被 softDeleteAccount 写入 delete_account 审计 detail，而该用户拥有的频道不在级联范围内。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/account/account.service.ts#L190-L225",
+          "version": "repo-lines-v1:sha256:381f0bfca4f0bc8b3bc85da0acaca36ba4eba58e037dd10d29a0b599dabad12b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViN2EyMzBlNmVjMTc4MGUyMDEzMGNlYTkwNzRjODdmMTlkMTJhNTljODY2YTdmMDVjZTUyZGYwMWFlZTYyMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExYWI3MDg2OTFjNWJiNGE4YWNkMmYwNmY4NDkyZDg3NmM1YTU5YWEwNTM2ZDA1OTgxMjU0YTJjYzliYTY1Y2IifQ"
+        },
+        {
+          "resource": "repo://src/modules/group/group.service.ts#L414-L469",
+          "version": "repo-lines-v1:sha256:f45fe9fa5c9e94194d346f09c670dd9a50082b3af5930b2cd34f465b3cfee922:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlMTJiNjExODk0M2UzMGMwMDY4MzNlNzgxNjMwYTUzYjMyZjQxN2VmNWY5Nzk1YzNmMTJmMzMwODAyNGM1ZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_354ea32023f14d159914b96d0beb7a59",
+      "statement": "账号停用不清理成员关系：getGroupMembers 对 admin 跳过成员断言，但结果集会过滤掉 status 非 active 或 deleted_at 非空的账号，因此停用或软删成员从列表消失而其 conversation_members 记录保留，账号重新启用后自动恢复显示。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/group/group.service.ts#L178-L217",
+          "version": "repo-lines-v1:sha256:368920ac8801c75ffd01d2a50cc82847a1688bb8894c547f682d95eda62fc8a9:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlNmM5Yzg3Y2FkMTYxMmMyNTc0Yjg4ZDRmNWQ2NDFlZWU4ZmMwZTBlN2QwNDY2ZGIzNDgyMjBkOTZlMzgwYTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkYmZiZTY1YzZkYmIzNTFkNDFjMzE4NzYwOTg0MDI3ZGRjNzIyZGM2NWJmZWIyZGFmM2QyZTNhYzgxN2JmMzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyYWU0ZDQ1ZmFmMmNjOGZkMDY2ZDQ5YTRlYmM4NTk1ZDM2Y2Y0MWVhMTFjYTY1YWIzMWE1NzZkY2U4NWE4ZTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2NjY2ZmFmZDIxOWM5YmQ2MzMzODBlNTBiNzE2YjE1NjVkMjA5NmEwYzkxMjhhZDFjN2Y5Y2IyYmMzMGQxY2QifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6115cc19e4f84e5f81c998f8ea55cd9b",
+      "statement": "成员变动时 member_count 以成员表为准：addMembers 用 existingIds.size + newMemberIds.length 重算，removeMember 用 memberRepo.count() 重新统计，两条路径都覆盖既有漂移而不是在其上累加。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/group/group.service.ts#L139-L145",
+          "version": "repo-lines-v1:sha256:88d137ef91f1268950114c47dde150f10caf396ce4f40b9e80bd97719a2ee118:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjRkNWRkNTdmMTlmOTU2YmIwODA2ZjE5NWQxYTIyZWM4Y2ZiNTQyOWUzNWZiZDM5ZDZmMzBhOTg3ZWU4Y2VhOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDg0ODQ1Y2E3ZDU1ZmM0NjYwZWQ3OGZmMjk0OWY1ZWYyMzZiOGQxMzJhMmFiNGUwYWU0ZTA4ZGQ4ODUxMzg1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTg0M2M3MjVlOGUwNjdkMTFjM2M1NjE0MzM4Y2VlY2NkYjU2ZTA3NjhhYmY0MGY4MTJmZWQ2ZmI5Mjg5YjNkMCJ9"
+        },
+        {
+          "resource": "repo://src/modules/group/group.service.ts#L92-L111",
+          "version": "repo-lines-v1:sha256:fbe07ca726ac20da98022f4043f255a23434823d834b0def7400cca3a5bf38cf:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlNWU3MWMxNzg0NzE1YzkyY2MxMjU5ODI1NWMwM2EyM2Q3NmYzNTgyY2I1MWI4OTU1YmYyYWUyYjgwOTk0ZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwOTk0YjY3NzE0MTIyMTczYzgyNGQ2NjExNzUyNTFmZDMxZTc2MmM1YTZjY2I4YmZkMGYwNjZlMmI0MWVjZDAifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-10T06:51:51.918Z"
+  }
+}
