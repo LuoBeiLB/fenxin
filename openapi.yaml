@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 焚信 BurnMsg API
-  version: 2.9.0
+  version: 3.0.0
   description: |-
     焚信（BurnMsg）是一款企业内部加密即时通讯（IM）应用，支持云聊天与秘密聊天、阅后即焚消息。本文件为其后端（NestJS + TypeORM + MySQL）的标准 OpenAPI 3.0.3 接口文档。
 
@@ -161,6 +161,11 @@ tags:
     description: 仅 admin：在线用户/设备概览、在线设备列表、强制下线设备。
   - name: 管理端-系统设置
     description: 仅 admin：数据保留策略（只读，由环境变量控制）。
+  - name: 通话
+    description: |
+      1:1 语音/视频通话（V7.0）。
+      信令走 HTTP（服务端只透传加密 SDP/ICE），媒体走 WebRTC DTLS-SRTP；
+      双方用身份密钥派生的 call_key 互验 DTLS 指纹，防信令服务器 MITM。
   - name: 私密会话
     description: |
       设备配对私密会话（Secret Chat，V6.2）。
@@ -5944,6 +5949,343 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+
+  /calls:
+    post:
+      tags: [通话]
+      summary: 发起语音/视频通话（V7.0）
+      description: |-
+        【用途】发起 1:1 通话，服务端校验后向被叫**指定设备**推送 `call:incoming`。
+
+        【加密模型】服务端只透传三个字段，不参与密钥：
+        - `eph_pub`：主叫临时 X25519 公钥；
+        - `fp_mac`：主叫用 call_key 对自身 DTLS 指纹做的 HMAC（由被叫校验）；
+        - `payload`：call_key 加密后的 offer SDP（服务端不解析）。
+        call_key = HKDF(X25519(eph, IK_peer) ‖ X25519(IK_self, IK_peer), salt=call_id, info="burnmsg-call-v1")。
+        媒体本身走 WebRTC DTLS-SRTP，1:1 直连或经 TURN 中继，服务端无法解密。
+
+        【规则】
+        - 仅支持 1:1 私聊；群/频道返回 400 CALL_NOT_SUPPORTED；
+        - 私密会话：只有 e2e_device_a/b 两台绑定设备可发起；pending 状态不可通话；
+        - 被叫必须有一台在线设备，否则 409 CALL_PEER_OFFLINE；
+        - 双方任一有进行中通话，或该会话已有通话 → 409 CALL_BUSY。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [conversation_id, kind, eph_pub, fp_mac, payload]
+              properties:
+                conversation_id: { type: string, format: uuid }
+                kind: { type: string, enum: [audio, video] }
+                eph_pub: { type: string, description: 临时 X25519 公钥 base64（43/44 字符） }
+                fp_mac: { type: string, description: DTLS 指纹 HMAC base64 }
+                payload: { type: string, description: 加密后的 offer SDP（base64，≤64KB） }
+                to_device_id: { type: string, description: 可选，指定被叫设备 }
+      responses:
+        '200':
+          description: 已发起，等待对方接听
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 0 }
+                  message: { type: string, example: 正在呼叫 }
+                  data:
+                    type: object
+                    properties:
+                      call_id: { type: string, format: uuid }
+                      state: { type: string, enum: [ringing, active, ended, rejected, missed] }
+                      pending: { type: boolean, example: true }
+        '400':
+          description: 参数错误 / 群聊不支持（CALL_NOT_SUPPORTED）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: 非会话成员 / 私密会话非绑定设备（CALL_NOT_BOUND_DEVICE）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: 会话不存在
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: 忙线（CALL_BUSY）/ 对端离线（CALL_PEER_OFFLINE）/ 私密会话未建立
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /calls/turn-credentials:
+    get:
+      tags: [通话]
+      summary: 获取 TURN 临时凭据（1 小时有效）
+      description: |-
+        【用途】跨网通话需要 TURN 中继。服务端按 coturn `use-auth-secret` 规则派生临时凭据：
+
+        `username = "<过期时间戳>:<userId>"`，`credential = base64(HMAC-SHA1(TURN_SECRET, username))`
+
+        【安全】前端拿不到长期密码；服务端不落库、日志不打印 credential。
+        未配置 `TURN_SECRET` 时返回 503 `TURN_NOT_CONFIGURED`。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 0 }
+                  message: { type: string, example: ok }
+                  data:
+                    type: object
+                    properties:
+                      urls:
+                        type: array
+                        items: { type: string }
+                        example: ['turn:turn.example.com:3478', 'turns:turn.example.com:5349']
+                      username: { type: string }
+                      credential: { type: string }
+                      ttl: { type: integer, example: 3600 }
+        '503':
+          description: 未配置 TURN_SECRET（TURN_NOT_CONFIGURED）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /calls/{id}/accept:
+    post:
+      tags: [通话]
+      summary: 接听（仅被叫的那台设备）
+      description: |-
+        ringing → active。落被叫 `eph_pub` / `fp_mac` / 加密 answer SDP，
+        向主叫推送 `call:accepted`（主叫必须校验对方的 fp_mac）。
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [eph_pub, fp_mac, payload]
+              properties:
+                eph_pub: { type: string }
+                fp_mac: { type: string }
+                payload: { type: string, description: 加密后的 answer SDP }
+      responses:
+        '200':
+          description: 已接听
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 0 }
+                  message: { type: string, example: 已接听 }
+                  data:
+                    type: object
+                    properties:
+                      call_id: { type: string, format: uuid }
+                      state: { type: string, example: active }
+                      pending: { type: boolean, example: false }
+        '403':
+          description: 不是被叫设备（CALL_NOT_BOUND_DEVICE）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: 通话不存在
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: 状态不允许（已拒接/已挂断/超时）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /calls/{id}/reject:
+    post:
+      tags: [通话]
+      summary: 拒接 / 忙线（仅被叫设备）
+      description: ringing → rejected，向主叫推送 `call:rejected`，并写一条「已拒接」通话记录。
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, enum: [decline, busy], default: decline }
+      responses:
+        '200':
+          description: 已拒接
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 0 }
+                  message: { type: string, example: 已拒接 }
+                  data:
+                    type: object
+                    properties:
+                      call_id: { type: string, format: uuid }
+                      state: { type: string, example: rejected }
+                      pending: { type: boolean, example: false }
+        '403':
+          description: 不是被叫设备
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: 状态不允许
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /calls/{id}/ice:
+    post:
+      tags: [通话]
+      summary: 转发加密 ICE 候选
+      description: 参与者可调用；服务端把加密 blob 原样转给对端设备（`call:ice`），不解析。
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [payload]
+              properties:
+                payload: { type: string, description: 加密后的 ICE 候选（base64，单批 ≤8KB） }
+      responses:
+        '200':
+          description: 已转发
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 0 }
+                  message: { type: string, example: ok }
+                  data: { nullable: true, example: null }
+        '409':
+          description: 通话已结束
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /calls/{id}/hangup:
+    post:
+      tags: [通话]
+      summary: 挂断（振铃中挂断 = 取消）
+      description: |-
+        任一方可调用。振铃阶段挂断记 `missed`，通话中挂断记 `ended`；
+        向双方推送 `call:ended`（含 duration_seconds），并写通话记录。
+        已结束的通话重复调用是幂等的。
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, enum: [hangup, session_closed], default: hangup }
+      responses:
+        '200':
+          description: 已挂断
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 0 }
+                  message: { type: string, example: 已挂断 }
+                  data:
+                    type: object
+                    properties:
+                      call_id: { type: string, format: uuid }
+                      state: { type: string, enum: [ringing, active, ended, rejected, missed] }
+                      pending: { type: boolean, example: false }
+        '403':
+          description: 非通话参与者
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /calls/{id}:
+    get:
+      tags: [通话]
+      summary: 查询通话状态
+      description: 参与者可查；用于重连、多标签对齐、超时兜底。
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 0 }
+                  message: { type: string, example: ok }
+                  data:
+                    type: object
+                    properties:
+                      id: { type: string, format: uuid }
+                      conversation_id: { type: string, format: uuid }
+                      kind: { type: string, enum: [audio, video] }
+                      state: { type: string, enum: [ringing, active, ended, rejected, missed] }
+                      caller_user_id: { type: string }
+                      caller_device_id: { type: string }
+                      callee_user_id: { type: string }
+                      callee_device_id: { type: string }
+                      end_reason:
+                        type: string
+                        nullable: true
+                        enum: [hangup, reject, timeout, peer_offline, session_closed]
+                      created_at: { type: string, format: date-time }
+                      accepted_at: { type: string, format: date-time, nullable: true }
+                      ended_at: { type: string, format: date-time, nullable: true }
+                      duration_seconds: { type: integer, nullable: true }
+        '403':
+          description: 非参与者
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: 通话不存在
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
 
   /upload:
     post:
