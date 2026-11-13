@@ -46,6 +46,7 @@ function makeService(opts: { closeThrows?: boolean; closed?: number } = {}) {
     events,
     keysService,
     e2eService,
+    { endByDevice: jest.fn(async () => 0) } as any,
   );
 
   return { service, deleted, auditLogs, e2eService, deviceRepo, authCache, events };

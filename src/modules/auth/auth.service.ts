@@ -16,6 +16,7 @@ import { AuthCacheService } from '../../common/cache/auth-cache.service';
 import { EventsGateway } from '../events/events.gateway';
 import { KeysService } from '../keys/keys.service';
 import { E2eService } from '../e2e/e2e.service';
+import { CallService } from '../call/call.service';
 import { parseUserAgent } from '../../common/ua/ua-parser';
 import { WS_EVENTS } from '../events/events.types';
 
@@ -32,6 +33,7 @@ export class AuthService {
     private readonly events: EventsGateway,
     private readonly keysService: KeysService,
     private readonly e2eService: E2eService,
+    private readonly callService: CallService,
   ) {}
 
   /**
@@ -279,6 +281,13 @@ export class AuthService {
   /** 下线设备 = 删除设备记录；因 JWT 守卫每请求校验设备存在性，该设备 token 立即失效 */
   async removeDevice(userId: string, deviceId: string) {
     await this.dataSource.getRepository(Device).delete({ id: deviceId, user_id: userId });
+
+    // V7.0：设备下线 = 它参与的通话立即结束（推 call:ended 给对方）
+    try {
+      await this.callService.endByDevice(deviceId);
+    } catch (err: any) {
+      console.warn(`[auth] end calls failed: ${err?.message || err}`);
+    }
 
     // V6.2：设备下线 = 该设备的私密会话随之失效
     //   ① 关闭它绑定的所有私密会话（物理删除并通知对方设备）

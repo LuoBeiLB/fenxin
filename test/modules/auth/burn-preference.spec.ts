@@ -90,6 +90,7 @@ describe('AuthService 默认焚毁时长偏好（default_burn_ttl_seconds）', (
       { emitToUsers: jest.fn(), emitToDevices: jest.fn() } as unknown as EventsGateway,
       { deleteDeviceKeyByDeviceId: jest.fn() } as any,
       { closeSecretChatsBoundTo: jest.fn(), listMine: jest.fn(async () => []) } as any,
+      { endByDevice: jest.fn(async () => 0) } as any,
     );
   });
 

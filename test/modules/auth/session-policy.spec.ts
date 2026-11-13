@@ -84,6 +84,7 @@ function buildService(opts: { others?: any[] } = {}) {
     events as any,
     { deleteDeviceKeyByDeviceId: jest.fn() } as any,
     { closeSecretChatsBoundTo: jest.fn(), listMine: jest.fn(async () => []) } as any,
+      { endByDevice: jest.fn(async () => 0) } as any,
   );
 
   return { service, userRepo, deviceRepo, audit, authCache, events };

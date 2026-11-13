@@ -20,6 +20,7 @@ import { AppUser } from '../../entities/app-user.entity';
 import { EventsGateway } from '../events/events.gateway';
 import { WS_EVENTS } from '../events/events.types';
 import { OssService } from '../upload/oss.service';
+import { CallService } from '../call/call.service';
 import {
   SecretChatAcceptResult,
   SecretChatMineView,
@@ -66,6 +67,7 @@ export class E2eService {
     private readonly dataSource: DataSource,
     private readonly events: EventsGateway,
     private readonly oss: OssService,
+    private readonly callService: CallService,
   ) {}
 
   // ===================== 发起 / 接受 / 拒绝 =====================
@@ -620,6 +622,13 @@ export class E2eService {
     trigger: SecretChatTrigger,
     opts: { pendingOnly?: boolean } = {},
   ): Promise<number> {
+    // ⓪ V7.0：会话关闭时先结束其上进行中的通话（幂等，无通话时为空操作）
+    try {
+      await this.callService.endByConversation(conversationId, 'session_closed');
+    } catch (err: any) {
+      this.logger.warn(`end calls failed conversation=${conversationId} err=${err?.message || err}`);
+    }
+
     // ① 附件必须先删（URL 存在消息行上，删行后就拿不到了）
     const messages = await this.dataSource
       .getRepository(Message)

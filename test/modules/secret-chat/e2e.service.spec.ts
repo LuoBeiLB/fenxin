@@ -207,8 +207,10 @@ function makeService(opts: {
   };
 
   const oss: any = { deleteByUrl: jest.fn(async () => true) };
+  // V7.0：会话关闭时会先结束其上的通话（本套用例不涉及，给空实现）
+  const callStub: any = { endByConversation: jest.fn(async () => 0) };
 
-  const service = new E2eService(dataSource, events, oss);
+  const service = new E2eService(dataSource, events, oss, callStub);
   return { service, dataSource, events, oss, emitted, deleted, saved, updated, calls };
 }
 

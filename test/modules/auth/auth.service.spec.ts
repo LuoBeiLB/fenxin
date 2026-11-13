@@ -89,6 +89,7 @@ describe('AuthService topic（用户主题色）', () => {
       events as unknown as EventsGateway,
       { deleteDeviceKeyByDeviceId: jest.fn() } as any,
       { closeSecretChatsBoundTo: jest.fn(), listMine: jest.fn(async () => []) } as any,
+      { endByDevice: jest.fn(async () => 0) } as any,
     );
   });
 
