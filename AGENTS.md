@@ -198,6 +198,7 @@ node node_modules/typescript/bin/tsc --noEmit
 | `docs/E2E_LIFECYCLE.md` | 加密会话生命周期（退出登录 / 换设备 / 僵尸清理）变更 |
 | `docs/CALL_ENCRYPTION.md` | 语音/视频通话加密与信令变更 |
 | `docs/CALL_FRONTEND_REFERENCE.md` | 通话前端接入参考（call_key / 指纹校验 / PC） |
+| `docs/COTURN_SETUP.md` | coturn 部署（Windows 本机 / 内网服务器 / 公网迁移） |
 | `docs/DEPLOY_HANDOFF.md` | 发布流程变更 |
 
 ---
