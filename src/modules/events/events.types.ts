@@ -50,6 +50,17 @@ export const WS_EVENTS = {
   E2E_REQUEST_GONE: 'e2e:request_gone',
   /** 私密会话已结束（推给两台绑定设备） */
   E2E_CLOSED: 'e2e:closed',
+  /* ===== 语音 / 视频通话（V7.0）===== */
+  /** 来电振铃（只推给被叫的绑定设备） */
+  CALL_INCOMING: 'call:incoming',
+  /** 对方已接听（推给主叫设备） */
+  CALL_ACCEPTED: 'call:accepted',
+  /** 对方拒接 / 忙线（推给主叫设备） */
+  CALL_REJECTED: 'call:rejected',
+  /** 转发 ICE 候选（加密 blob，推给对端设备） */
+  CALL_ICE: 'call:ice',
+  /** 通话结束（推给双方设备） */
+  CALL_ENDED: 'call:ended',
 } as const;
 
 export type WsServerEvent = (typeof WS_EVENTS)[keyof typeof WS_EVENTS];
@@ -274,6 +285,63 @@ export interface WsE2EClosedPayload {
   at: string;
 }
 
+/* ===== 语音 / 视频通话（V7.0） ===== */
+
+/**
+ * call:incoming —— 来电振铃。
+ * 只推给被叫用户的**绑定设备**（私密会话）或全部在线设备（普通会话）。
+ * payload 里的 sdp 是客户端用 call_key 加密的，服务端不解析。
+ */
+export interface WsCallIncomingPayload {
+  call_id: string;
+  conversation_id: string;
+  kind: 'audio' | 'video';
+  from_user: { id: string; display_name: string | null };
+  /** 主叫临时 X25519 公钥（base64） */
+  eph_pub: string;
+  /** 主叫对自身 DTLS 指纹的 HMAC，被叫必须校验 */
+  fp_mac: string;
+  /** 加密后的 offer SDP（base64） */
+  payload: string;
+  created_at: string;
+}
+
+/** call:accepted —— 对方已接听（推给主叫设备） */
+export interface WsCallAcceptedPayload {
+  call_id: string;
+  /** 被叫临时 X25519 公钥 */
+  eph_pub: string;
+  /** 被叫对自身 DTLS 指纹的 HMAC，主叫必须校验 */
+  fp_mac: string;
+  /** 加密后的 answer SDP */
+  payload: string;
+  at: string;
+}
+
+/** call:rejected —— 拒接 / 忙线 / 振铃超时 */
+export interface WsCallRejectedPayload {
+  call_id: string;
+  reason: 'decline' | 'busy' | 'timeout';
+  at: string;
+}
+
+/** call:ice —— ICE 候选转发（payload 同样是加密 blob） */
+export interface WsCallIcePayload {
+  call_id: string;
+  from_device_id: string;
+  payload: string;
+  at: string;
+}
+
+/** call:ended —— 通话结束（推给双方） */
+export interface WsCallEndedPayload {
+  call_id: string;
+  reason: 'hangup' | 'reject' | 'timeout' | 'peer_offline' | 'session_closed';
+  /** 已接通时长（秒）；未接通为 null */
+  duration_seconds: number | null;
+  at: string;
+}
+
 /** 事件名 → payload 类型映射，供 emitToUsers 做类型约束 */
 export interface WsEventPayloadMap {
   'message:new': WsMessagePayload;
@@ -296,6 +364,11 @@ export interface WsEventPayloadMap {
   'e2e:rejected': WsE2ERejectedPayload;
   'e2e:request_gone': WsE2ERequestGonePayload;
   'e2e:closed': WsE2EClosedPayload;
+  'call:incoming': WsCallIncomingPayload;
+  'call:accepted': WsCallAcceptedPayload;
+  'call:rejected': WsCallRejectedPayload;
+  'call:ice': WsCallIcePayload;
+  'call:ended': WsCallEndedPayload;
 }
 
 /** 每个用户专属的房间名：同一用户的所有在线设备（socket）都会加入该房间 */
