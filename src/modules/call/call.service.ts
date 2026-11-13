@@ -7,6 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DataSource, In } from 'typeorm';
+import { Cron } from '@nestjs/schedule';
 import { randomUUID } from 'crypto';
 import { Call } from '../../entities/call.entity';
 import { Conversation } from '../../entities/conversation.entity';
@@ -18,7 +19,13 @@ import { MessageService } from '../message/message.service';
 import { WS_EVENTS } from '../events/events.types';
 import { AcceptCallDto, CreateCallDto } from './dto';
 import { CallSignalAck, CallView } from './dto/response';
-import { CALL_LIVE_STATES, CallEndReason, CallState } from './call.constants';
+import {
+  CALL_LIVE_STATES,
+  CallEndReason,
+  CallState,
+  callMaxDurationHours,
+  callRingingTimeoutSeconds,
+} from './call.constants';
 
 /**
  * 通话信令服务（V7.0，1:1 语音/视频）。
@@ -35,6 +42,9 @@ import { CALL_LIVE_STATES, CallEndReason, CallState } from './call.constants';
 @Injectable()
 export class CallService {
   private readonly logger = new Logger('Call');
+
+  /** 防止定时任务重入（单进程） */
+  private sweeping = false;
 
   constructor(
     private readonly dataSource: DataSource,
@@ -350,6 +360,72 @@ export class CallService {
       await this.finish(c, c.state === 'active' ? 'ended' : 'missed', reason);
     }
     return rows.length;
+  }
+
+  /**
+   * 供其它服务调用：设备下线 / 被踢时，结束它参与的所有进行中通话。
+   * 返回被结束的通话数。
+   */
+  async endByDevice(deviceId: string): Promise<number> {
+    const live = CALL_LIVE_STATES as readonly CallState[];
+    const rows = await this.dataSource
+      .getRepository(Call)
+      .createQueryBuilder('c')
+      .where('(c.caller_device_id = :d OR c.callee_device_id = :d)', { d: deviceId })
+      .andWhere('c.state IN (:...live)', { live })
+      .getMany();
+
+    for (const c of rows) {
+      await this.finish(c, c.state === 'active' ? 'ended' : 'missed', 'peer_offline');
+    }
+    return rows.length;
+  }
+
+  /**
+   * 定时清理（每分钟）：
+   *  1. 振铃超过 CALL_RING_TIMEOUT_SECONDS → missed，并通知主叫；
+   *  2. 通话超过 CALL_MAX_HOURS → ended（reason=timeout），兜底防僵尸通话。
+   *
+   * 单进程用 `sweeping` 防止重入；多实例场景需 Redis 锁（当前 WS 也是进程内，暂不引入）。
+   */
+  @Cron('* * * * *')
+  async sweepTimeouts(): Promise<void> {
+    if (this.sweeping) return;
+    this.sweeping = true;
+
+    try {
+      const now = Date.now();
+
+      const ringCutoff = new Date(now - callRingingTimeoutSeconds() * 1000);
+      const ringing = await this.dataSource
+        .getRepository(Call)
+        .createQueryBuilder('c')
+        .where("c.state = 'ringing'")
+        .andWhere('c.created_at < :cutoff', { cutoff: ringCutoff })
+        .limit(100)
+        .getMany();
+      for (const c of ringing) {
+        await this.expireRinging(c);
+      }
+
+      const maxCutoff = new Date(now - callMaxDurationHours() * 3600 * 1000);
+      const active = await this.dataSource
+        .getRepository(Call)
+        .createQueryBuilder('c')
+        .where("c.state = 'active'")
+        .andWhere('c.accepted_at < :cutoff', { cutoff: maxCutoff })
+        .limit(100)
+        .getMany();
+      for (const c of active) {
+        await this.finish(c, 'ended', 'timeout');
+      }
+
+      if (ringing.length > 0 || active.length > 0) {
+        this.logger.log(`call sweep: missed=${ringing.length} overlong=${active.length}`);
+      }
+    } finally {
+      this.sweeping = false;
+    }
   }
 
   /** 超时清理：ringing 超时 → missed，推 call:rejected(timeout) 给主叫 */
