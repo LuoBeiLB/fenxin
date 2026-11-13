@@ -15,9 +15,9 @@ import { Device } from '../../entities/device.entity';
 import { AppUser } from '../../entities/app-user.entity';
 import { EventsGateway } from '../events/events.gateway';
 import { WS_EVENTS } from '../events/events.types';
-import { CreateCallDto } from './dto';
+import { AcceptCallDto, CreateCallDto } from './dto';
 import { CallSignalAck, CallView } from './dto/response';
-import { CALL_LIVE_STATES, CallState } from './call.constants';
+import { CALL_LIVE_STATES, CallEndReason, CallState } from './call.constants';
 
 /**
  * 通话信令服务（V7.0，1:1 语音/视频）。
@@ -242,6 +242,176 @@ export class CallService {
       .getOne();
     if (conflict) {
       throw new ConflictException({ code: 'CALL_BUSY', message: '当前已有进行中的通话' });
+    }
+  }
+
+  // ===================== 状态迁移 =====================
+
+  /** 接听：只有被叫的**那一台**设备能接，且必须处于 ringing */
+  async accept(
+    callId: string,
+    userId: string,
+    deviceId: string,
+    dto: AcceptCallDto,
+  ): Promise<CallSignalAck> {
+    const call = await this.loadCall(callId);
+    this.assertCalleeDevice(call, userId, deviceId);
+    this.assertState(call, 'ringing', '该通话已结束或已被处理');
+
+    const now = new Date();
+    call.state = 'active';
+    call.callee_eph_pub = dto.eph_pub;
+    call.callee_fp_mac = dto.fp_mac;
+    call.answer_payload = dto.payload;
+    call.accepted_at = now;
+    await this.dataSource.getRepository(Call).save(call);
+
+    this.events.emitToDevices(WS_EVENTS.CALL_ACCEPTED, [call.caller_device_id], {
+      call_id: call.id,
+      eph_pub: dto.eph_pub,
+      fp_mac: dto.fp_mac,
+      payload: dto.payload,
+      at: now.toISOString(),
+    });
+
+    this.logger.log(`call active id=${call.id}`);
+    return { call_id: call.id, state: 'active', pending: false };
+  }
+
+  /** 拒接：被叫主动拒绝或忙线 */
+  async reject(
+    callId: string,
+    userId: string,
+    deviceId: string,
+    reason: 'decline' | 'busy' = 'decline',
+  ): Promise<CallSignalAck> {
+    const call = await this.loadCall(callId);
+    this.assertCalleeDevice(call, userId, deviceId);
+    this.assertState(call, 'ringing', '该通话已结束或已被处理');
+
+    await this.markRejected(call, reason);
+    return { call_id: call.id, state: 'rejected', pending: false };
+  }
+
+  /** ICE 候选转发：加密 blob 原样转给对端设备，服务端不解析 */
+  async ice(callId: string, userId: string, deviceId: string, payload: string): Promise<void> {
+    const call = await this.loadCall(callId);
+    this.assertParticipant(call, userId);
+    if (call.state !== 'ringing' && call.state !== 'active') {
+      throw new ConflictException({ code: 'CALL_STATE_INVALID', message: '通话已结束' });
+    }
+
+    const toDevice =
+      deviceId === call.caller_device_id ? call.callee_device_id : call.caller_device_id;
+    this.events.emitToDevices(WS_EVENTS.CALL_ICE, [toDevice], {
+      call_id: call.id,
+      from_device_id: deviceId,
+      payload,
+      at: new Date().toISOString(),
+    });
+  }
+
+  /** 挂断：任一方可挂；已结束则幂等返回 */
+  async hangup(
+    callId: string,
+    userId: string,
+    deviceId: string,
+    reason: 'hangup' | 'session_closed' = 'hangup',
+  ): Promise<CallSignalAck> {
+    const call = await this.loadCall(callId);
+    this.assertParticipant(call, userId);
+
+    if (call.state !== 'ringing' && call.state !== 'active') {
+      return { call_id: call.id, state: call.state, pending: false };
+    }
+
+    // 呼叫方在振铃阶段挂断 = 取消；被叫未接 → 记为未接听
+    const nextState: CallState = call.state === 'ringing' ? 'missed' : 'ended';
+    await this.finish(call, nextState, reason);
+    return { call_id: call.id, state: nextState, pending: false };
+  }
+
+  /**
+   * 供其它服务调用：会话关闭 / 私密会话被结束时，强制结束其上的进行中通话。
+   * 返回被结束的通话数。
+   */
+  async endByConversation(conversationId: string, reason: CallEndReason): Promise<number> {
+    const live = CALL_LIVE_STATES as readonly CallState[];
+    const rows = await this.dataSource
+      .getRepository(Call)
+      .createQueryBuilder('c')
+      .where('c.conversation_id = :cid', { cid: conversationId })
+      .andWhere('c.state IN (:...live)', { live })
+      .getMany();
+
+    for (const c of rows) {
+      await this.finish(c, c.state === 'active' ? 'ended' : 'missed', reason);
+    }
+    return rows.length;
+  }
+
+  /** 超时清理：ringing 超时 → missed，推 call:rejected(timeout) 给主叫 */
+  async expireRinging(call: Call): Promise<void> {
+    await this.markRejected(call, 'timeout');
+  }
+
+  // ===================== 内部：落状态 + 推事件 =====================
+
+  /** 拒接 / 忙线 / 振铃超时：状态置 rejected|missed，推 call:rejected 给主叫 */
+  private async markRejected(call: Call, reason: 'decline' | 'busy' | 'timeout'): Promise<void> {
+    const now = new Date();
+    call.state = reason === 'timeout' ? 'missed' : 'rejected';
+    call.end_reason = reason === 'timeout' ? 'timeout' : 'reject';
+    call.ended_at = now;
+    await this.dataSource.getRepository(Call).save(call);
+
+    this.events.emitToDevices(WS_EVENTS.CALL_REJECTED, [call.caller_device_id], {
+      call_id: call.id,
+      reason,
+      at: now.toISOString(),
+    });
+  }
+
+  /** 结束通话：状态 + ended_at，推 call:ended 给双方设备 */
+  private async finish(
+    call: Call,
+    nextState: CallState,
+    reason: 'hangup' | 'session_closed' | 'peer_offline' | 'reject' | 'timeout',
+  ): Promise<void> {
+    const now = new Date();
+    call.state = nextState;
+    call.end_reason = reason;
+    call.ended_at = now;
+    await this.dataSource.getRepository(Call).save(call);
+
+    const duration = call.accepted_at
+      ? Math.max(0, Math.round((now.getTime() - call.accepted_at.getTime()) / 1000))
+      : null;
+
+    this.events.emitToDevices(
+      WS_EVENTS.CALL_ENDED,
+      [call.caller_device_id, call.callee_device_id],
+      {
+        call_id: call.id,
+        reason,
+        duration_seconds: duration,
+        at: now.toISOString(),
+      },
+    );
+  }
+
+  private assertCalleeDevice(call: Call, userId: string, deviceId: string): void {
+    if (call.callee_user_id !== userId || call.callee_device_id !== deviceId) {
+      throw new ForbiddenException({
+        code: 'CALL_NOT_BOUND_DEVICE',
+        message: '只能由被叫的那台设备接听/拒接',
+      });
+    }
+  }
+
+  private assertState(call: Call, expected: CallState, message: string): void {
+    if (call.state !== expected) {
+      throw new ConflictException({ code: 'CALL_STATE_INVALID', message });
     }
   }
 
