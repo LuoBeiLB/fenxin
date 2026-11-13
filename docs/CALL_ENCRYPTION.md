@@ -202,3 +202,33 @@ content = "语音通话 · 01:23 已接通"（或 "未接听" / "已拒接"）
 | 无录音/质检 | E2E 通话无法服务端录制，企业合规需提前确认 |
 | TOFU 首次信任 | `IK_peer` 来自服务端，首次仍可能被替换；需安全码核对才能彻底解决 |
 | 单实例 | 通话状态在 DB，但 WS 推送是进程内；多实例需 Redis adapter |
+
+---
+
+## 13. 实现状态（2026-11-13）
+
+| 项 | 状态 | 位置 |
+|---|---|---|
+| calls 表迁移 | ✅ | `src/database/migrations/1768300000000-AddCalls.ts` |
+| Call 实体 / 常量 | ✅ | `src/entities/call.entity.ts`、`src/modules/call/call.constants.ts` |
+| WS 事件（5 个） | ✅ | `src/modules/events/events.types.ts` |
+| 信令 DTO | ✅ | `src/modules/call/dto/` |
+| 鉴权 / 状态机 | ✅ | `src/modules/call/call.service.ts` |
+| 控制器（7 个接口） | ✅ | `src/modules/call/call.controller.ts` |
+| 通话记录（焚毁联动） | ✅ | `CallService.writeRecord()` |
+| TURN 临时凭据 | ✅ | `src/modules/call/turn.service.ts` |
+| 振铃/超长清理 | ✅ | `CallService.sweepTimeouts()` |
+| 会话关闭 / 设备下线联动 | ✅ | `E2eService.hardDelete()`、`AuthService.removeDevice()` |
+| 单测 15 条 | ✅ | `test/modules/call/call.service.spec.ts` |
+| 前端 `callCrypto.js` | ⏳ | 前端仓库实现（本仓库仅提供契约） |
+| 群通话（SFU + SFrame） | ⏳ | 二期 |
+
+### 环境变量
+
+| 变量 | 默认 | 说明 |
+|---|---|---|
+| `TURN_URLS` | stun 公共服务器 | `turn:host:3478,turns:host:5349` |
+| `TURN_SECRET` | 空 | 与 coturn `static-auth-secret` 一致；为空则 503 |
+| `TURN_TTL_SECONDS` | 3600 | 临时凭据有效期 |
+| `CALL_RING_TIMEOUT_SECONDS` | 45 | 振铃超时 |
+| `CALL_MAX_HOURS` | 4 | 通话最长时长（兜底挂断） |

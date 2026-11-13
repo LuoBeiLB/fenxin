@@ -66,6 +66,11 @@ token 过期后重连会持续失败，前端应在刷新 token 后先 `disconne
 | `e2e:rejected` | `E2eService.rejectSecretChat()` 拒绝请求 | `WsE2ERejectedPayload` |
 | `e2e:request_gone` | 请求失效：已接受/已拒绝/已过期/已撤回 | `WsE2ERequestGonePayload` |
 | `e2e:closed` | `E2eService.closeSecretChat()` 关闭私密会话（服务端已物理删除） | `WsE2EClosedPayload` |
+| `call:incoming` | `CallService.create()` 发起通话（只推被叫设备） | `WsCallIncomingPayload` |
+| `call:accepted` | `CallService.accept()` 被叫接听（推主叫） | `WsCallAcceptedPayload` |
+| `call:rejected` | `CallService.reject()/expireRinging()` 拒接、忙线、超时 | `WsCallRejectedPayload` |
+| `call:ice` | `CallService.ice()` 转发加密 ICE 候选 | `WsCallIcePayload` |
+| `call:ended` | `CallService.hangup()/endByDevice()/endByConversation()` | `WsCallEndedPayload` |
 | `app:update` | `AppVersionService` 发布新版本 / 恢复发布 / 已发布版本切强更时 | `WsAppUpdatePayload` |
 
 > 注：`key:changed` 与 `app:update` 不带 `conversation_id` —— 它们与单个会话无关。
@@ -306,6 +311,68 @@ interface WsE2EClosedPayload {
 | `e2e:request_gone` | 移除该 pending 请求（不提示，避免暴露给非接受设备） |
 | `e2e:rejected` | 提示"对方拒绝了私密聊天请求"，移除该请求 |
 | `e2e:closed` | **立即移除会话 + 清空本地明文缓存**，Toast「私密聊天已结束」 |
+
+### 通话事件（V7.0 语音 / 视频）
+
+> 媒体本身走 WebRTC DTLS-SRTP；这里的 `payload` 是**信令**（SDP / ICE），
+> 由客户端用 `call_key` 加密，服务端只透传、不解密。
+> `fp_mac` 是发送方对自身 DTLS 指纹的 HMAC，**接收方必须校验**，否则无法排除信令服务器替换指纹。
+
+```ts
+/** call:incoming —— 来电（只推被叫设备） */
+interface WsCallIncomingPayload {
+  call_id: string;
+  conversation_id: string;
+  kind: 'audio' | 'video';
+  from_user: { id: string; display_name: string | null };
+  eph_pub: string;   // 主叫临时 X25519 公钥
+  fp_mac: string;    // 主叫 DTLS 指纹 HMAC
+  payload: string;   // 加密后的 offer SDP
+  created_at: string;
+}
+
+/** call:accepted —— 对方接听（推主叫） */
+interface WsCallAcceptedPayload {
+  call_id: string;
+  eph_pub: string;
+  fp_mac: string;
+  payload: string;   // 加密后的 answer SDP
+  at: string;
+}
+
+/** call:rejected —— 拒接 / 忙线 / 超时 */
+interface WsCallRejectedPayload {
+  call_id: string;
+  reason: 'decline' | 'busy' | 'timeout';
+  at: string;
+}
+
+/** call:ice —— 加密的 ICE 候选 */
+interface WsCallIcePayload {
+  call_id: string;
+  from_device_id: string;
+  payload: string;
+  at: string;
+}
+
+/** call:ended —— 通话结束 */
+interface WsCallEndedPayload {
+  call_id: string;
+  reason: 'hangup' | 'reject' | 'timeout' | 'peer_offline' | 'session_closed';
+  duration_seconds: number | null;  // 未接通为 null
+  at: string;
+}
+```
+
+**客户端处理建议**
+
+| 事件 | 前端动作 |
+|---|---|
+| `call:incoming` | 用 call_key 校验 `fp_mac` → 失败直接挂断；成功则弹来电 UI |
+| `call:accepted` | 校验对方 `fp_mac` → 失败挂断；成功 `setRemoteDescription` |
+| `call:ice` | 解密后 `addIceCandidate`（顺序错乱时先缓存） |
+| `call:rejected` | 提示「对方拒接 / 忙线 / 无人接听」，结束本地通话界面 |
+| `call:ended` | 释放 PeerConnection 与媒体轨道，`revokeObjectURL` 本地资源 |
 
 ## 服务端注入点一览
 
