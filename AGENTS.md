@@ -196,7 +196,8 @@ node node_modules/typescript/bin/tsc --noEmit
 | `docs/MIGRATION_RUNBOOK.md` | 迁移流程变更 |
 | `docs/DEVICE_UA.md` | 设备识别 / UA 解析规则变更 |
 | `docs/E2E_LIFECYCLE.md` | 加密会话生命周期（退出登录 / 换设备 / 僵尸清理）变更 |
-| `docs/CALL_ENCRYPTION.md` | 语音/视频通话加密与信令变更 |`n| `docs/CALL_FRONTEND_REFERENCE.md` | 通话前端接入参考（call_key / 指纹校验 / PC） |
+| `docs/CALL_ENCRYPTION.md` | 语音/视频通话加密与信令变更 |
+| `docs/CALL_FRONTEND_REFERENCE.md` | 通话前端接入参考（call_key / 指纹校验 / PC） |
 | `docs/DEPLOY_HANDOFF.md` | 发布流程变更 |
 
 ---
