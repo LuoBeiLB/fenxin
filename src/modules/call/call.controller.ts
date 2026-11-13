@@ -5,8 +5,9 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { ResponseMessage } from '../../common/decorators/response-message.decorator';
 import { AuthPayload } from '../../common/guards/jwt-auth.guard';
 import { CallService } from './call.service';
+import { TurnService } from './turn.service';
 import { AcceptCallDto, CallIceDto, CreateCallDto, HangupCallDto, RejectCallDto } from './dto';
-import { CallSignalAck, CallView } from './dto/response';
+import { CallSignalAck, CallView, TurnCredentialsView } from './dto/response';
 
 /**
  * 通话信令（V7.0，1:1 语音/视频）。
@@ -21,7 +22,10 @@ import { CallSignalAck, CallView } from './dto/response';
 @ApiBearerAuth()
 @Controller('calls')
 export class CallController {
-  constructor(private readonly callService: CallService) {}
+  constructor(
+    private readonly callService: CallService,
+    private readonly turnService: TurnService,
+  ) {}
 
   /** 发起通话：推 call:incoming 给对方（私密会话只推绑定设备） */
   @Throttle({ default: { limit: 10, ttl: 60000 } })
@@ -82,6 +86,18 @@ export class CallController {
     @Body() dto: HangupCallDto,
   ): Promise<CallSignalAck> {
     return this.callService.hangup(id, user.userId, user.deviceId, dto.reason ?? 'hangup');
+  }
+
+  /**
+   * TURN 临时凭据（1 小时有效）。
+   *
+   * 注意：必须声明在 `GET :id` **之前**，否则会被当成 id 匹配。
+   */
+  @Throttle({ default: { limit: 6, ttl: 60000 } })
+  @Get('turn-credentials')
+  @ResponseMessage('ok')
+  turnCredentials(@CurrentUser() user: AuthPayload): TurnCredentialsView {
+    return this.turnService.issue(user.userId);
   }
 
   /** 查询通话状态（重连 / 多标签对齐用） */

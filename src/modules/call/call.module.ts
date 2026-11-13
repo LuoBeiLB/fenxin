@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { CallController } from './call.controller';
 import { CallService } from './call.service';
+import { TurnService } from './turn.service';
 import { MessageModule } from '../message/message.module';
 
 /**
@@ -13,7 +14,7 @@ import { MessageModule } from '../message/message.module';
   // 通话记录通过 MessageService 落库（继承焚毁/回执/WS 推送）
   imports: [MessageModule],
   controllers: [CallController],
-  providers: [CallService],
+  providers: [CallService, TurnService],
   exports: [CallService],
 })
 export class CallModule {}
