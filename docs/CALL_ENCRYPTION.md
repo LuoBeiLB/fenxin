@@ -114,6 +114,24 @@ call_key = HKDF-SHA256(
 | 同一会话同时只能有 1 通 | 同上按 conversation 维 |
 | 被叫设备必须存在且在线 | `devices.is_online=1`（离线直接 409 `CALL_PEER_OFFLINE`） |
 
+### 6.1 私密会话的「被叫设备」怎么选（V7.1 修正）
+
+私密会话只有两台绑定设备，**被叫恒为「不是主叫那一台」的另一台**，双向呼叫都成立：
+
+```
+主叫 device_a → 被叫 device_b
+主叫 device_b → 被叫 device_a
+```
+
+优先级：
+
+1. `to_device_id` 显式指定，且它确实属于该会话的绑定设备 → 用它；
+2. 否则按 `callerDeviceId` 反推另一台；
+3. `e2e_device_a` / `e2e_device_b` 任一为空 → 409 `CALL_PEER_OFFLINE: 对方尚未绑定设备`。
+
+> 早期实现固定取 `e2e_device_b` 当被叫，导致 device_b 那方呼叫时把自己当被叫、
+> 按 `user_id` 查不到 → 误报「对方绑定设备已下线」。修复见提交记录（V7.1）。
+
 ---
 
 ## 7. 数据模型

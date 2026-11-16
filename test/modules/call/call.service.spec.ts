@@ -58,8 +58,13 @@ function makeService(opts: {
     find: jest.fn(async () => opts.members ?? [{ user_id: USER_A }, { user_id: USER_B }]),
   };
   const deviceRepo: any = {
-    findOne: jest.fn(async ({ where }: any) =>
-      (opts.devices ?? []).find((d) => d.id === where.id) ?? null,
+    // 必须同时匹配 user_id：私密会话反向呼叫的 bug 正是靠这个条件暴露的
+    findOne: jest.fn(
+      async ({ where }: any) =>
+        (opts.devices ?? []).find(
+          (d) =>
+            d.id === where.id && (where.user_id === undefined || d.user_id === where.user_id),
+        ) ?? null,
     ),
     createQueryBuilder: jest.fn(() => qb({ one: opts.onlineDevice ?? null })),
   };
@@ -185,6 +190,96 @@ describe('CallService · 发起（权限）', () => {
     expect(emitted[0]).toMatchObject({ event: 'call:incoming', targets: [DEV_B] });
     // payload 原样透传，服务端不解密
     expect(emitted[0].payload.payload).toBe('cipher-sdp');
+  });
+});
+
+/* ============ V7.1：私密会话「反向呼叫」选被叫设备 ============ */
+
+describe('CallService · 私密会话选被叫设备（双向呼叫）', () => {
+  /** 私密会话：user_a↔device_a，user_b↔device_b，两台都在线 */
+  const devices = [
+    { id: DEV_A, user_id: USER_A, is_online: true },
+    { id: DEV_B, user_id: USER_B, is_online: true },
+  ];
+
+  it('device_a 方呼叫 → 被叫是 device_b', async () => {
+    const { service, saved, emitted } = makeService({
+      conv: activeConv(),
+      devices,
+      qbResults: [],
+    });
+
+    await service.create(USER_A, DEV_A, dto);
+
+    expect(saved[0]).toMatchObject({ callee_user_id: USER_B, callee_device_id: DEV_B });
+    expect(emitted[0]).toMatchObject({ event: 'call:incoming', targets: [DEV_B] });
+  });
+
+  it('device_b 方呼叫 → 被叫是 device_a（修复前会误报 CALL_PEER_OFFLINE）', async () => {
+    const { service, saved, emitted } = makeService({
+      conv: activeConv(),
+      devices,
+      qbResults: [],
+    });
+
+    await service.create(USER_B, DEV_B, dto);
+
+    expect(saved[0]).toMatchObject({ callee_user_id: USER_A, callee_device_id: DEV_A });
+    expect(emitted[0]).toMatchObject({ event: 'call:incoming', targets: [DEV_A] });
+  });
+
+  it('显式 to_device_id = device_a → 无论谁呼叫都选 device_a', async () => {
+    // device_b 呼叫并指定 device_a（对端）
+    const first = makeService({ conv: activeConv(), devices, qbResults: [] });
+    await first.service.create(USER_B, DEV_B, { ...dto, to_device_id: DEV_A });
+    expect(first.saved[0]).toMatchObject({ callee_device_id: DEV_A });
+
+    // device_a 呼叫并指定 device_b（对端）
+    const second = makeService({ conv: activeConv(), devices, qbResults: [] });
+    await second.service.create(USER_A, DEV_A, { ...dto, to_device_id: DEV_B });
+    expect(second.saved[0]).toMatchObject({ callee_device_id: DEV_B });
+  });
+
+  it('to_device_id 传入非绑定设备 → 回落到「排除主叫的另一台」', async () => {
+    const thirdParty = 'dev-third-party';
+
+    const fromA = makeService({ conv: activeConv(), devices, qbResults: [] });
+    await fromA.service.create(USER_A, DEV_A, { ...dto, to_device_id: thirdParty });
+    expect(fromA.saved[0].callee_device_id).toBe(DEV_B);
+
+    const fromB = makeService({ conv: activeConv(), devices, qbResults: [] });
+    await fromB.service.create(USER_B, DEV_B, { ...dto, to_device_id: thirdParty });
+    expect(fromB.saved[0].callee_device_id).toBe(DEV_A);
+  });
+
+  it('绑定设备缺失（device_b 为 null）→ CALL_PEER_OFFLINE 对方尚未绑定设备', async () => {
+    const { service } = makeService({
+      conv: activeConv({ e2e_device_b: null }),
+      devices,
+      qbResults: [],
+    });
+
+    await expect(service.create(USER_A, DEV_A, dto)).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'CALL_PEER_OFFLINE', message: '对方尚未绑定设备' }),
+    });
+  });
+
+  it('对端绑定设备真的离线 → 仍返回 CALL_PEER_OFFLINE 对方设备当前不在线', async () => {
+    const { service } = makeService({
+      conv: activeConv(),
+      devices: [
+        { id: DEV_A, user_id: USER_A, is_online: true },
+        { id: DEV_B, user_id: USER_B, is_online: false },
+      ],
+      qbResults: [],
+    });
+
+    await expect(service.create(USER_A, DEV_A, dto)).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'CALL_PEER_OFFLINE',
+        message: '对方设备当前不在线',
+      }),
+    });
   });
 });
 

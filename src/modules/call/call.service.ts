@@ -66,7 +66,7 @@ export class CallService {
     this.assertDeviceAllowed(conv, deviceId);
 
     const calleeUserId = await this.peerUserId(conv.id, userId);
-    const calleeDevice = await this.pickCalleeDevice(conv, calleeUserId, dto.to_device_id);
+    const calleeDevice = await this.pickCalleeDevice(conv, calleeUserId, deviceId, dto.to_device_id);
 
     await this.assertNotBusy(userId, calleeUserId, conv.id);
 
@@ -184,24 +184,34 @@ export class CallService {
 
   /**
    * 选被叫设备：
-   *  1. 私密会话 → 必须是对端绑定设备；
+   *  1. 私密会话 → 必须是「不是主叫那一台」的另一台绑定设备（双向呼叫都成立）；
    *  2. 显式指定 to_device_id → 校验归属；
    *  3. 否则选对端最近活跃的在线设备。
+   *
+   * V7.1：私密会话分支必须知道**主叫设备**，否则 device_b 那方呼叫时会把
+   * 自己当成被叫，随后按 user_id 查不到 → 误报 CALL_PEER_OFFLINE。
    */
   private async pickCalleeDevice(
     conv: Conversation,
     calleeUserId: string,
+    callerDeviceId: string,
     toDeviceId?: string,
   ): Promise<Device> {
     const repo = this.dataSource.getRepository(Device);
 
     if (conv.e2e_mode === 1) {
+      // 私密会话只有两台绑定设备，被叫恒为「不是主叫那一台」的另一台。
+      // - to_device_id 显式指定且属于该会话的绑定设备 → 用它；
+      // - 否则按 callerDeviceId 反推：主叫是 a 就选 b，主叫是 b 就选 a。
       const boundId =
-        conv.e2e_device_a && conv.e2e_device_b
-          ? conv.e2e_device_a === toDeviceId || conv.e2e_device_b === toDeviceId
+        !conv.e2e_device_a || !conv.e2e_device_b
+          ? null
+          : toDeviceId && (conv.e2e_device_a === toDeviceId || conv.e2e_device_b === toDeviceId)
             ? toDeviceId
-            : conv.e2e_device_b
-          : null;
+            : conv.e2e_device_a === callerDeviceId
+              ? conv.e2e_device_b
+              : conv.e2e_device_a;
+
       if (!boundId) {
         throw new ConflictException({ code: 'CALL_PEER_OFFLINE', message: '对方尚未绑定设备' });
       }
