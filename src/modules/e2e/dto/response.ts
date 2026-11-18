@@ -71,6 +71,9 @@ export class SecretChatMineView {
   @ApiProperty({ description: '绑定的设备是否就是本次请求的设备' })
   is_bound_device: boolean;
 
+  @ApiProperty({description:'绑定设备如果是浏览器显示浏览器名称，否则显示null'})
+  device_browser: string | null;
+
   @ApiProperty({ description: '对方绑定的设备 ID（active 才有）', nullable: true })
   peer_device_id: string | null;
 

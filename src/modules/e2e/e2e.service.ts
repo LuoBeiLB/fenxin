@@ -389,6 +389,7 @@ export class E2eService {
           | null,
         /** 绑定的这台是不是当前请求设备（false 且 bound_device_id 非空 = 绑在别的设备上） */
         is_bound_device: !!opts.deviceId && myDeviceId === opts.deviceId,
+        device_browser:myDevice?.browser ?? null,
         peer_device_id: peerDeviceId ?? null,
         created_at: c.created_at,
         expires_at:
