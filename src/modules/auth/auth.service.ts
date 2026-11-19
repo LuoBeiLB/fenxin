@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Logger,
   NotFoundException,
   UnauthorizedException,
   BadRequestException,
@@ -35,6 +36,23 @@ export class AuthService {
     private readonly e2eService: E2eService,
     private readonly callService: CallService,
   ) {}
+
+  private readonly logger = new Logger('Auth');
+
+  /**
+   * 设备记录被删除前，回收它绑定的加密会话。
+   *
+   * 会话只对绑定设备可见：设备记录一旦删除，会话在客户端就永远不可见，
+   * 但只要行还在，同对用户就无法再发起新的加密会话（E2E_PAIR_EXISTS）。
+   * 因此所有删除设备的地方都必须调用这里。失败只告警，不阻塞登录/下线主流程。
+   */
+  private async closeSecretChatsOf(deviceId: string): Promise<void> {
+    try {
+      await this.e2eService.closeSecretChatsBoundTo(deviceId, 'device_removed');
+    } catch (err: any) {
+      this.logger.warn(`close secret chats failed device=${deviceId} err=${err?.message || err}`);
+    }
+  }
 
   /**
    * 登录。注意：本系统不开自助注册，账号由管理后台统一开通（见 /accounts）。
@@ -405,6 +423,7 @@ export class AuthService {
     if (policy === 'single' && others.length > 0) {
       // 单点登录：删记录 → JWT 守卫下次请求即 401；同时精准通知被踢设备
       for (const d of others) {
+        await this.closeSecretChatsOf(d.id);
         await deviceRepo.delete({ id: d.id });
         this.authCache.invalidate(userId, d.id);
         this.events.emitToDevices(WS_EVENTS.SESSION_CONFLICT, [d.id], {
@@ -436,6 +455,7 @@ export class AuthService {
     if (max > 0 && others.length + 1 > max) {
       const excess = others.slice(max - 1); // others 已按 last_active_at DESC
       for (const d of excess) {
+        await this.closeSecretChatsOf(d.id);
         await deviceRepo.delete({ id: d.id });
         this.authCache.invalidate(userId, d.id);
         this.events.emitToDevices(WS_EVENTS.DEVICE_REMOVED, [d.id], { device_id: d.id });

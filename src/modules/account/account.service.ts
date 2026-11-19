@@ -1,4 +1,10 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import * as argon2 from 'argon2';
 import * as XLSX from 'xlsx';
@@ -7,6 +13,7 @@ import { Device } from '../../entities/device.entity';
 import { AuditService } from '../audit/audit.service';
 import { AuthCacheService } from '../../common/cache/auth-cache.service';
 import { GroupService } from '../group/group.service';
+import { E2eService } from '../e2e/e2e.service';
 import { generateRandomPassword } from '../../common/utils/password.util';
 
 export interface BatchResult {
@@ -24,7 +31,31 @@ export class AccountService {
     private readonly audit: AuditService,
     private readonly authCache: AuthCacheService,
     private readonly groupService: GroupService,
+    private readonly e2eService: E2eService,
   ) { }
+
+  private readonly logger = new Logger('Account');
+
+  /**
+   * 关闭该用户全部设备绑定的加密会话。
+   *
+   * 停用/注销账号会批量删除设备记录：会话行若残留，
+   * 既不归任何可见设备、又会让对方再次发起时撞上 E2E_PAIR_EXISTS。
+   * 单台设备失败只告警，继续处理其余设备。
+   */
+  private async closeSecretChatsOfUser(userId: string): Promise<void> {
+    const devices = await this.dataSource
+      .getRepository(Device)
+      .find({ where: { user_id: userId }, select: ['id'] });
+
+    for (const d of devices) {
+      try {
+        await this.e2eService.closeSecretChatsBoundTo(d.id, 'device_removed');
+      } catch (err: any) {
+        this.logger.warn(`close secret chats failed device=${d.id} err=${err?.message || err}`);
+      }
+    }
+  }
 
   async createAccount(params: {
     phone: string;
@@ -172,6 +203,8 @@ export class AccountService {
     await userRepo.update(targetUserId, { status });
 
     if (status === 'disabled') {
+      // 吊销 token 前先回收该用户设备绑定的加密会话（否则会留下不可见的僵尸会话）
+      await this.closeSecretChatsOfUser(targetUserId);
       // 删除设备记录 = 立即吊销该账号所有已签发 token（JWT 守卫每请求校验设备存在性）
       await this.dataSource.getRepository(Device).delete({ user_id: targetUserId });
     }
@@ -200,6 +233,8 @@ export class AccountService {
       deleted_at: () => 'NOW()',
       status: 'disabled',
     });
+    // 注销前先回收该用户设备绑定的加密会话（否则会留下不可见的僵尸会话）
+    await this.closeSecretChatsOfUser(targetUserId);
     // 删除设备记录 = 立即吊销该账号所有已签发 token（JWT 守卫每请求校验设备存在性）
     await this.dataSource.getRepository(Device).delete({ user_id: targetUserId });
 

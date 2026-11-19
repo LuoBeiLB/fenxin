@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { DataSource, SelectQueryBuilder } from 'typeorm';
 import { Message } from '../../entities/message.entity';
 import { MessageReceipt } from '../../entities/message-receipt.entity';
@@ -11,6 +11,7 @@ import { Device } from '../../entities/device.entity';
 import { EventsGateway } from '../events/events.gateway';
 import { WS_EVENTS } from '../events/events.types';
 import { AuditService } from '../audit/audit.service';
+import { E2eService } from '../e2e/e2e.service';
 import { AdminDeviceQueryDto, AdminDestroyRecordQueryDto, AdminMessageQueryDto } from './dto';
 
 /**
@@ -32,7 +33,10 @@ export class AdminMessageService {
     private readonly dataSource: DataSource,
     private readonly events: EventsGateway,
     private readonly audit: AuditService,
+    private readonly e2eService: E2eService,
   ) {}
+
+  private readonly logger = new Logger('AdminMessage');
 
   // ===================== 消息管理 =====================
 
@@ -523,6 +527,16 @@ export class AdminMessageService {
       .getRepository(Device)
       .findOne({ where: { id: deviceRecordId } });
     if (!device) throw new NotFoundException('设备不存在');
+
+    // 删设备前先回收它绑定的加密会话：否则会话只对这台设备可见，
+    // 设备一删就变成谁也看不见、又阻断新会话的僵尸记录
+    try {
+      await this.e2eService.closeSecretChatsBoundTo(deviceRecordId, 'device_removed');
+    } catch (err: any) {
+      this.logger.warn(
+        `close secret chats failed device=${deviceRecordId} err=${err?.message || err}`,
+      );
+    }
 
     await this.dataSource.getRepository(Device).delete({ id: deviceRecordId });
     this.events.emitToUsers(WS_EVENTS.DEVICE_REMOVED, [device.user_id], {
