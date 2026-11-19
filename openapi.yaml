@@ -6846,6 +6846,44 @@ components:
           nullable: true
           description: V6.2：对方绑定的设备 ID（active 私密会话才有；非绑定设备拿到的是 null）
           example: null
+        e2e_other_device:
+          type: object
+          nullable: true
+          description: |-
+            V7.2：我与该会话对端之间，是否还存在一条**绑定在我其他设备**上的进行中加密会话。
+            存在时返回该会话与设备信息，用于列表角标与"去结束旧设备会话"引导；否则为 null。
+
+            为什么挂在会话上而不是单列一条会话：active 私密会话只对绑定设备可见，
+            在当前设备上根本不会出现在列表里，所以角标按「对端用户」聚合后挂在能看到的那行上。
+          properties:
+            conversation_id:
+              type: string
+              format: uuid
+              description: 那条加密会话的 ID（可直接用于 POST /conversations/{id}/e2e-close）
+            device_id:
+              type: string
+              nullable: true
+              description: 我这一侧的绑定设备 ID
+            device_name:
+              type: string
+              nullable: true
+              description: 设备名（由 UA 解析，形如 "Edge 157 · Windows"）
+              example: Edge 157 · Windows
+            device_type:
+              type: string
+              nullable: true
+              description: 设备类型（web / android / ios）
+              example: web
+            online:
+              type: boolean
+              description: 该设备当前是否在线
+              example: false
+            last_seen_at:
+              type: string
+              format: date-time
+              nullable: true
+              description: 该设备最后活跃时间（用于提示"旧手机 3 天没上线了"）
+              example: '2026-11-16T08:00:00.000Z'
 
         unread_count:
           type: integer

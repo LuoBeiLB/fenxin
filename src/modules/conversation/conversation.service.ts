@@ -1,13 +1,31 @@
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
-import { DataSource, In } from 'typeorm';
+import { DataSource, In, Not } from 'typeorm';
 import { Conversation } from '../../entities/conversation.entity';
 import { ConversationMember } from '../../entities/conversation-member.entity';
+import { Device } from '../../entities/device.entity';
 import { AppUser, sanitizeUser } from '../../entities/app-user.entity';
 import { Message } from '../../entities/message.entity';
 import { MessageReceipt } from '../../entities/message-receipt.entity';
 import { EventsGateway } from '../events/events.gateway';
 import { WS_EVENTS } from '../events/events.types';
-import { pendingExpiresAt } from '../e2e/e2e.constants';
+import { E2E_STATE, pendingExpiresAt } from '../e2e/e2e.constants';
+
+/**
+ * 「我与该对端之间，是否存在一条绑定在**我的其他设备**上的进行中加密会话」。
+ *
+ * 只用于列表角标与引导（例如"你在旧手机上和他有加密聊天，去结束它"），
+ * 不含任何会话内容，也不代表当前设备有权访问那条会话。
+ */
+export interface OtherDeviceSecretChat {
+  conversation_id: string;
+  /** 我这一侧的绑定设备（不是对端的设备） */
+  device_id: string | null;
+  /** 设备名，形如 "Edge 157 · Windows" */
+  device_name: string | null;
+  device_type: string | null;
+  online: boolean;
+  last_seen_at: Date | null;
+}
 
 @Injectable()
 export class ConversationService {
@@ -55,6 +73,17 @@ export class ConversationService {
     return savedConv;
   }
 
+  /**
+   * 会话列表。
+   *
+   * V7.2 重写：去掉「每个私聊查 2 次（成员 + 用户）」的 N+1，改为按页批量查询，
+   * 查询次数与会话数无关：
+   *   1. 会话行（含私密会话的设备可见性过滤）
+   *   2. 未读数聚合
+   *   3. 本页私聊的对端成员
+   *   4. 对端用户资料
+   *   5. 我其他设备上的进行中加密会话（+ 其设备信息）
+   */
   async listMyConversations(userId: string, deviceId?: string) {
     const memberRepo = this.dataSource.getRepository(ConversationMember);
     const convRepo = this.dataSource.getRepository(Conversation);
@@ -84,6 +113,8 @@ export class ConversationService {
       .getMany();
     if (conversations.length === 0) return [];
 
+    const ids = conversations.map((c) => c.id);
+
     // 未读数（V6.0）：一次聚合查询，避免 N+1；排除已焚毁消息
     // V6.1 口径（READ_UNREAD_API.md §4）：
     //   - 排除已焚毁（is_destroyed=1）与已到期未扫（destroy_at <= now）的消息；
@@ -98,46 +129,112 @@ export class ConversationService {
       .andWhere('r.is_read = :isRead', { isRead: false })
       .andWhere('m.is_destroyed = :destroyed', { destroyed: false })
       .andWhere('(m.destroy_at IS NULL OR m.destroy_at > :now)', { now: new Date() })
-      .andWhere('m.conversation_id IN (:...ids)', { ids: conversations.map((c) => c.id) })
+      .andWhere('m.conversation_id IN (:...ids)', { ids })
       .groupBy('m.conversation_id')
       .getRawMany<{ conversation_id: string; cnt: string }>();
     const unreadMap = new Map(unreadRows.map((r) => [r.conversation_id, Number(r.cnt)]));
 
-    return Promise.all(
-      conversations.map(async (conv) => {
-        const base = {
-          ...conv,
-          unread_count: unreadMap.get(conv.id) ?? 0,
-          // 私密会话（V6.2）：前端据此渲染「请求 / 进行中」，并判断本设备是否绑定
-          is_bound_device:
-            conv.e2e_mode === 1 &&
-            (conv.e2e_device_a === deviceId || conv.e2e_device_b === deviceId),
-          peer_device_id:
-            conv.e2e_mode === 1
-              ? conv.e2e_device_a === deviceId
-                ? conv.e2e_device_b
-                : conv.e2e_device_a
-              : null,
-          // B2：pending 请求要能在前端显示"剩余 N 天"与右上角角标，
-          // 必须给出绝对过期时间（= created_at + 7 天），不能返回 null
-          e2e_expires_at:
-            conv.e2e_mode === 1 && conv.e2e_state === 1
-              ? pendingExpiresAt(conv.created_at)
-              : null,
-        };
-        if (conv.type === 'private') {
-          const members = await memberRepo.find({ where: { conversation_id: conv.id } });
-          const otherUserId = members.map((m) => m.user_id).find((id) => id !== userId);
-          if (otherUserId) {
-            const otherUser = await userRepo.findOne({ where: { id: otherUserId } });
-            if (otherUser) {
-              return { ...base, other_user: sanitizeUser(otherUser) };
-            }
-          }
-        }
-        return base;
-      }),
-    );
+    // 私聊对端：一次查成员，再一次查用户资料（原来是每个会话各查两次）
+    const privateIds = conversations.filter((c) => c.type === 'private').map((c) => c.id);
+    const peerRows = privateIds.length
+      ? await memberRepo.find({
+          where: { conversation_id: In(privateIds), user_id: Not(userId) },
+          select: ['conversation_id', 'user_id'],
+        })
+      : [];
+    const peerIdByConv = new Map(peerRows.map((r) => [r.conversation_id, r.user_id]));
+
+    const peerIds = [...new Set(peerRows.map((r) => r.user_id))];
+    const peers = peerIds.length ? await userRepo.find({ where: { id: In(peerIds) } }) : [];
+    const peerById = new Map(peers.map((u) => [u.id, u]));
+
+    // 加密会话角标：按「对端用户」聚合，一次查询 + 一次设备查询
+    const otherDeviceByPeer = await this.loadOtherDeviceSecretChats(userId, deviceId, peerIds);
+
+    return conversations.map((conv) => {
+      const peerId = peerIdByConv.get(conv.id);
+      const peerUser = peerId ? peerById.get(peerId) : undefined;
+
+      return {
+        ...conv,
+        unread_count: unreadMap.get(conv.id) ?? 0,
+        // 私密会话（V6.2）：前端据此渲染「请求 / 进行中」，并判断本设备是否绑定
+        is_bound_device:
+          conv.e2e_mode === 1 &&
+          (conv.e2e_device_a === deviceId || conv.e2e_device_b === deviceId),
+        peer_device_id:
+          conv.e2e_mode === 1
+            ? conv.e2e_device_a === deviceId
+              ? conv.e2e_device_b
+              : conv.e2e_device_a
+            : null,
+        // B2：pending 请求要能在前端显示"剩余 N 天"与右上角角标，
+        // 必须给出绝对过期时间（= created_at + 7 天），不能返回 null
+        e2e_expires_at:
+          conv.e2e_mode === 1 && conv.e2e_state === E2E_STATE.PENDING
+            ? pendingExpiresAt(conv.created_at)
+            : null,
+        // V7.2：该对端在「我的其他设备」上是否还有进行中的加密会话；null = 没有
+        e2e_other_device: peerId ? (otherDeviceByPeer.get(peerId) ?? null) : null,
+        ...(peerUser ? { other_user: sanitizeUser(peerUser) } : {}),
+      };
+    });
+  }
+
+  /**
+   * 批量查询「我与这些对端之间、绑定在我其他设备上的进行中加密会话」。
+   *
+   * 为什么不能直接看会话行：active 会话对本设备不可见，压根不会出现在列表里。
+   * 所以角标挂在「对端用户」维度，而不是「那条加密会话」上。
+   * 查询次数固定（会话 + 设备），与会话数无关。
+   */
+  private async loadOtherDeviceSecretChats(
+    userId: string,
+    deviceId: string | undefined,
+    peerIds: string[],
+  ): Promise<Map<string, OtherDeviceSecretChat>> {
+    const result = new Map<string, OtherDeviceSecretChat>();
+    if (!deviceId || peerIds.length === 0) return result;
+
+    const rows = await this.dataSource
+      .getRepository(Conversation)
+      .createQueryBuilder('c')
+      .where('c.e2e_mode = 1 AND c.e2e_state = :state', { state: E2E_STATE.ACTIVE })
+      .andWhere(
+        '((c.user_a = :uid AND c.user_b IN (:...peerIds)) OR (c.user_b = :uid AND c.user_a IN (:...peerIds)))',
+        { uid: userId, peerIds },
+      )
+      // 当前设备绑定的那条不算「其他设备」
+      .andWhere('c.e2e_device_a <> :deviceId AND c.e2e_device_b <> :deviceId', { deviceId })
+      .getMany();
+    if (rows.length === 0) return result;
+
+    const deviceIds = [
+      ...new Set(rows.flatMap((c) => [c.e2e_device_a, c.e2e_device_b]).filter(Boolean)),
+    ] as string[];
+    const devices = deviceIds.length
+      ? await this.dataSource.getRepository(Device).find({ where: { id: In(deviceIds) } })
+      : [];
+    const devMap = new Map(devices.map((d) => [d.id, d]));
+
+    for (const c of rows) {
+      const peerId = c.user_a === userId ? c.user_b : c.user_a;
+      if (!peerId) continue;
+
+      // 取「我这一侧」的绑定设备：我在 a 侧就是 e2e_device_a，反之取 b
+      const myDeviceId = c.user_a === userId ? c.e2e_device_a : c.e2e_device_b;
+      const device = myDeviceId ? devMap.get(myDeviceId) : undefined;
+
+      result.set(peerId, {
+        conversation_id: c.id,
+        device_id: myDeviceId ?? null,
+        device_name: device?.device_name ?? null,
+        device_type: device?.device_type ?? null,
+        online: device?.is_online ?? false,
+        last_seen_at: (device?.last_active_at ?? device?.online_at ?? null) as Date | null,
+      });
+    }
+    return result;
   }
 
   async getConversation(conversationId: string, userId: string, deviceId?: string) {

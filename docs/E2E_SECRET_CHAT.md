@@ -406,6 +406,34 @@ AND (
 }
 ```
 
+#### 6.3.1 `e2e_other_device`（V7.2）：对端是否还有"绑在别的设备上"的加密会话
+
+```jsonc
+// GET /conversations 每一项都可能带上（没有则为 null）
+{
+  "id": "c-plain",
+  "type": "private",
+  "e2e_mode": 0,
+  "other_user": { "id": "peer", "display_name": "张三" },
+  "e2e_other_device": {              // ← 新增
+    "conversation_id": "c-secret",   // 那条加密会话，可直接 POST /conversations/{id}/e2e-close
+    "device_id": "dev-old",
+    "device_name": "Edge 157 · Windows",
+    "device_type": "web",
+    "online": false,
+    "last_seen_at": "2026-11-16T08:00:00.000Z"
+  }
+}
+```
+
+设计要点：
+
+1. **挂在对端维度，不是挂在那条加密会话上**：active 会话只对绑定设备可见，
+   在当前设备上压根不在列表里，所以角标只能落在"我和该对端"这一行上；
+2. 一次查询批量算出（按对端 `userId` 聚合），查询次数与会话数无关；
+3. 前端用法：`if (c.e2e_other_device) 显示「该用户在你其他设备上有加密聊天」+ 一键结束`
+   → `POST /conversations/{e2e_other_device.conversation_id}/e2e-close`。
+
 ---
 
 ## 7. 关闭流程（关闭 = 物理删除）
