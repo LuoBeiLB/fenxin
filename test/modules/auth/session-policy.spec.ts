@@ -75,6 +75,11 @@ function buildService(opts: { others?: any[] } = {}) {
   const audit = { log: jest.fn() };
   const authCache = { invalidate: jest.fn() };
   const events = { emitToUsers: jest.fn(), emitToDevices: jest.fn() };
+  // V6.2：设备被删除前必须回收其绑定的加密会话
+  const e2eService = {
+    closeSecretChatsBoundTo: jest.fn(async () => 0),
+    listMine: jest.fn(async () => []),
+  };
 
   const service = new AuthService(
     dataSource,
@@ -83,11 +88,11 @@ function buildService(opts: { others?: any[] } = {}) {
     authCache as any,
     events as any,
     { deleteDeviceKeyByDeviceId: jest.fn() } as any,
-    { closeSecretChatsBoundTo: jest.fn(), listMine: jest.fn(async () => []) } as any,
-      { endByDevice: jest.fn(async () => 0) } as any,
+    e2eService as any,
+    { endByDevice: jest.fn(async () => 0) } as any,
   );
 
-  return { service, userRepo, deviceRepo, audit, authCache, events };
+  return { service, userRepo, deviceRepo, audit, authCache, events, e2eService };
 }
 
 const LOGIN_ARGS = [
@@ -133,13 +138,17 @@ describe('会话策略（V6.0）', () => {
   it('single：删掉其他设备 + 失效缓存 + 推 kicked_by_new_login + 写审计', async () => {
     process.env.SESSION_POLICY = 'single';
     const others = [otherDevice('d-old-1', 5), otherDevice('d-old-2', 60)];
-    const { service, events, deviceRepo, authCache, audit } = buildService({ others });
+    const { service, events, deviceRepo, authCache, audit, e2eService } = buildService({ others });
 
     await service.login(...LOGIN_ARGS);
 
     expect(deviceRepo.delete).toHaveBeenCalledTimes(2);
     expect(deviceRepo.delete).toHaveBeenCalledWith({ id: 'd-old-1' });
     expect(deviceRepo.delete).toHaveBeenCalledWith({ id: 'd-old-2' });
+    // 设备被踢前，其绑定的加密会话必须一并回收（否则变成看不见的僵尸会话）
+    expect(e2eService.closeSecretChatsBoundTo).toHaveBeenCalledTimes(2);
+    expect(e2eService.closeSecretChatsBoundTo).toHaveBeenCalledWith('d-old-1', 'device_removed');
+    expect(e2eService.closeSecretChatsBoundTo).toHaveBeenCalledWith('d-old-2', 'device_removed');
     expect(authCache.invalidate).toHaveBeenCalledWith('u-1', 'd-old-1');
     expect(events.emitToDevices).toHaveBeenCalledWith(
       'session:conflict',
@@ -179,13 +188,16 @@ describe('会话策略（V6.0）', () => {
     process.env.MAX_DEVICES_PER_USER = '2';
     // others 已按 last_active_at DESC：d-old-1 更近、d-old-2 更久
     const others = [otherDevice('d-old-1', 5), otherDevice('d-old-2', 120)];
-    const { service, deviceRepo, audit } = buildService({ others });
+    const { service, deviceRepo, audit, e2eService } = buildService({ others });
 
     await service.login(...LOGIN_ARGS);
 
     // 上限 2 台：新设备 + d-old-1 保留，淘汰 d-old-2
     expect(deviceRepo.delete).toHaveBeenCalledWith({ id: 'd-old-2' });
     expect(deviceRepo.delete).not.toHaveBeenCalledWith({ id: 'd-old-1' });
+    // 被淘汰设备的加密会话同步回收
+    expect(e2eService.closeSecretChatsBoundTo).toHaveBeenCalledTimes(1);
+    expect(e2eService.closeSecretChatsBoundTo).toHaveBeenCalledWith('d-old-2', 'device_removed');
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'device_limit_exceeded' }),
     );

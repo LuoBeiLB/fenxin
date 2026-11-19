@@ -53,6 +53,7 @@ describe('业务状态变化 → AuthCache.invalidate', () => {
       };
       const deviceRepo = {
         findOne: jest.fn(),
+        find: jest.fn().mockResolvedValue([]),
         save: jest.fn(),
         update: jest.fn(),
         delete: jest.fn().mockResolvedValue({ affected: 1 }),
@@ -126,6 +127,7 @@ describe('业务状态变化 → AuthCache.invalidate', () => {
       const deviceRepo = {
         delete: jest.fn().mockResolvedValue({ affected: 1 }),
         findOne: jest.fn(),
+        find: jest.fn().mockResolvedValue([]),
         save: jest.fn(),
         update: jest.fn(),
         count: jest.fn(),
@@ -146,7 +148,9 @@ describe('业务状态变化 → AuthCache.invalidate', () => {
       const groupService = {
         dissolveGroupsOnAccountDelete: jest.fn().mockResolvedValue({ total: 0, dissolved: 0 }),
       };
-      svc = new AccountService(dataSource, audit, authCache, groupService as any);
+      svc = new AccountService(dataSource, audit, authCache, groupService as any, {
+    closeSecretChatsBoundTo: jest.fn(async () => 0),
+  } as any);
 
       mockedArgon2.hash.mockResolvedValue('hashed-new' as any);
     });
