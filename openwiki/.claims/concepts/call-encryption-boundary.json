@@ -1,0 +1,248 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:4a3f552d9dcc0c883f225e92f8d25b478569707bf2659b05b2aa070b1868796f",
+  "claims": [
+    {
+      "id": "claim_af3a9ad0c70a41d7acc4e4a1583e3334",
+      "statement": "通话服务端只经手三类加密材料：临时 X25519 公钥 eph_pub（caller_eph_pub / callee_eph_pub）、对 DTLS 指纹的 HMAC fp_mac（caller_fp_mac / callee_fp_mac）与 AEAD 密文 payload（invite_payload / answer_payload），Call 实体对这三类的列注释明确说明服务端只透传不解析、不校验；calls 表没有 call_key、媒体或 TURN 密码列。",
+      "evidence": [
+        {
+          "resource": "repo://src/entities/call.entity.ts#L14-L93",
+          "version": "repo-lines-v1:sha256:7c6cfe47dd52652c992680635649185bc5c7564d78ededa6f3985541a8da4728:eyJzZWxlY3RlZExpbmVDb3VudCI6ODAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1ZjZkNzllNTE3YmNiNzFiYzI3MjQzMGVjOTdhMjQzOGQ2N2E3MGYzOTk1ZjRjOTBjOTExYWM5N2MxMGFmMjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjZTA0Y2QwNTkyYzc1ZmFkN2ZlYzMwZWQ1NzhkMmY1NTFlY2QwMGFmNzU3ZmI0MTlkMGFlYTBlM2Q4MjI0ZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/modules/events/events.types.ts#L288-L343",
+          "version": "repo-lines-v1:sha256:fefd545f85f4ecbe25db4dcb209753a724c988141f61741502fe48434b2fa7e1:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzNGVhMjYxYTJhZjdiODVjYzNhM2Y2N2E2YWI2YmRkOWVhZjcyYTIyOTcwODgxMjgxNDg0NDlkNzNkOTI0MTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmYjg1ZWI1YjgxMzU1YzcwY2Q4NzE2OTdhYzY5NjhlYTUzNDE3ZTk1YzkzYWQ0NjNiNzZlNzFiYjRlMjBlNDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkZmQxM2Y2NTE5ZjlkYjFkNzNiZmM0M2U4Yjk1NzdmZTI1OTAzZTlkNjM5M2RkZDAxYjdkODk5NzU2OWNiMDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_aa4ae30f76e64160b704108d2903025d",
+      "statement": "CallService 只注入 DataSource、EventsGateway 与 MessageService，src/modules/call 目录内不存在任何 decrypt 调用或加密库，因此「服务端不能解密 SDP/ICE」在实现上表现为代码里没有这条路径，而不是只靠约定。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/call/call.module.ts#L1-L20",
+          "version": "repo-lines-v1:sha256:e4f9aef6cdcfdcd12e940fc61b45d34458fc5b57eacc8a4712226fa1ef27fd99:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiZGZkOTQ0MDE3ZGZiNDYxODg3ZDM4M2M5NjZlY2FlN2MwNjA4ZjI2OTZkMTI3NGFlZjA4ZmMyMDA3MDZjMDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmZGI5NTI0NjQ0OWYyOGQxYmU3ZTUwODdiODI4NTIzY2I0NWJiMTQ1YjI5MjhhNzVkNjU2OWIwZDdmNzhiMzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/modules/call/call.service.ts#L40-L60",
+          "version": "repo-lines-v1:sha256:61444f360ac321427c8564f86d6fc66394fa11e56ba8842f9bf993cb94f73f38:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3MmFhNWI5MTUzMzRhZmQwMzU4Y2ZlM2QxZDBhZmUzMGU4MTU5ZjBiZTRjYzFjOGZlZjRhY2UzYjg2MTI4ZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzMmU4Y2IxOTcyY2RhOWMyY2U1ZDJjZjE2OTliOWYyNmM3OGZhMWIzN2M1ZmI2MDI3NGI3NTRmZWIxOTJjMGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0Mzg5OWZlZTI2MTYwMzUyNGVhMTU3ODU5ZmU0MWJhYmYxMjY3ZWI0MGNhOTcyMmRjYTY3MzcyNjVmNTQxNzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlmM2RiZGFlNzhkZGZhNDVlNzhlZWRhYTZmMjRjM2UwZjJiOWFiNzk0NDFjZTE4YmM4NDc5NDBjMDU5N2ExMzIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b5ad5ce2860d4d7894a1cd7ad8212f97",
+      "statement": "通话 DTO 对加密材料只做形状与尺寸校验：payload 上限 64KB、ICE 批次 8KB（换算成 base64 字符后用 @MaxLength 施加），eph_pub 与 fp_mac 用 43/44 字符 base64 正则校验；服务端不验证 eph_pub 是否为合法曲线点，也不验证 fp_mac 与任何指纹的对应关系。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/call/call.constants.ts#L40-L53",
+          "version": "repo-lines-v1:sha256:eafca7d6100dd3a63c7701d11f6b8b67ac8dd8d075e85cabf9ea16ef9d8d10dc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4OWU2NmMwOGZlOTU4NDI2YWY2YTdlODJlM2I0YjVjY2E2MzRlMjhmOWM3Y2IwNGYyYjc0NzYzZThmNzNhMWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5NDFlZjlhY2ZkZmM0MzIwMTY3NTQzNDgzNGEwM2UzN2NhZTJlMmU4ODBmZmRhZmRmYjEzNmNhY2YwMDY0OTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVmM2ZkOWFjYzkyM2FkOTBjMWFhMDc2MmNhNTIyMmQxYTk1YzQ5MjBhMmNlYTY0ZjBlNjE2YWFmMTRmOWI1NDAifQ"
+        },
+        {
+          "resource": "repo://src/modules/call/dto/index.ts#L17-L66",
+          "version": "repo-lines-v1:sha256:d7161b72f71fad5a9a0e8f440ec9643cd1ebcad5941cd88a6d0ec8b9a8abd731:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiOGZlZWU4YjJlMjY1NTQ1YWQ1ZTIzZTEyZTRmOWQ3YzFiNjVhYjQzNTM3ZjFkZThhZmRkMWY2ZWUwMWJlOWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFjN2Y3OTNkYzhkNTNhMjJmMjVhMzJjM2EwZjM3ZDY2MzBhZjU4MDFhYmQ1OTQyMjg4ZWQxYTVmODhkOGUzNjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5MDYzMTI2ODBlZmI5ZmI5YmM1MmY5ZTg5MWI0OTJmOTBjZTFhMzQ0ZjEyMzVlOGFkNTJjYWI4OWRiM2I5MWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_87d4269d3ccf4f2eb7a10c7dc313289e",
+      "statement": "call_key 的派生公式是前后端契约而非本仓库运行代码：服务端只有 CALL_KEY_INFO = 'burnmsg-call-v1' 与 callKeySalt(conversationId, callerEphPub) 两处声明，src 内没有任何运行时调用者，它们的唯一作用是让前端与测试引用同一常量；派生（两路 X25519 组成 64 字节 IKM，经 HKDF-SHA256 得到 32 字节 AES-256-GCM 密钥）完全在客户端完成。",
+      "evidence": [
+        {
+          "resource": "repo://docs/CALL_ENCRYPTION.md#L38-L66",
+          "version": "repo-lines-v1:sha256:fa2e637d7eb81880b86feea68a97431ed8e63525bf80985dd0e701c41c82b1ab:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzYTkzYmQ4ZWYwYmQ2NGVkMjk4OWNmODIwNTcwMzNhM2FkYzg4NGVlZjAwYzdlNjMwYWRjZDU4N2VhYWZiMjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjMTZkNjk1NjhiNjkyMDc4NDQ0MDhiMDI3M2IwYjZlOGU4OTFlZjEzZjNhZjRlNDdlOGFiZDFhNDllYzcxMzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzZWJjZjZjMDBhZGYyZDY2YTc0MGE3YWU3ZDM1NTEwYzJhN2RlM2Y4YTJjNDg4ZTQ5N2Y4MDk4MzM5MmFhYTAifQ"
+        },
+        {
+          "resource": "repo://src/modules/call/call.constants.ts#L55-L74",
+          "version": "repo-lines-v1:sha256:9689082d988dc954a58cffdcf54abeb6a3ce0ff0daee82544db4126dee7dc537:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxOWIwYWU2M2E4MjQ2Mzc1NTZiZWQ5YTdlOTQxMWNmMjhjYzM5ZTkwOGZhZTVmMGNlMzU2NzIwYWI2Yjk2M2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0NWVhY2ZlMWYzNzEzNzRmNzU4ZGIyNDRhYTFjNTgxMDkxMDA3Y2VlNzVjYTdhMzlkOGI5YzBlMWE2NjFiZTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_aa5fb9d783504cf7a0ae04378abacd7e",
+      "statement": "salt 不能使用服务端 call_id：POST /calls 的请求体必须携带依赖 call_key 的 fp_mac 与 payload，而 call_id 要等该请求返回才有；改用 conversationId:callerEphPub 后主叫发请求前即可派生，被叫从 call:incoming.eph_pub 复算出同一 salt，且每通电话因临时密钥新生成而唯一。服务端从不校验 salt，因为它没有计算 call_key 的材料。",
+      "evidence": [
+        {
+          "resource": "repo://docs/CALL_ENCRYPTION.md#L55-L66",
+          "version": "repo-lines-v1:sha256:2acb1be48f854400f4ad527d9e0f9d62519f550a21a48c95b5ec9311a4edb9ff:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3Y2RkNDE0ZmVhN2FiMjFkYmE1ZDU0YjI0YTNjMTBhZjllZGJkYzNlZGI5YzIzNjdkMDRlZmQzYTc3YWQxMTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzZWJjZjZjMDBhZGYyZDY2YTc0MGE3YWU3ZDM1NTEwYzJhN2RlM2Y4YTJjNDg4ZTQ5N2Y4MDk4MzM5MmFhYTAifQ"
+        },
+        {
+          "resource": "repo://src/modules/call/call.constants.ts#L64-L74",
+          "version": "repo-lines-v1:sha256:cebbafc1cbe9e65a7b21b11800b3e4949ed448c38b267182891669c2bfe0921b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxMWQ0Mjk3ZTIzOWUwNDFjZGRiMWM4MGUwNGQyZDFiODM0MTgxMTIwNjg0ZGQzZmE3MTViZDZhNTc4YWI2NDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU1MDlmNmRlOGNkMmU0ZmZmNjFmNzU3ODUwYTBiYzI4OGE0NzQ0Nzk1YjQ3MWNmNjZlMDlmZTY1ZGIxZjViMWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6c083916f9db4e15a3066a58817997c5",
+      "statement": "salt 没有对应的数据库列：它是由 calls 表的 conversation_id 列与 caller_eph_pub 列推导出的字符串（conversationId:callerEphPub），服务端保留这两个输入只是为了继续转发，而不是为了自己派生密钥。",
+      "evidence": [
+        {
+          "resource": "repo://src/entities/call.entity.ts#L27-L60",
+          "version": "repo-lines-v1:sha256:0b29f4272aee55a0ee1f0a2b4be3fd223d602fc48b217efa40d42b602202a071:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwZDA5Yjg1NzJmYTlkZGQ1ZGFmOGMwMGQ1ZGFjZmU4Y2NhODJlNTBlYTIyNjgyMGNhOWY0ZTFlNDdmZDc3NWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJmOTY2M2Y4ODhjMjc5OTQ3YWZmNWIyYmU2NTZjNGRmNmZhNTE4Y2EzMTU5NDQ4YjBjOGZkMDRiN2M1ZGYxMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExMWVlYWE3MGU4ZGRhMTk4MWU5MTIwOGY2Mjc1YWU3MjIxOTA3Yjk1ZWE3NGI3ZDc1YzhkZTM5OGI0NjFmMjcifQ"
+        },
+        {
+          "resource": "repo://src/modules/call/call.constants.ts#L64-L74",
+          "version": "repo-lines-v1:sha256:cebbafc1cbe9e65a7b21b11800b3e4949ed448c38b267182891669c2bfe0921b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxMWQ0Mjk3ZTIzOWUwNDFjZGRiMWM4MGUwNGQyZDFiODM0MTgxMTIwNjg0ZGQzZmE3MTViZDZhNTc4YWI2NDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU1MDlmNmRlOGNkMmU0ZmZmNjFmNzU3ODUwYTBiYzI4OGE0NzQ0Nzk1YjQ3MWNmNjZlMDlmZTY1ZGIxZjViMWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6729d72515ec49efbb5a9a05c5c08dff",
+      "statement": "因为 callKeySalt 做的是字符串拼接，服务端必须把客户端送来的 eph_pub 逐字符原样转发（create 存 dto.eph_pub 并在 call:incoming 中原样发出，accept 同样原样转发 callee 的 eph_pub）；若在服务端做 base64 归一化或重编码（如 keys 模块 normalizePubkey 剥离尾部 = 的做法），两端 salt 会分叉、派生出不同 call_key，症状与真实的中间人攻击无法区分。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/call/call.constants.ts#L64-L74",
+          "version": "repo-lines-v1:sha256:cebbafc1cbe9e65a7b21b11800b3e4949ed448c38b267182891669c2bfe0921b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxMWQ0Mjk3ZTIzOWUwNDFjZGRiMWM4MGUwNGQyZDFiODM0MTgxMTIwNjg0ZGQzZmE3MTViZDZhNTc4YWI2NDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU1MDlmNmRlOGNkMmU0ZmZmNjFmNzU3ODUwYTBiYzI4OGE0NzQ0Nzk1YjQ3MWNmNjZlMDlmZTY1ZGIxZjViMWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIifQ"
+        },
+        {
+          "resource": "repo://src/modules/call/call.service.ts#L76-L113",
+          "version": "repo-lines-v1:sha256:3454731169b4165eaeca1d7bb6ee42e33122990e14b5fedbda36f2c2de0a321e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlNTk0ODgyYTE2OTUxNzVjNzhmZDYwNzFmOWVjODg3N2UxNWNhNmM2MTk0NTVmMTA3OGEyMGM2NGFjZTk5ZDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4YTQ5MDQxYzYxMjdlYzczYTI5ZTEwZGE5MTgyNjk4ZTc5MGRiMDdiYjI0OGQ3NmU1YzcxNDAwNjgyNzU3N2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFiMWFlMGZhMjcyNDk2MjBiNTgyMjgwZmNkZGZmZWZjN2ZiNWEyZWNkMDJmNmI3ZGZlYTczNDI2ZDEwMDc0OWMifQ"
+        },
+        {
+          "resource": "repo://src/modules/keys/keys.service.ts#L15-L17",
+          "version": "repo-lines-v1:sha256:033efec52719f852012d9c182ce2ec4a5205c13dd4760bc1c11c54546879bec2:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmZlODBiMWUxMjZjNDE5ZmI2OGQ5N2ZhYzEyNDhhNDYzMTg5MjI0ZDhhNDI1ODY0NDM2YTRjNGEzMzM2YjQzYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDA5ZmVkMWUzZDQwMzVlMzkzZDQzMjNkYjMzYWI0MTExMGJjY2YwOGRhMzQxYmQ3OTFjYWRjMjhlYzllNmQyNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTJmY2NmNjk0NjQ0MzVhZDNlNDhhZGVjNzUzODVlMWMyMTVlM2IwZDQyNmQzNzJhNDQ5NzE5ZjMyNDIzMzFmZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_bdaf61765bcf48708ca198c88704aebe",
+      "statement": "fp_mac 是发送方对自己 DTLS 指纹做的 HMAC-SHA256(call_key, \"fp:\" + 指纹)，服务端把它写入 caller_fp_mac / callee_fp_mac 并原样放进 call:incoming / call:accepted，既无法验证也无法生成，校验责任完全在接收方。",
+      "evidence": [
+        {
+          "resource": "repo://docs/CALL_ENCRYPTION.md#L45-L64",
+          "version": "repo-lines-v1:sha256:991de76e374f1419a6a1b21ad7e7a9e23beaec337b7f8d6e0b90d3947daa7741:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjliYTkyZjEzOWZiZTg4NTBkZGU3NDY2MTg1OGEwYjUyYjM5ODc3ZGNhYTAwMzNkZTM0NDFiMGFjYmJiNjI1YzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgxMjJmYjExYzQyNjQ5YTZmNGQ3ZmI3ODdhOThkYzExZWY0ZjI3Y2RhODhkNzJkOWE2M2YwOTMzZTI5OTc2ZWEifQ"
+        },
+        {
+          "resource": "repo://src/entities/call.entity.ts#L62-L72",
+          "version": "repo-lines-v1:sha256:7a6d4317ff2f2cda1c0fee85bb268b847e4caa6a90ade1d180f335154acdff31:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiMWRmMmM3NmVjMjY5ZjQzOGM2YjkzZmUzYjhlZmUzZjVmNTk1NTE2N2UwZDcxMGNmYTJmYTRlZmVjODk3MzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmMzZjOTgzOWYyOGI2OWI1MTAzYTY4OTBlNDQ2MjQ2MWJhY2ZmNjMxNDA2MGVlZTE5ZDc0NTk3ZWRjN2Y2MzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkZTI0NjBlMjNjMTVlMzljNTI1MmYxMmRjMDBmMDAxMTk0ODUxNjlhYjZkNjdlODUxMzU1YzQ4MDAxMjEzYjQifQ"
+        },
+        {
+          "resource": "repo://src/modules/call/call.service.ts#L273-L305",
+          "version": "repo-lines-v1:sha256:3312f2d015b401d28076fea5887bb167bed810eae04fa84d89770506e8197aa8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkYjc1NTIyMjFmZGQyZDUxZDhmZWI1OTZhMjA0ODAxODgzYzVlYzNiMTc4NGNhYmQ3MDk3OWYxYThmMGNhY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3YThmZjdmNmY2OWUwZGFmMDQ4YjMyOGZkODc3MTFlM2I2NzAyYjA5ZTU5Y2JiN2QxODQxMDVhYzcwY2JjNGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1MDViNjJmYzE0ODVjZWY5ODdjOGExODc1MTcyNTM2Nzc2MDM5NjZhNzczYjMwNmNhNDAwYTg3YzQzZjg2ODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwZDUwZDU2ZWIxMmFiNmRlZDk4NTM4YWZkZThhMDkzOTU1MmI1MWI5NzRlOWI1OGEwNDk0ZTJlODY5YjM2ZDEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_52d7de7b97d247e2b00e03031ea9e58d",
+      "statement": "通话 WS 契约里没有明文指纹字段：WsCallIncomingPayload / WsCallAcceptedPayload 只带 eph_pub、fp_mac 与加密 payload，因此指纹只能从解密后的 SDP 的 a=fingerprint 行取出，正确校验顺序是解密 payload、取指纹、HMAC 比对 fp_mac、通过后才 setRemoteDescription；docs/CALL_FRONTEND_REFERENCE.md 示例中使用 incoming.fp 属于与当前线上契约漂移的设计稿写法。",
+      "evidence": [
+        {
+          "resource": "repo://docs/CALL_FRONTEND_REFERENCE.md#L120-L175",
+          "version": "repo-lines-v1:sha256:5af13b548b553a091d2630f1638fe8e4c4576a5e2a0b4c3580033d82089b3d5c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0NGRkNDBmNGRjM2ZjZTFkMjFmOWJhYmNlOTM3YWMzZjljZTEyMTE3OGZlMWYxYmM1Y2E1MTdkOGMzNGJkNzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyMzUyNTg5YzM0ZDNjNjA2ODU5MzFiNmVjYzRkNTA5OTFhN2M1NmM4ZmJhMjg5NDExNDY1NzY5MDI3MmNhYzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2NzcwNzAyMDg4ZmUxNjFlZTVlYzlkZTY0OWU4NzQzOTY4N2YwNzFjZjhmMzk3NWU2NDg0ZjZmOWEzZDkyNjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkYjAzYmNmNzVmODJkNzFlNzRkM2I4OTFjZTA1MjFkNzM2MTZjNzFkMzIwNTYyNWExOTk3ZmU3YzU3OTY5MDcifQ"
+        },
+        {
+          "resource": "repo://src/modules/events/events.types.ts#L288-L343",
+          "version": "repo-lines-v1:sha256:fefd545f85f4ecbe25db4dcb209753a724c988141f61741502fe48434b2fa7e1:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzNGVhMjYxYTJhZjdiODVjYzNhM2Y2N2E2YWI2YmRkOWVhZjcyYTIyOTcwODgxMjgxNDg0NDlkNzNkOTI0MTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmYjg1ZWI1YjgxMzU1YzcwY2Q4NzE2OTdhYzY5NjhlYTUzNDE3ZTk1YzkzYWQ0NjNiNzZlNzFiYjRlMjBlNDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkZmQxM2Y2NTE5ZjlkYjFkNzNiZmM0M2U4Yjk1NzdmZTI1OTAzZTlkNjM5M2RkZDAxYjdkODk5NzU2OWNiMDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bca1f19847a445228af111f397ab29d7",
+      "statement": "fp_mac 能挡住信令服务器替换 SDP 中的 DTLS 指纹或重放另一通电话的 payload，但挡不住首次信任之前 IK_peer 被替换——那时两端会派生出与中间人共享的同一把 call_key，MAC 校验照样通过；且服务端无法区分校验失败与真实攻击，因为它只看到客户端发来的 hangup 或最终 missed 状态。",
+      "evidence": [
+        {
+          "resource": "repo://docs/CALL_ENCRYPTION.md",
+          "version": "repo-file-v1:sha256:cb95d5b76d4313572203973f33d23d8a0b3c994c225bd984dbcd53326cbc09a9"
+        },
+        {
+          "resource": "repo://src/modules/call/call.service.ts#L446-L470",
+          "version": "repo-lines-v1:sha256:040237669aa11cd674bdf47fa2ced309c1c09febbfe341f51a948a2680cf0603:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNkNzMxOWFiOTI1NjQ1YmUxNTI4Zjk1YTI1OGVlMmJmYmUxY2JlMGExYmM3MGM5ZjEzYjQ1OWQxMmRkZDdkZmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzNzNmZjc0NGNmYzlkNWYwMTkyYjMwYTM1ZjcwZWVhODI3NGQ3NTgwY2Y0MGI4NDQzMDI2MjNiZDllNjE1ZTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxYzhiYzExNWU4YjlmYWVmMzYyZmJjYjA0NWNiN2U3ZTk1OTNkZGIzMmYzNzZjODVhNDVkOWE2YjA5NThjMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwOTQ2NTBjZGVhNjhkM2Q4Yzc0ZGY0Y2Y4MGYxMzc5NWMwMWI1OTg0ZmI2M2UzMjM1ZjgwYjQ1YTU0OWQyZmEifQ"
+        },
+        {
+          "resource": "repo://src/modules/keys/keys.service.ts#L100-L110",
+          "version": "repo-lines-v1:sha256:330073a4d8e3f6226374d1686da2e05e8582165ccc7eb890fd74cbfd22c938f5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExMjY5OTljODQ5Y2E0N2NhYTM5NTExZWQ4ZjljMTZmYzQxNThmYmI3Mzc1OGZiNTA1MzJkOWFmNTFlNTFiYWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5MWNjZjllNGY4YjFkNTcxZmU3MmQ1NWQ0MjUwYTY2NWFjZDYwZDU2NmY5MjQwMTgzMDA5NjYyMDZmMDBjZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0ZTg0MTc0M2U5NWEyYWUwYTk4ZjdjNWFmODkzNDFlZGJkOTI2Yzc4Y2I4YjFlNGZiZDZlYWIwMzVlN2EyZDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8257c694f0fe4e0fbb49fac8a0992fd9",
+      "statement": "GET /calls/:id 返回的 CallView 由 toView() 逐字段构造，只含 id、conversation_id、kind、state、两组 user/device id、end_reason、三个时间戳与 computed duration_seconds，六个加密协作材料列一个都不在响应里；因此重连只能对齐状态，客户端丢失内存中的 call_key 后无法从服务端找回，只能重拨（新临时密钥、新 salt、新 key）。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/call/call.service.ts#L554-L578",
+          "version": "repo-lines-v1:sha256:d3f10eb9f84d0698d6b268ad9d51b2c785b668987cf07a21de3ce60ef63a561e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1ZjVlOTk3OGQ2MGRlNjJhZjQxNDQxMzQ3ZDExOTVkYTc3MjBlZGYwN2EzYTBmNmMxZDY2ZDYwZjU0ODVkODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhZDhhNmY4YjIwZTQ2MTEyMTFiYzIyZTZkMGZiNGQxY2Y1M2UzMzEyYzllZGJjYWY5MjcwM2VmMzM5MzAwNjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/modules/call/dto/response.ts#L1-L45",
+          "version": "repo-lines-v1:sha256:93413b4242a1c80a45a108902534fd7a9368c7f677607ce4e4a4da389e4d61dc:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4ZWM2NmFiNGQ3YTdlM2ZlYzUzMjk2YWE4ZTM5OTMzYjc0ZTY2ZjI2MGE0NzQ5Mjk2ZThiOTg1ZWM1NGJlMWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkODI2M2IxYTk2ZTYwMmI4Nzg4MGFmMjEwMzJjZGZiYmE3MDc3N2JhZDczNzI0Njc5ZGEzYWVkM2JiMmY4OTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBjMDBmZWE5ZGMyOTA1YzBjZWE1ZGM1NGEyNGFhYjA2ZDRiOGVjM2E3ZTg3YjVlNzgyNDZkZmMxNjgxNTNhMWUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c7b31e1d68204288977a359924722c5f",
+      "statement": "通话日志只记录元数据（call ringing 带 id/kind/conv、call active 带 id、sweep 计数、记录写入失败的告警），从不打印 payload、fp_mac 或 eph_pub；TURN 侧 TURN_SECRET 只在 issue() 内存中参与 HMAC-SHA1 计算，临时凭据每次现算、不落库、不进日志，只返回给请求者本人。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/call/call.service.ts#L110-L110",
+          "version": "repo-lines-v1:sha256:ec46c234e204cebb33eceea5dc1d9b3da01b805fdbb1e5b647212eca88b72595:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWM0NmMyMzRlMjA0Y2ViYjMzZWNlZWE1ZGMxZDliM2RhMDFiODA1ZmRiYjFlNWI2NDcyMTJlY2E4OGI3MjU5NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWM0NmMyMzRlMjA0Y2ViYjMzZWNlZWE1ZGMxZDliM2RhMDFiODA1ZmRiYjFlNWI2NDcyMTJlY2E4OGI3MjU5NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzg1ZmE4ZjE3ZGI1ZDVkZGRkYWU5ZDM1ODM4NjE5ZjZmMTljMWM4NzJlZmUzOGEzMzA0MDViZjA5NjIzZjk3NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmM0MGJhMTY3MTNlNmMyY2Q5YjZjMGVkM2I4YThhZDkwODRlYjAzZTAyOTM3MTNmNjlhZjhmMTNiMjRhMmE4ZCJ9"
+        },
+        {
+          "resource": "repo://src/modules/call/turn.service.ts#L60-L95",
+          "version": "repo-lines-v1:sha256:a955458216416b6ea829e41400c881f3851221a36ad56575e4e479eb15391c9a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjMmYwNmFmZGY0Y2Y0YTFhNjQyNTAxYWJkMmJjN2IxMjY0NDY2NWM0ZDIwNTY3OGU3NTViM2ViNGUwZmIyYjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyZDkwY2I2ZThkYjQzNTgzNzZhYTRkNDk4NjM3ZTcxODhmN2Q3Mjc1ZDMzZjhlODZlZWVkMmE2N2I0OGNkYWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_043ffb8e02b8423296ce6712986f1baa",
+      "statement": "ICE 候选完全不持久化：ice() 只校验参与者与通话处于 ringing/active，然后把加密 payload 原样推给对端设备（call:ice），服务端既不解析也不写库。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/call/call.service.ts#L319-L332",
+          "version": "repo-lines-v1:sha256:d3dced5628cbd3c775db686c3a6e5e14adda2337f00a324ca3f247b93decf0df:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1YTg2MGE5ODY5MThiYWQ1Yzc5OTdiZmNhMzZmNjJlNzQ2ODg1N2YxOThkNTJkMmY5MWM5MzEzMDE3NDFlYWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxYjhiODMxMzE0ZDYzZGYxM2U0NGRkZjEwMGZmMzg4MjBmNDg0YjljZGI2ODM1NWI1Yjk5NzdhMmJjYWMwZTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgwNjY0ZmNmOWJlZjZhMzMxMTNjMjdkZTViMmNmY2JjMTk5NGY3ZDU5YjA4ZGI3ODJmYzMzMzQ3YmE2NWI2YzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlMTJiNjExODk0M2UzMGMwMDY4MzNlNzgxNjMwYTUzYjMyZjQxN2VmNWY5Nzk1YzNmMTJmMzMwODAyNGM1ZDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_00991f420f7a4839a7327e4663fa5c95",
+      "statement": "每次通话收尾（finish() / markRejected()）都会调用 writeRecord() 写一条 type='call' 的普通消息摘要（如「语音通话 · 01:23」「视频通话 · 未接听」「视频通话 · 已拒接」），内容含通话时长但不含通话内容，写入失败只告警以免影响信令主流程；该记录作为普通消息随会话焚毁或私密会话关闭一起销毁。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/call/call.service.ts#L503-L534",
+          "version": "repo-lines-v1:sha256:b90c3672f455fce4504308844f966149efe33fa7d8b799998c25e48730ad5b51:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5MjZhYmI4ZGE0MTk1NTRjNGQ3MTRhZGNjYWI2YTJiZTAxZGNhNTY3OGZhMzVhMjc1NjJhOTJiMjYzNTRiMzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhMTA0ODc0MzMzZTQyMzdkZDliMGRjOTkyNTgyMWU3ODAyNmY0MDYxYjU1MzI4OGFjNWU0MTdhM2U2ZmE3YmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkZjc1OTU2ZGYyMWY4MGE5NzZiNDQyNTU0OWI4M2IwZTdmMTYzZTNjNmMyYzhjNjQzNGE0MTVhNzUwZjg2ZmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlNDM5NjI2N2FlZDEwNTA2NjAxZWQzMzgxYmMwODQ3NmNkNjY4NjdhYmM0MzJlZTMzOWQwZmI4ODVmN2E0NDcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f3114095fa9543439448f40050dc234b",
+      "statement": "媒体走 WebRTC DTLS-SRTP 端到端加密，但配置 TURN 时中继能看到源 IP、端口、字节数与时序；TurnService 刻意不内置任何第三方公共 STUN（公共 STUN 会暴露公网 IP、端口与呼叫时间），未配置时返回空地址列表、只保留 host 候选与 turn_enabled=false。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/call/turn.service.ts#L8-L60",
+          "version": "repo-lines-v1:sha256:c45816a0eb148bf50f41482feb48fb01373bc4ca52e46186956c83d2ff7ac562:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjYTZlNWM0MTg0OWY1NzFmMjM2YWU4ZDk0ZjQ3ZWJiZTVkOTc5MDU4YzE2ZTk1OWMyZDFmZGI1MGIwNGQ4MmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjMmYwNmFmZGY0Y2Y0YTFhNjQyNTAxYWJkMmJjN2IxMjY0NDY2NWM0ZDIwNTY3OGU3NTViM2ViNGUwZmIyYjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE0MGQ5ZmU5ZTU3NDg1ZTc5NjYxYTEyYTY0YmIxYTI2OTFlNDBlODlmMjY2YTcwNDcxYzE4MjBmYTQ4ZmM1NWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY4NzMwMzJiY2I1MTdhYzdkN2JkMzFiZDg5MDkxOGQ4MGFjM2EzYmI0OTEyNTg0MDBjZTRhZGJhYzVkYmM5ZTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4dc2b0b57fd94f0d8b65c9639f3c8b21",
+      "statement": "服务端授权判定与加密可行性是两件事：create() 只校验会话成员、会话是否为 1:1 私聊、私密会话是否绑定本设备与双方是否忙线，因此普通会话（e2e_mode = 0）的 POST /calls 会成功，但 keys 接口对该会话直接 400，客户端拿不到 IK_peer 就无法派生 call_key——这类组合只能由前端在入口处拦截，不能在服务端补密钥材料。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/call/call.service.ts#L145-L175",
+          "version": "repo-lines-v1:sha256:2c9658fe0bf34572a85d677897e58ce7d315b6bee4728fed73be80027f30728a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0NWNhMDhiZmE5NTYzM2M4ZWRiZmFhMTNlNjdjZDlhNzliNzc0OTU5MTRjNDM3MzdjMWJkOWNhOWRlMzM1MzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzYzkzMzBhYzZiN2ZjY2E2OTQwODBkMTczN2NjNTJjZmM2YTY5ZmU3MDQyMzBkMDdmYWJhMzQ5ZjczNjdmZDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhNDE1MTY4ZTIxMmJkZTY0ZjllZDQyNzc3NGY2YjE1ZjQ4YjM3OWFhNjNlMGE3MTdkNTM1Nzk3YTRhMmU4ZjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNkMGY5N2NlNTM1ZGNkODExZjI0NzRkYjE1MjgxZDA4MDFjOTVhOTIwYzc5NTRkNWFjNWRmZDgyZDVmNTdjMmEifQ"
+        },
+        {
+          "resource": "repo://src/modules/keys/keys.service.ts#L100-L110",
+          "version": "repo-lines-v1:sha256:330073a4d8e3f6226374d1686da2e05e8582165ccc7eb890fd74cbfd22c938f5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExMjY5OTljODQ5Y2E0N2NhYTM5NTExZWQ4ZjljMTZmYzQxNThmYmI3Mzc1OGZiNTA1MzJkOWFmNTFlNTFiYWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5MWNjZjllNGY4YjFkNTcxZmU3MmQ1NWQ0MjUwYTY2NWFjZDYwZDU2NmY5MjQwMTgzMDA5NjYyMDZmMDBjZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0ZTg0MTc0M2U5NWEyYWUwYTk4ZjdjNWFmODkzNDFlZGJkOTI2Yzc4Y2I4YjFlNGZiZDZlYWIwMzVlN2EyZDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4f02fb919f6943f494a94bba01801843",
+      "statement": "修改 CALL_KEY_INFO 的值或 callKeySalt 的拼接格式会使所有旧客户端派生不出同一把 call_key，症状表现为客户端报「通话密钥校验失败（可能存在中间人）」并在运维上难以与真实攻击区分，因此这两个契约必须保持稳定，换代只能通过新增版本化 info 值加双读窗口的方式。",
+      "evidence": [
+        {
+          "resource": "repo://docs/CALL_FRONTEND_REFERENCE.md#L40-L50",
+          "version": "repo-lines-v1:sha256:39ad411579211b0d3053f20fc4fffcb601f88106f37b8b72335400704df79d21:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExNzMxZGQwNzdjOTA4NjE2MzBkMTgzZmRkNGM1ZDZiYzlmYmFkMTBhZDQ4MDRkMzBjZjAyYmI2YWY4OTI1M2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRjZTkxZWM0Zjk3OTYyM2JlZWQ2MTJlMDVlNTY1YWQ5YmNhMzE2NDM0NzA5OTkzYmIzOWU0NjIzODQ4YWY2MjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3YmY3YjZiMjVlY2UxNWVjYTA5ZTU4NzZmNjRmNTU0NTQzZDFiODY3Nzc0YTc1NWM5ZjJmMGM4OWYzZTkyMGYifQ"
+        },
+        {
+          "resource": "repo://src/modules/call/call.constants.ts#L55-L74",
+          "version": "repo-lines-v1:sha256:9689082d988dc954a58cffdcf54abeb6a3ce0ff0daee82544db4126dee7dc537:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxOWIwYWU2M2E4MjQ2Mzc1NTZiZWQ5YTdlOTQxMWNmMjhjYzM5ZTkwOGZhZTVmMGNlMzU2NzIwYWI2Yjk2M2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0NWVhY2ZlMWYzNzEzNzRmNzU4ZGIyNDRhYTFjNTgxMDkxMDA3Y2VlNzVjYTdhMzlkOGI5YzBlMWE2NjFiZTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-02T05:22:49.699Z"
+  }
+}

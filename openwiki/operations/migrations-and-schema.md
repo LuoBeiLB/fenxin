@@ -1,14 +1,16 @@
 ---
 type: operations-guide
 title: 数据库迁移 — 幂等迁移规范、执行与生产回填
-description: 本服务如何用 TypeORM 迁移独占表结构所有权：迁移文件命名与 13 位时间戳约定、强制的 information_schema 幂等探测、down() 与分批回填要求、CLI DataSource 与运行时 DataSource 的差异、typeorm_migrations 记账与 DB_SYNC 事故的真实后果及自愈方式，以及生产执行/验证/回滚流程。
-tags: [migrations, typeorm, mysql, schema, db-sync, operations, idempotency]
+description: 本服务如何用 TypeORM 迁移独占表结构所有权：当前 16 个迁移的命名与 13 位时间戳约定、强制的 information_schema 幂等探测（以最后一个 AddCalls 为例）、down() 与分批回填要求、CLI DataSource 与运行时 DataSource 的差异、typeorm_migrations 记账与 DB_SYNC 事故的真实后果及自愈方式，以及从未跑过迁移的生产库如何执行、验证与回滚。
+tags: [migrations, typeorm, mysql, schema, db-sync, operations, idempotency, calls]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-10T06:51:51.918Z
+    at: 2026-12-02T05:22:49.699Z
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
+  - id: openwiki-source-bb1ebe868e35e9e500714501
+    resource: repo://Dockerfile
   - id: openwiki-source-bc1cdb33efff8d43749a8a47
     resource: repo://docs/DEPLOY_HANDOFF.md
   - id: openwiki-source-da98711f041c9085ed5ed1c7
@@ -17,6 +19,8 @@ sources:
     resource: repo://docs/MIGRATION_RUNBOOK.md
   - id: openwiki-source-88236bd126200fb9031d54c3
     resource: repo://docs/migration-20260904-messages-fulltext.sql
+  - id: openwiki-source-50e7d5b0c919fbaedb622245
+    resource: repo://docs/TEST_REHEARSAL.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
@@ -39,22 +43,24 @@ sources:
     resource: repo://src/database/migrations/1768200002000-DropUserKeys.ts
   - id: openwiki-source-20d6f300c66705d296838be1
     resource: repo://src/database/migrations/1768200003000-AddTypeormMetadata.ts
-  - id: openwiki-source-8dd6703efa1f1302745c7dbe
-    resource: repo://src/database/migrations/1768200004000-AddDeviceUaFields.ts
+  - id: openwiki-source-0b835da2a1363844e36bb071
+    resource: repo://src/database/migrations/1768300000000-AddCalls.ts
+  - id: openwiki-source-e18a142351fdc06d175ff04f
+    resource: repo://src/entities/call.entity.ts
   - id: openwiki-source-9f991ebb83807504634c9aa6
     resource: repo://src/entities/conversation.entity.ts
   - id: openwiki-source-d4189bbeecb62806cb297b5a
     resource: repo://src/main.ts
   - id: openwiki-source-1472414fc0b326cfe44482d9
     resource: repo://src/modules/message/message.service.ts
-generated: { by: "openwiki/0.9.0", at: "2026-11-10T06:51:51.918Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
 ---
 
 # 数据库迁移 — 幂等迁移规范、执行与生产回填
 
 在这个仓库里，**表结构的唯一合法所有者是迁移文件**，不是实体装饰器。实体（`src/entities/*.entity.ts`）只描述「运行时怎么读写」，迁移（`src/database/migrations/*`）才描述「库里到底有什么」。这个分工只有一个前提：`DB_SYNC` 恒为 `false`。一旦有人把它打开，TypeORM 的 `synchronize` 就会按实体重写表，把迁移建立的索引与生成列删掉（见下文《DB_SYNC 事故》）。
 
-本页讲三件事：写迁移必须遵守的规范、迁移在哪两条执行通道上跑、以及生产上「备份 → 跑迁移 → 验证 → 切容器」的具体步骤。发布编排本身见 [部署与发布](deployment.md)，实体与索引服务的查询路径见 [持久化模型](../architecture/persistence-model.md)。
+本页讲三件事：写迁移必须遵守的规范、迁移在哪两条执行通道上跑、以及生产上「备份 → 跑迁移 → 验证 → 切容器」的具体步骤。发布编排本身见 [部署与发布](deployment.md)，实体与索引服务的查询路径见 [持久化模型](../architecture/persistence-model.md)，`calls` 表的加密边界与「服务端只透传」的约定见 [通话加密边界](../concepts/call-encryption-boundary.md)。
 
 ## 一、两条 DataSource：CLI 与运行时的分工
 
@@ -71,7 +77,7 @@ generated: { by: "openwiki/0.9.0", at: "2026-11-10T06:51:51.918Z" }
 两条关键事实由此导出：
 
 1. **应用进程永远不会执行迁移。** 运行时配置里没有 `migrations` 数组，所以「重启服务会自动补表」是不可能的 —— 结构变更必须先由人（或发布流水线）用 CLI 通道跑完，再启动新镜像。
-2. **CLI 通道不能用应用的生产依赖跑。** `package.json` 的 `typeorm` 脚本是 `typeorm-ts-node-commonjs -d src/database/data-source.ts`，需要 `ts-node`（devDependency）与 `src/`；而生产镜像只保留 `dist/` + 生产依赖。因此生产执行命令是编译产物直连：`node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js`。
+2. **CLI 通道不能用应用的生产依赖跑。** `package.json` 的 `typeorm` 脚本是 `typeorm-ts-node-commonjs -d src/database/data-source.ts`，需要 `ts-node`（devDependency）与 `src/`；而生产镜像在 builder 阶段执行 `npm prune --omit=dev`，runner 只保留 `dist/` + 生产依赖。因此生产执行命令是编译产物直连：`node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js`。
 
 `data-source.ts` 头部注释里还残留着 `pnpm migration:run` 的写法，**实际包管理器是 npm**（仓库只有 `package-lock.json`），照抄注释会失败。
 
@@ -82,16 +88,16 @@ src/database/migrations/<13 位时间戳>-<PascalName>.ts
 ```
 
 - 类名是 `PascalName + 时间戳`，并且必须显式设置 `name` 属性（例如 `name = 'BurnV6SoftDelete1767800000000'`）。`typeorm_migrations.name` 列存的就是这个字符串，**改名等于让 TypeORM 认为它从未执行过**。
-- TypeORM 按时间戳升序执行；时间戳相同则按文件名排序。仓库里已有两组「同前缀不同千分位」的迁移（`1768200000000` / `1768200001000` / … / `1768200004000`），这是正确做法：同一批功能连写多个迁移时，按 +1000 递增，而不是挤在同一个时间戳上。
+- TypeORM 按时间戳升序执行；时间戳相同则按文件名排序。`1768200000000` / `1768200001000` / … / `1768200004000` 是同一个功能连写五个迁移的例子：按 +1000 递增，而不是挤在同一个时间戳上。
 - 已合入的迁移文件**视为不可变**。要改结构就新增一个迁移，绝不回头改老的 `up()`。理由不只是「记录已存在」：`typeorm_migrations` 里已有该 `name` 的记录，改文件不会重跑，只会让不同环境的库结构产生静默分歧。
 
-目前迁移链共 15 个文件，跨度从 `1709000000000-AddDestroyReceipts` 到 `1768200004000-AddDeviceUaFields`。注意 `1709000000000` 这个时间戳明显早于其余（2024-02 量级），说明它当初是补写的；它仍然排在最前面执行，这解释了为什么老库「第一次跑迁移」时它是第一个。
+当前迁移链共 **16 个文件**，跨度从 `1709000000000-AddDestroyReceipts` 到 `1768300000000-AddCalls`（V7.0 建 `calls` 表）。注意 `1709000000000` 这个时间戳明显早于其余（2024-02 量级），说明它当初是补写的；它仍然排在最前面执行，这解释了为什么老库「第一次跑迁移」时它是第一个。文件数、末位迁移名与「最后一个执行的迁移」这三件事，`migration:show` 与 `SELECT COUNT(*) FROM typeorm_migrations` 都会告诉你 —— 文档里写死的常数会过期（见第九节）。
 
 ## 三、铁律：每个 `up()` 都必须幂等
 
 > 任何表结构变更（建表、加列、删列、改类型、加索引、删索引、删表）都必须写成迁移文件，不允许「上线前手工执行 SQL」，不允许只改实体不写迁移。
 
-幂等不是风格要求，而是本仓库的历史决定的：**生产库里绝大多数表最初是 `synchronize` 建出来的**，`typeorm_migrations` 在很长一段时间内根本不存在。因此老库第一次 `migration:run` 会**从头重放全部 15 个迁移**，其中大量对象已经存在。没有幂等守卫，整个批次会在第一条 `Table ... already exists` / `Duplicate column name` 上中断 —— 而且中断点在中间，已执行的记录已提交，剩下的全是待执行，状态会变得很难解释。
+幂等不是风格要求，而是本仓库的历史决定的：**生产库里绝大多数表最初是 `synchronize` 建出来的**，`typeorm_migrations` 在很长一段时间内根本不存在。因此老库第一次 `migration:run` 会**从头重放全部 16 个迁移**，其中大量对象已经存在。没有幂等守卫，整个批次会在第一条 `Table ... already exists` / `Duplicate column name` 上中断 —— 而且中断点在中间，已执行的记录已提交，剩下的全是待执行，状态会变得很难解释。
 
 ### 幂等探测的标准写法
 
@@ -104,6 +110,45 @@ MySQL 8 没有 `ADD COLUMN IF NOT EXISTS` / `ADD FULLTEXT IF NOT EXISTS`，所�
 | `hasIndex` | `information_schema.statistics` + `table_name` + `index_name` | `CREATE INDEX` / `ADD KEY` / `ADD FULLTEXT` / `DROP INDEX` |
 
 `information_schema` 把 **唯一键也当索引**，所以 `hasIndex('conversations', 'uk_e2e_pair')` 对 `ADD UNIQUE KEY` 同样有效。
+
+### 范例：`AddCalls` —— 对象级守卫 + 真实 `down()`
+
+[`1768300000000-AddCalls.ts`](../../src/database/migrations/1768300000000-AddCalls.ts) 是当前链上的第 16 个、也是最新一个迁移。它只做一件事：`CREATE TABLE calls`，**不 ALTER 任何既有表**，所以对存量库是纯增量（发布时不会因为它在重建大表而卡住）。表里只存通话的**信令与状态**：加密后的 SDP/ICE blob、两端临时公钥与指纹 MAC、`state`/`end_reason` 与时间戳；**不存**媒体流、`call_key`、TURN 密码或任何明文通话内容。
+
+```ts
+export class AddCalls1768300000000 implements MigrationInterface {
+  name = 'AddCalls1768300000000';
+
+  public async up(qr: QueryRunner): Promise<void> {
+    if (await this.hasTable(qr, 'calls')) return;   // 已存在（synchronize 建过 / 重复执行）→ 幂等跳过
+    await qr.query(`CREATE TABLE \`calls\` ( ... )`);
+  }
+
+  public async down(qr: QueryRunner): Promise<void> {
+    if (await this.hasTable(qr, 'calls')) {
+      await qr.query('DROP TABLE `calls`');
+    }
+  }
+
+  private async hasTable(qr: QueryRunner, table: string): Promise<boolean> {
+    const rows: Array<{ cnt: number | string }> = await qr.query(
+      `SELECT COUNT(*) AS cnt FROM information_schema.tables
+        WHERE table_schema = DATABASE() AND table_name = ?`,
+      [table],
+    );
+    return Number(rows?.[0]?.cnt ?? 0) > 0;
+  }
+}
+```
+
+四个值得照抄的点：
+
+- **守卫是「对象级」的**：整张表只有一个 DDL，所以 `hasTable` 命中就直接 `return`，不需要逐列逐索引判断。新建一张表用这个形状；既有表上加多个列/索引时才用逐项 `hasColumn` / `hasIndex`（`AddSecretChatFields1768200000000` 就是后者）。
+- `hasTable` 的 helper 和别处的 `hasColumn` / `hasIndex` 一样是**本文件内私有复制**的。历史迁移不可变，所以不存在公共基类，新迁移照抄这段即可。
+- `down()` 是**真回滚**（`DROP TABLE`），`revert` 能把它撤干净；但表里的通话记录也会一起消失，所以线上回滚的首选仍是恢复 `mysqldump` 备份（见第四节）。
+- 建表语句带 `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`，索引直接写在 `CREATE TABLE` 里（`idx_calls_state` / `idx_calls_callee` / `idx_calls_caller` / `idx_calls_conversation` / `idx_calls_created`），与其它迁移保持同一风格。
+
+另有一个容易踩的细节：`calls` 在 [`src/entities/call.entity.ts`](../../src/entities/call.entity.ts) 里有对应实体，但实体的 `@Index` 声明与迁移并不完全等价 —— 迁移里 `idx_calls_caller` / `idx_calls_callee` 是 `(device_id, state)` 复合索引，实体只标了单列。这正是「实体只为查询读服务、索引以迁移为准」的具体体现，也意味着 `DB_SYNC=true` 时同步会按实体声明去改写这些索引（复合索引被当成「与实体不一致」）。
 
 ### 模板（`AGENTS.md` §3.2 的形状）
 
@@ -187,6 +232,8 @@ for (let i = 0; i < 100; i += 1) {
 - `DropUserKeys1768200002000.up()` 直接 `DROP TABLE user_keys`，`down()` 只重建一张**空表**，注释写明「旧客户端若回滚到本方案之前的版本，会看到『所有用户都没上传过公钥』的状态」。
 - `BurnV6SoftDelete1767800000000.down()` 会删列删表，`message_tombstones` / `message_destroy_acks` 随之丢失，已真删除的消息无法恢复。
 
+（最新两个迁移属于「结构可逆但数据不可逆」：`AddCalls1768300000000.down()` 会 `DROP TABLE calls`，`AddDeviceUaFields1768200004000.down()` 会删掉设备 UA 列。）
+
 推论是运维层面的：**线上回滚优先恢复 `mysqldump` 备份，而不是 revert。** 只有在「本次发布只跑了一两个可逆迁移、且业务未产生新数据」时，才考虑 `migration:revert`，而且它只回滚**最后一个**。
 
 ## 五、迁移链里真正值得记住的几处设计
@@ -199,8 +246,10 @@ for (let i = 0; i < 100; i += 1) {
 | `BurnV6SoftDelete1767800000000` | 建墓碑/确认表、补两个调度索引、分批回填 `destroy_at`、顺带删三个 0 引用列 | 这是唯一一个既做 DDL 又做存量回填的迁移，`revert` 的破坏性最大 |
 | `AddMessagesFulltextIndex1768100000000` | `FULLTEXT ... WITH PARSER ngram`；ngram 插件缺失时**捕获异常并退回普通 FULLTEXT** | 降级路径让迁移不会因为精简版 MySQL 失败，但会静默失去中文搜索能力 —— 验证时不能只看「迁移成功」 |
 | `AddSecretChatFields1768200000000` | 生成列 `e2e_pair_key`（`STORED GENERATED`）+ 唯一键 `uk_e2e_pair` + 两个索引 | 生成列与唯一键是「迁移所有权」最脆弱的资产，`DB_SYNC` 一开就没了 |
-| `AddTypeormMetadata1768200003000` | 手工建 TypeORM 自己的簿记表 `typeorm_metadata` 并登记现有生成列的 `generation_expression` | 让「误开 `DB_SYNC=true`」从启动直接失败降级为「能起来但会删索引」 |
-| `1768200002000-DropUserKeys` | 不可逆删表 | `down()` 只重建空表 |
+| `AddTypeormMetadata1768200003000` | 手工建 TypeORM 自己的簿记表 `typeorm_metadata` 并登记现有生成列的 `generation_expression`，且登记循环放在建表 `if` 之外 | 让「误开 `DB_SYNC=true`」从启动直接失败降级为「能起来但会删索引」；也是「中断后重跑能补齐」的样板 |
+| `DropUserKeys1768200002000` | 不可逆删表 | `down()` 只重建空表 |
+| `AddDeviceUaFields1768200004000` | 给 `devices` 加 5 个 UA 解析列（`user_agent` / `browser` / `browser_version` / `os` / `os_version`），存量行保持 NULL | 纯加列，逐列 `hasColumn` 守卫；`down()` 会逐列删除，已解析的 UA 数据随之丢失 |
+| `AddCalls1768300000000` | 建 `calls`（16 个迁移中的最后一个），只有 `CREATE TABLE`，`down()` 真删表 | 纯增量、不碰既有表，所以它在旧容器仍在服务时执行最安全；但新镜像的通话接口硬依赖它，漏跑就是 `Table 'yy.calls' doesn't exist` |
 
 `AddMessagesFulltextIndex` 的降级只在**创建时**起作用。运行时另有一层降级：`MessageService.searchGlobal` 先按 `MATCH(m.content, m.file_name) AGAINST (...)` 查；若抛 MySQL 1191（`ER_CANT_FIND_FULLTEXT_INDEX_MATCHING_THE_COLUMN_LIST`，由私有方法 `isFulltextIndexMissing` 按 errno 或错误消息判定），它就告警 `FULLTEXT 索引 ft_messages_search 不存在，搜索降级为 LIKE（请执行 npm run migration:run）` 并改用 `LIKE` 重跑 —— 接口不 500，但会变慢。所以「搜索能返回结果」不能证明索引存在，日志里的这条 warning 才是。
 
@@ -224,11 +273,13 @@ npm run migration:revert    # 只回滚最后一个
 # 容器内直接跑（镜像里有 dist/database/migrations/*.js 与 dist/database/data-source.js）
 docker exec fenxin-backend node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js
 
-# 或用 compose 起一次性进程，自动继承 DB 账号与网络
+# 或用 compose 起一次性进程，自动继承 DB 账号与网络（发布交接单里的做法）
 docker compose run --rm <服务名> node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js
 ```
 
-`npx typeorm -d dist/database/data-source.js migration:show|run|revert` 等价。两种方式都**不要**用 `npm run migration:*`：镜像被 `npm prune --omit=dev` 之后没有 `ts-node`，脚本必然失败。
+`npx typeorm -d dist/database/data-source.js migration:show|run|revert` 等价。三种写法都**不要**退化回 `npm run migration:*`：镜像被 `npm prune --omit=dev` 之后既没有 `ts-node` 也没有 `src/`，脚本必然失败。`docs/MIGRATION_RUNBOOK.md` 的「Docker 部署」小节里那句 `docker exec -it fenxin-server npm run migration:run` 正属于这一类，照抄会失败 —— 该文档的 `npx typeorm -d dist/...` 写法与交接单的 `docker compose run` 才是可用的。
+
+发版前还应确认**镜像里确实有 16 个迁移文件**（`ls /app/dist/database/migrations/*.js | wc -l`）；交接单里这一行的注释仍写着「期望 10」，放在 16 个迁移的链上应读作 16。
 
 ### 执行前后怎么判断状态
 
@@ -248,7 +299,7 @@ flowchart TD
     J --> K["重启服务 + 冒烟"]
 ```
 
-图：判断「要不要跑、从哪跑、失败后怎么办」的决策流程。核心是类型 TypeORM 只按 `typeorm_migrations` 里缺的记录执行，而每个迁移自身的幂等守卫负责「记录缺但对象在」的情况。
+图：判断「要不要跑、从哪跑、失败后怎么办」的决策流程。核心是 TypeORM 只按 `typeorm_migrations` 里缺的记录执行，而每个迁移自身的幂等守卫负责「记录缺但对象在」的情况。
 
 三条关于 `typeorm_migrations` 的实操知识：
 
@@ -286,7 +337,7 @@ QueryFailedError: Table 'yy.typeorm_metadata' doesn't exist
 
 ### 后果二：`synchronize` 删掉迁移建的索引与生成列
 
-同步逻辑比对实体与库：迁移建了 `uk_e2e_pair` / `idx_e2e_state` / `idx_e2e_devices`，而 `conversation.entity.ts` 只声明了 `idx_e2e_state`（注释提醒「不要在属性上单独声明，否则会与迁移里的复合索引不一致」），`e2e_pair_key` 生成列在实体里**根本没有对应字段**，FULLTEXT 索引也无法用装饰器表达。于是同步会把它们当成「多余对象」删掉，并且**不报错**。
+同步逻辑比对实体与库：迁移建了 `uk_e2e_pair` / `idx_e2e_state` / `idx_e2e_devices`，而 `conversation.entity.ts` 只声明了 `idx_e2e_state`（注释提醒「不要在属性上单独声明，否则会与迁移里的复合索引不一致」），`e2e_pair_key` 生成列在实体里**根本没有对应字段**，FULLTEXT 索引也无法用装饰器表达。于是同步会把它们当成「多余对象」删掉，并且**不报错**。`calls` 表同理：实体里 `idx_calls_caller` / `idx_calls_callee` 只标了单列，迁移里是复合索引，同步会按实体重写。
 
 项目已多次实测复现，`src/main.ts` 因此在启动时检测 `DB_SYNC=true` 并打印醒目警告（但**不退出**，以兼容首次建库）：
 
@@ -328,7 +379,7 @@ npm run migration:run    # 重新执行：缺的索引/生成列/登记行被补
 3. `migration:revert` → `down()` 成功；
 4. 再 `migration:run` → 成功；再跑一次应输出 `No migrations are pending`。
 
-`docs/E2E_SECRET_CHAT.md` §16.5 记录了一次完整的实跑结果，可作为这条仪式长什么样的参照：
+`docs/E2E_SECRET_CHAT.md` §16.5 记录了一次完整的实跑结果（那一次是 10 个已执行 + 3 个待执行），可作为这条仪式长什么样的参照：
 
 | 步骤 | 结果 |
 |---|---|
@@ -337,6 +388,8 @@ npm run migration:run    # 重新执行：缺的索引/生成列/登记行被补
 | 结构校验 | 6 列 + 生成列 `STORED GENERATED` + `uk_e2e_pair`/`idx_e2e_state`/`idx_e2e_devices` + `device_keys` 表全部存在；`user_keys` 已删除 |
 | `migration:revert` ×3 | `down()` 全部成功（重建空 `user_keys`、删 `device_keys`、删列与索引） |
 | 再次 `migration:run` | 3 个再次成功；再跑一次输出 `No migrations are pending` |
+
+表里的 10 + 3 是那一次发布时的快照；当前链是 16 个，同样的仪式在现库上应是 16 个 `[X]`。
 
 这次验证在 MySQL **5.7.26** 上做，生产是 **8.4**；用到的语法（`GENERATED ... STORED`、`information_schema` 判断、`tinyint DEFAULT 0`、`utf8mb4_unicode_ci`）两者都支持，但**上线前仍应在测试机（8.x 容器）再跑一遍**。另外，迁移的单元测试覆盖为零 —— `test/` 下没有任何迁移测试，schema 改动的保障只有「跑全量测试 + 本地迁移验证」这条人工路径（见 [测试策略](../testing/test-strategy.md)）。
 
@@ -362,13 +415,13 @@ npm run migration:show
 跑完之后逐项核对「迁移应该产生的东西确实在」，用 `information_schema` 而不是「接口没报错」：
 
 ```sql
--- 迁移记录
+-- 迁移记录（当前链是 16 条，最后一条应是 AddCalls1768300000000）
 SELECT timestamp, name FROM typeorm_migrations ORDER BY timestamp;
 
 -- 表
 SELECT table_name FROM information_schema.tables
  WHERE table_schema = DATABASE()
-   AND table_name IN ('destroy_receipts','message_tombstones','message_destroy_acks','burn_settings');
+   AND table_name IN ('destroy_receipts','message_tombstones','message_destroy_acks','burn_settings','calls');
 
 -- 关键列（逐条查更稳妥）
 SELECT COUNT(*) FROM information_schema.columns
@@ -385,9 +438,9 @@ SELECT index_name, index_type, GROUP_CONCAT(column_name ORDER BY seq_in_index) c
  GROUP BY index_name, index_type;
 ```
 
-> `docs/MIGRATION_RUNBOOK.md` 里「执行后应有 10 条记录」「表数量 12」这些数字是 2026-10 迁移链只有 10 个时的快照。当前链有 15 个迁移，`docs/DEPLOY_HANDOFF.md` 与 `docs/TEST_REHEARSAL.md` 里的「期望 10」同样是那次发布的快照。**核对时以 `src/database/migrations/` 的实际文件数为准**，不要拿文档里的常数当断言。
+> **文档里的迁移条数已经追不上 16，而且三份文档的更新程度并不一致。** `docs/MIGRATION_RUNBOOK.md` 的开篇（第 5 行）与第二节的结论已改成「共 16 个」，但第五节验证注释仍写着「应有 10 条，最后一条是 AddMessagesFulltextIndex」（第 120 行）；`docs/DEPLOY_HANDOFF.md` 开篇与构建验证说 16，而步骤 4 的「输出 10 条」、步骤 5 的期望输出 `migrations 10`（第 138–152 行）与验收表（第 209 行）仍是 V6 快照；`docs/TEST_REHEARSAL.md` 开篇说 16，第 0 节的「期望 10」与 DB-1 检查项仍是 10。**核对时以 `src/database/migrations/` 的实际文件数（当前 16，最后一个是 `1768300000000-AddCalls`）和 `SELECT COUNT(*) FROM typeorm_migrations` 为准**，不要把文档里的常数当断言。跑到 16 个迁移之后，交接单那四项结构计数应分别是 **16 / 4 / 3 / 1**（那里的 `4` 张表是 `destroy_receipts`/`message_tombstones`/`message_destroy_acks`/`burn_settings`，不含 `calls`；按上面的查询把 `calls` 也算进去就是 5 张）。冒烟脚本里写死的 `期望 10` 同样会假报警，见 [部署与发布](deployment.md)。
 
-大表相关：`messages` 加 FULLTEXT 索引或加列都会触发 rebuild。InnoDB 的 ONLINE DDL 允许并发 DML，但 IO 与磁盘消耗仍然可观，应在低峰执行并观察 `SHOW PROCESSLIST`；必要时显式指定 `ALGORITHM=INPLACE, LOCK=NONE`。
+大表相关：`messages` 加 FULLTEXT 索引或加列都会触发 rebuild。InnoDB 的 ONLINE DDL 允许并发 DML，但 IO 与磁盘消耗仍然可观，应在低峰执行并观察 `SHOW PROCESSLIST`；必要时显式指定 `ALGORITHM=INPLACE, LOCK=NONE`。`AddCalls` 是**新建空表**，不触发任何既有表 rebuild，所以它排在最后也不会拉长停机窗口。
 
 ## 十、应急路径与历史遗留 SQL
 
@@ -411,7 +464,8 @@ ALTER TABLE messages
 ## 相关页面
 
 - [持久化模型](../architecture/persistence-model.md) — 迁移产出的表、索引分别服务哪条查询
-- [部署与发布](deployment.md) — 迁移在发布流程中的位置与一次性进程的执行方式
+- [部署与发布](deployment.md) — 迁移在发布流程中的位置、一次性进程的执行方式与过期断言
+- [通话加密边界](../concepts/call-encryption-boundary.md) — `calls` 表为什么只存信令、不存媒体与密钥
 - [配置与环境变量](configuration.md) — `DB_SYNC` 在各环境配置里的取值来源
 - [测试策略](../testing/test-strategy.md) — schema 改动的验证边界
 - [系统总览](../architecture/system-overview.md) — 启动顺序与单实例前提
