@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:577b27d3130aad25423ea0968e771c82dc46747ec7cc6da8a909fc6174ffd6bd",
+  "pageVersion": "sha256:7414cd035b5d8f2fd610d106d9fee3b54e73b30f604a44a8d035e21d07771b00",
   "claims": [
     {
       "id": "claim_b4b3809d710f4db2bea00705eea9e1a2",
       "statement": "SeedService 在 OnApplicationBootstrap 阶段以「users 表中不存在任何 role='admin' 的账号」为判据创建初始管理员；若 INITIAL_ADMIN_PHONE 已被普通账号占用则只把该账号提升为 admin 而不重置密码，否则新建 role='admin' / status='active' / force_change_pwd=true 的账号，密码取 INITIAL_ADMIN_PASSWORD 或 generateRandomPassword(14) 并只打印一次到启动日志。它被直接注册在根模块 providers 中。",
       "evidence": [
         {
-          "resource": "repo://src/app.module.ts#L145-L148",
+          "resource": "repo://src/app.module.ts#L147-L150",
           "version": "repo-lines-v1:sha256:460ae2fd62cbe477b29b963f641da07742bb45f768fb049469ff36e52fa12f77:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjAwMWRlZDNlZDk5YjViNGQ2Mjk0NDI5MzZjYjZmMGZkYjg3YjRkNDRmYTMxNzNkZGE1N2MyZmU0M2JmMWIyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWU4NDQ5ZGQ4YzRiNWJlODdjYWFmNDcxMDgzZGNmNWJlNmU2MGI1ZTNkMGM1N2JiOGJmMzVlMDdlM2IwZDFiZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWM1NGU3ZGQ3OGI0ZDFiODM3MDY2MTVkYTVlYzA0ZDQ0NDA2OTI5MmI1ZTViMzY5OGMxNzdjODYyNmNiMzcwYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWM5MTBhM2E4ODYwMWY3Mjg1ZmM0YzE2ODVkNDNkMTI4NTJhMDlkMDE2YzJhZTZhNjU0YzE1ZmIwZjU2ODk0NCJ9"
         },
         {
@@ -61,7 +61,7 @@
       "statement": "管理端所有接口运行在同一条全局守卫链上（ThrottlerGuard 每 IP 每分钟 300 次 → JwtAuthGuard → RolesGuard），顺序固定注册在 AppModule 的 providers 中；AuthCacheService 以 userId:deviceId 为键缓存 30 秒的判权最小集，因此停用、重置密码、软删除等管理操作必须在写库后主动 invalidate 才能立即生效。",
       "evidence": [
         {
-          "resource": "repo://src/app.module.ts#L138-L152",
+          "resource": "repo://src/app.module.ts#L140-L154",
           "version": "repo-lines-v1:sha256:753577e62b1ea14d5723d9bc82bef566b58ca9f247bf500f27409bd0f07e4ff5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5YTMyZjc0MmZmMGYxMWQzNWMwZTZkZGMyZTFhOTI1ZDZlZmE1ZWU4NTVhNDBkZTA3NzU5ZjIwMzA1NGJiMWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjNzBlNWI4OWRmNmQ1M2Q3YTQ2OTNiM2E2MWU2OWVmNWIwMDM3NDA0N2FjMGJjZTk0NzA1ZmRjNDAzY2M2YjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlYmIwOWI1YjVjZmFjMTZmMWM5NjljYzBmMDUxZDZjOWE2YWE4MzdiZTMwNWY3Njg1NGFjNzYxZjRlZWVjOTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyZmUyM2IzYjZhZTgxMjM0MmEwMWQxZjM0YzY5N2VhN2FjOTJkMjZlYmQzZjg1YjU5NjFlMmY3MjA5ODI1ZjMifQ"
         },
         {
@@ -185,12 +185,12 @@
       "statement": "GET /admin/destroy-records 把两张表合并为一个视图：stage=pending_purge 取 messages WHERE is_destroyed=1（额外计算 acked_count、members_need、will_purge_at），stage=purged 取 message_tombstones（这三列为 null），stage=all 合并后按 destroyed_at 倒序；members_need 为私聊 1、群聊 max(1, member_count-1)，will_purge_at = destroyed_at + ACK_FALLBACK_DAYS（天数为 0 时为 null）。分页在内存中完成，两个来源各 LIMIT 500，total 是合并后长度而非数据库总数。",
       "evidence": [
         {
-          "resource": "repo://src/modules/admin/admin-message.service.ts#L165-L259",
-          "version": "repo-lines-v1:sha256:31e565d9a538fd529c1c8d8dbcb06cb14d266ac4b1b2cebcce2d3b746a9023c0:eyJzZWxlY3RlZExpbmVDb3VudCI6OTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyZGY4MmJkZGJmZWVmM2Y2MjhiZmYyMjVkZGYwNWJiMDlhYzE1ODU1NzcxOWJhMTE3MWQyOGRjMTk0YTA2NjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxMjQ5ZjI0NmU0NDBmZmQ4NWFkNzMwZGIzZmQ3YmM2MjY2YzllM2Q2NzdkNDAxNTdiNWQwODMzMGMyZTVmNzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxZDkzYjkxMjQ0MDVlNTQ3M2JjMWQwMTcwOTY1NzNiY2Q1MzIxMjE3ZmI3NjAyMmFkNmUxMzVhODBhMjkzOTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVkODFhNmZkN2NjMjMxYzYyZTA4MjAwZTRmNTViZDVmNWU4ODU4ZmU3ZjBmNDA3NDlmNDQxMzBlZWU4OTg3YzMifQ"
+          "resource": "repo://src/modules/admin/admin-message.service.ts#L151-L277",
+          "version": "repo-lines-v1:sha256:33e4f9ff867d652f9f6fa4704048e6803a449a3fdc011fe3d9c51eb9bef30247:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI2N2QzNDJlZThmYzk2NjQyOTBkZmJkZDk1Njg5MTVlYjg1ZmM2YWQ3MDFkMDA2ZmNjMTNlYzlhMDE2ZWMyMjYwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI1ZmY2ZjRlMWEyZDRmYzI1NzkzOTlmMGZhMWZmZDgyYWM4MWRiNWJkNzQyNmQ3OTQ3MzNhNTVhYjViMTEwZTBlIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIzNDk0NzE3ZWNkMDA0MmYzN2JhMDdmZjIxMmM3M2FmN2IxZWU1ZTA1ZjUwYzVlMTlmZDIxMTlhOTBjMmUxMzY4IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3MTY3MDBlOGJkOWFjOTJkNzhkYmNjYmFjMjU2ZGVkYmJjNWJkODg1ZTNlMGEyMmE2Y2IxMzcyZjkyYmYyN2I1In0"
         },
         {
-          "resource": "repo://src/modules/admin/dto/index.ts#L71-L119",
-          "version": "repo-lines-v1:sha256:ef0c1427c3e426208261563b80b2d5d70ce0c27a7ce1a51d6c5974abe69c4e4c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0NTE0MDQyMTUzNmUzMWQ4N2FjOGFhNDhkZGI5ZTRmNmQwMzE3MzgzNjQ3YmI0NTViNmQwMjJmYWIzYTYzNmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxZGJkNjBiNjg5M2IwM2ZlOWZmN2UwYzUzMzk5OGM3Yzc3NmM1ZmI2YjVhMDZmMTZhMGZiOGI1OGI0ODc0ZjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5OWU1YTA5NmFhNzdlN2RmMmE2M2E2NmZiYjZmZmM2ZTQ1ZjQ5Y2Q1NjViYTdjZTRiZDY2YzBjOTMwYTc4OTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmMjE1MDcxMDhkZDEyZjRkM2VjYzliYTYwZWQyNTg3NmNjZmYwZDNhMjliYTNhZjJjMzQ2ZTAzODhhY2IzMDMifQ"
+          "resource": "repo://src/modules/admin/dto/index.ts#L68-L117",
+          "version": "repo-lines-v1:sha256:c32bdf3c081b0337ba82d14bc63fec0bec168df50a4b1cf2ab30ffebeae1fc30:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1NGIxZDI5NDJhZWZmMDE2YzhhNDk0NjgyYTZlYmNlNjdjODgzNGU0NWIxM2EwMDBkZGI4NmEyYTY3MTQ5ODUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYxYWRhNTJiNjFkMzQyMzU2MDFiNzM4OTI3MWUyM2YyYWI4YWJhMzY5YmIwNGEwN2I5Y2UwMTZiMDA1YmY4MTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkzOTdhNTAwZjlkZGYzN2EwOTYzZDM4NTNiYWYxYWY1MDljMWY2ZWRmZGZjY2MzNmMwZWJjZmE1YTNlOGU5OGYifQ"
         }
       ]
     },
@@ -391,6 +391,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-10T06:51:51.918Z"
+    "at": "2026-12-02T05:22:49.699Z"
   }
 }

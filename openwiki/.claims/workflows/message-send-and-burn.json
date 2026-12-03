@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8e6515d3f4876ab459463bb2a37a2cb8425b8df1405e75650af470e8ee1e3f98",
+  "pageVersion": "sha256:01066855997d1b86522991266bbf5e1731193a00e8441494ae2f28137042a643",
   "claims": [
     {
       "id": "claim_0168e7cf3d1440f58dac0208b311ff76",
@@ -60,15 +60,15 @@
     },
     {
       "id": "claim_38aefe0a39244882b1df0888345d9d4d",
-      "statement": "Encrypted sends enforce an all-or-nothing tri-state over `sender_ephemeral_pubkey` / `cipher_nonce` / `cipher_text`: a partially filled set returns 400 '加密字段不完整', text messages are exempt from the required `content` when encrypted, private conversations (`e2e_mode === 1`) reject plaintext with 400 `E2E_ENCRYPTION_REQUIRED`, and persisted `content` is forcibly overwritten to the placeholder `[加密消息]` so the server never stores plaintext.",
+      "statement": "Encrypted sends enforce an all-or-nothing tri-state over `sender_ephemeral_pubkey` / `cipher_nonce` / `cipher_text`, where a partially filled set returns 400 '加密字段不完整'; text messages may omit `content` when encrypted, and persisted `content` is forcibly overwritten to the placeholder `[加密消息]`. Two gates carry explicit `type === 'call'` exceptions: private conversations (`e2e_mode === 1`) reject plaintext with 400 `E2E_ENCRYPTION_REQUIRED` unless the message is a server-generated call summary, and the `file_url` requirement applies only to non-text, non-call types.",
       "evidence": [
         {
-          "resource": "repo://src/modules/message/message.service.ts#L286-L304",
-          "version": "repo-lines-v1:sha256:cd287d4ddab918d33872708bc4ef77e8345cd5585f08ace7e1fd71d093633aa3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkMzY0YWI2N2Q4MmZiODI5MTlmNmViYzM1ZWI4ZDBhMjBlYTcwNWYwMDExZWZiZDVjOWMyMjhiMTUyYmNiMzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmZmI2OWE0NjgyYjYyNGQ2OWMzMWJjMmJlMzYwMTExNjgzZjczNzkxMjllYTAwZWY5YWI1OTk1NzVlZTNlZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0ODQyMzk5NmU1MTM2ZjE0NTA0NDg2Nzc2OTgxZTgwYWNiMjhhMTlhNjQ3MWIzODE0YWNiNGExNTFhMTJmMzAifQ"
+          "resource": "repo://src/modules/message/message.service.ts#L272-L300",
+          "version": "repo-lines-v1:sha256:099a4dec4d1fe5571a3343bb393d8b31b0f3a0007063bfa0dc6d4d431cb50452:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0YzhmMmEwZWY0YjYxYzg2MDc5OWUyZjQwNWZhODBkNTM0ZjVlNmFiMGQ3MTE3YjdlMTZlNThjOWNhZTc3MjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlZTBhY2U4N2U0ZTFiZTVjOWQ3YjI3NmI0ZGQ1YzcwMjYxMDQyYTYxOGM0NWYwYTFjZjM2ZGVjYmNkMmI4ZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiOWIyMDI3MDIxMGNjZTc2OGUxZTk2NjgxYTIwNjZhMzA4NzljNzg0NDg5MzhiYTYxYjI5NGJjNTRkNGQ4YTQifQ"
         },
         {
-          "resource": "repo://src/modules/message/message.service.ts#L316-L320",
-          "version": "repo-lines-v1:sha256:17c22054652d137350a64a9073192f44f83ce37215573c1ca33d047c600f524c:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTZkOTUxNWFmNzY3MGFiNDNiNThlNTc4NTY3NzMyNjEyZTBmYmY4ZmE3MDI1ZjY5MDUwNTg1MmY1ZmFkODgxYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDJmOWY3MTVkODg1YjZjMjVjYzBlZTFkMWIyZGQ3ZTg3M2RkNGE2YTEzYzYwZTg5OWE5MDkzZjYzMTY1ZGI2MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzA0YTNiY2IyODc0ZGQ5NDAyNjdlYjUzZmZiODFhOWY1OTk5ZWEwZjA5MGI1NjVjMzEwZTYzNTEwZjRiZDI3YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Y1ZGMwNmZlYmUzOGI0ZGU4NzZhNDZlNGZiMjQyYTk4MTI0MGRhYTM2MjhkNGUzZTU5YmNhOTg3YWU1Zjk4OCJ9"
+          "resource": "repo://src/modules/message/message.service.ts#L314-L320",
+          "version": "repo-lines-v1:sha256:4be11f901cc1f32d463d66ff559745ad9d54748df656abe41574aa7ce0facc8f:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzJhY2Q2NmVhN2EwMTA4Mzk2ZDgyOTQxODA5Y2E2YjhkMGRiYjM3NTgwNzVlN2M2M2ZlYzU5YmIwYjFhOGQ3MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTViZjQzNTkyZDhhZWVlMjIwMzdiZmM5ZjY3ZDgzNGI3ZjlhOGY2MWMzZTg0NTkzZTY0ZjU2NTMxOTU3ZTE3MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzJmNWFlZjhlODE4ZmM2OTgwYWU1Y2U1NTcxNjI5YWM4ODNlZjc2ZGYwNDJiMzg0ZDBlNGNhMDJlNTdiMzE1NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDQzYjYwOThiNjMwNWU1MDJmMmQxYmM5YWE1MmFmOGZiNzQzMGFlYzNmMDQ2MDYyN2M2ZTJhOGNiMTkyYWIxNCJ9"
         },
         {
           "resource": "repo://test/modules/message/encrypted-send.spec.ts#L126-L205",
@@ -85,7 +85,7 @@
           "version": "repo-lines-v1:sha256:0fabfd31d366ae53bc2b824908e73427e33189e1cf9802280d02e38bfc9f2dc2:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmNWU1MDQ3YTJiMWU2OTAzYmJhOGZjNjhjNmExMGVkNWM1NzMxNGE3MWI5MDcyMmNmYTE1MjUxMGQ0MmZiNzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://src/modules/message/message.service.ts#L307-L361",
+          "resource": "repo://src/modules/message/message.service.ts#L309-L363",
           "version": "repo-lines-v1:sha256:f0e85cbd7842194566ffddf0861596a5aa1fb16a9d9134fe5206b985231b7da8:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiMTYwNmE0ZDUwNGRjMThkNTA1MjVlZDZlMmY4Zjk0NjM2M2E1ZjQxMjU0N2Y1ZTNkYzQ3MzRiYmVjYWY5NDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiMTYwNmE0ZDUwNGRjMThkNTA1MjVlZDZlMmY4Zjk0NjM2M2E1ZjQxMjU0N2Y1ZTNkYzQ3MzRiYmVjYWY5NDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA2MTFhZTU1NjYyMWVmOGVjNWVhODE3OWU3MTFiNzJkZDBiYmM3NTc2ZmM3YWE0ODEwZjEwOGNlMmMxYjM2N2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlYWVmNDI2MDQ5ZGYyYmFjZjgzODk1NzhhODA5Mzc0NWRkYTNhOGZkOWU4Y2RlNGQwYjcyN2U1MDgxNzZkOTQifQ"
         }
       ]
@@ -99,19 +99,19 @@
           "version": "repo-lines-v1:sha256:2fb49bb35a0053d8fe41f6446c8b925233ee44ec44e6b792ffebcf4ab59064b8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3OTdkODQ0YTg4YzQ4NjY2NmFjYjBhMjUyMGY0YTM1ZDk4ZDY4YTNiZmJmNTk2NTMzZTA3ZDI0YWFjNDZmNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0MWNlM2EwMjdjOTFlMmViZmViMTBjMDhkZjM1NDVmMjg5MGE5M2E4Njg5YTk5YjdhNjQ0N2I5MDRhZmE0M2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVhOTI5M2ZkODA1NGI2ZTQ3MjQ4MzczZjM5ZjRkZDc3ODAwMTA1ZWI3NTgzNDg2ODcyNTQyODVjZDEyODJiNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlZGYxMDMzZTdhM2U3ZjFiOWJmYTRmYjc5NzIwYmJlMTkxZTAzYTNmOGFkZTYyNDY0OTY0MDRmNGQ0YzIxYmQifQ"
         },
         {
-          "resource": "repo://src/modules/message/message.service.ts#L346-L370",
+          "resource": "repo://src/modules/message/message.service.ts#L348-L372",
           "version": "repo-lines-v1:sha256:fc6541c207788a04dc200853e884b4fa0de7fc56b850a37c15a3349eb8768173:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0ZTQyMDhjZDZmZmI4YzRhMzU0N2IyZjU0YWRhMTk5NzhjM2YzNjVlNzhmOTUwMmVmNTE0NWNkZDJhYTg1NDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlOWQxZGU0NTY0Yjk0NGFjOTgwZWVlOTJhMjE0ZjZiMTQxZmMxOWQyMTBmZGEwZWNmMTBkNzc0ZGM1NzQyZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY0ZjIwZmYyMzcyMzAzNjhiYzU1ZjkzMDc4ZDdjMGFlZDljMjNmMzdiOGQ4ZTE1MzM2MGFiZjU2N2UyYzkzZTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlNWVhNjk0MTgwMWExMzUzMjgwZTJkNDBjYmJjYWZjYTA5NjZjMTJkOWRjMzE1OGY0MWQ1Mjk0MWQ1MzFkNzQifQ"
         },
         {
-          "resource": "repo://src/modules/message/message.service.ts#L768-L776",
+          "resource": "repo://src/modules/message/message.service.ts#L770-L778",
           "version": "repo-lines-v1:sha256:1ffd2762d345d2c17daff83c4fc27252788c5355352d8f248489ec16eb036605:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTJjODk2YzZhZjExODUwNTAxMDkyNDYyNjU2NjMyMjhlNmUxMDhhMmUyN2Y1Y2M3MjA1MWJhYzYwY2Y3MDI4OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWM2NDg1NjI5ZDA0ODVmOWJjZDg1ZTU5OGZhZmY5ZTc0Y2NkZmFiZjZkNjg3NzI0MTg4NjJkYmZjOTBmMjBmOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzg4Zjc5NDY1ZTcyNThiNzdiODM1N2Q4ZjFkYmE2YjhjNWUyZjZjYzllZjkxMWViMjY4NDA4NDVkYmUwNWQyNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWMzMmM4MWE0ZjI3OTI4MTBkZTNlMzgzNDkwMTZlOWYxMTUzMjE2ZDBkZWY1OGFkN2QzYjZmNDRlMjlmNjRmMyJ9"
         },
         {
-          "resource": "repo://src/modules/message/message.service.ts#L841-L846",
+          "resource": "repo://src/modules/message/message.service.ts#L843-L848",
           "version": "repo-lines-v1:sha256:843a9fed3eef457b3ed7b8394d485cba03ae9dd0f41c61aa6dd805ac8d05501c:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGQzNDQwNzNmZjUwYmIyODJkOTM1MzI2NjExZTYyOThiZGEwOTI5OTE1ZGQxYzQwOTY3NTUyMWRmYWQyYmI5YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWRhYjY4ZWE1YmRkYWY1ODNkNGIyYTcxY2RlZTljYWJhYWUzZmI0NzAwNzllNjIwZTk0ZTM2NzEyZmZmZGE5ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGYxN2E3NGU0ZGQwZjZiZDBiZmIwM2ExNWYxZWUzMjUyYzg1YWFiNDUzZmIwMWYyNjIyN2ExOGY2MGQ2MGYzOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmYyZjNlMDc5NzgxNWYwYTE5OGZiNWEyNzIwZjM1Yjc1YjcwNTFjZWM4N2UxYmI5NWI2Y2E2OTZkNjY1OWM3OCJ9"
         },
         {
-          "resource": "repo://src/modules/message/message.service.ts#L872-L880",
+          "resource": "repo://src/modules/message/message.service.ts#L874-L882",
           "version": "repo-lines-v1:sha256:aa7170e57a9be44b5a192af120c2f0b17b06a167256febf149a57a9b4c81920d:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTk5ZDI0YTg5NTQ5NmU0Yzk3ZDE0NDAxZjQ3NTVjZGRjMmFjM2VhNzJhNGFjZGI0MWViNDYyNjRlYTVkZDg1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmZmNDgxMWM2ZWY0MWM3NmQ0N2YwNTZkZDg4NWVlN2RmMWY4OGRlYTcyNDk5NDFiN2Y5MWQ3YmZlM2Y5NjUwYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDU1MTM0ZmM0ZDVmZjNkNjBiMzBkNjY0MDg1YzQ0YjA2ZGFjNTQzNDRlNzljOTEzNTVmNjhkZGMyNzY3YjZlOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDQ5OTM3NjdhZmQ0MzU0ODFiODViYzRlYWI3YzZhMzJmMDYwMTFlZDMyM2RlNGE3M2IyNjY3YjEzMzUxZWYzMCJ9"
         }
       ]
@@ -121,15 +121,15 @@
       "statement": "Message content masking is a contract enforced at four exits: `maskBurnMessage` nulls `content / file_url / file_name / file_size / file_original_url / cipher_nonce / cipher_text / sender_ephemeral_pubkey` and sets `is_blurred: true` for unrevealed burn messages in the `message:new` payload and in `applyBurnView`; `tombstoneOf` nulls all content for destroyed rows; and `PushService.buildContent` returns fixed text for burn ('你有一条阅后即焚消息') and encrypted ('你有一条加密消息') messages before any type switch. `mentions` is deliberately preserved through masking since it carries no content.",
       "evidence": [
         {
-          "resource": "repo://src/modules/message/message.service.ts#L374-L388",
+          "resource": "repo://src/modules/message/message.service.ts#L376-L390",
           "version": "repo-lines-v1:sha256:ba70822ea27d9df68fe94e572fb4b77cd70e1e3b96e963a90f03bd91874ab435:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ZDE2ZTkyNWM0MGY5Mzk0NWVjNTZkZDU2NTI0ODg4NGVlZTFjYTMyZmY4MjgxZDMwNWNjZjU4YWNmMTVhMDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1M2M3MTlhMzMxZmYyNjVhZWNlMjNkZDViMTZkNzg0ZjU0MmU2ODlmMGIwYzM0NGIxZWIwMjNlZWIzYzEyMGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlNWVhNjk0MTgwMWExMzUzMjgwZTJkNDBjYmJjYWZjYTA5NjZjMTJkOWRjMzE1OGY0MWQ1Mjk0MWQ1MzFkNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk5NTU5OWJiNmVjYTkxYzY3ZmI4MTZiZWYzOTk1YThlMzUyYTQ4MzczYjg2ODQ2Y2QxODU1NmY0YTI4NzBjMTEifQ"
         },
         {
-          "resource": "repo://src/modules/message/message.service.ts#L390-L440",
+          "resource": "repo://src/modules/message/message.service.ts#L392-L442",
           "version": "repo-lines-v1:sha256:dc43be3679ee5101694562683559fe5b98b76d81facc334029b9aa5c04656d63:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0NzIzYjdhMGY3YTk1ZDM4NjRlOTIxYjI0NWVhMTMzYWJhM2YzOWY3MWQ1NTgzMmI1MWY4MGEwOTE2YzczNTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxN2FmMTEwMWM5N2I3YzJmNTI1NDA3ODJlNjM0Y2M0NDQwZjBlOTcwMzQxZTUyZjk3NTIzMTFkNzhiN2Q3ZDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIzMTFhNTUzOTQ4ZDBmOWM4NGE2ZTNiOTQ0OTk4NWY5MWZhMDFkZmEyMWNjYWMxZTU4MzNiNjIyM2NmMjM1ODIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA0ODAyMjcwNzI5NzEwZDgwZjg4ODA0NzRkMTdjZDk5YWYwNmU2ZWZkZmY5OGY0YzU4Y2M2YTkxOGM5ODEwNjMifQ"
         },
         {
-          "resource": "repo://src/modules/message/message.service.ts#L528-L562",
+          "resource": "repo://src/modules/message/message.service.ts#L530-L564",
           "version": "repo-lines-v1:sha256:fb9471981c2d71cbeacfed87eb657dbca855c4750d4e662b031665ec216462a2:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmNWFmNGMyYTQ4ZjgwYTdlMmQ1ODMzMmRhZTUyNmIzMDY4Y2NiMmM5NmU0Mjc2OTFmNDgxZmUyNjdkMTc0OTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiZjlmNWQxMWU3ODQxOWZiZjFkYTNiYWI5OGEyNzZlNGFiOGNlMjM5ZDg3YjUwMWFjYTllOTNmMWUxMzVlYzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAxMzE2NTlkYjI0M2JmY2ZiNjQ1NTQyNmVlNzRlNjBhMmI3NWQ5MWVkYTAwNzYwZDM0MmRmYjlkYmM3ZTQ1ZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM0ZTUyMWFmYmNmM2FjMjIwMTI1ZGYwY2FkN2RlODY2MDdjMWU1ZDgxNzU4NTU1NDVkMzZhMDg0YTAyYTM2M2MifQ"
         },
         {
@@ -147,7 +147,7 @@
       "statement": "Offline push is fire-and-forget from the send path: `void this.push.notifyNewMessage(...)` is never awaited and carries a defensive `.catch` that logs, and the whole call is skipped when `conv.e2e_mode === 1` because delivery by `alias = userId` would notify every device of that user and break private-conversation device isolation.",
       "evidence": [
         {
-          "resource": "repo://src/modules/message/message.service.ts#L365-L374",
+          "resource": "repo://src/modules/message/message.service.ts#L367-L376",
           "version": "repo-lines-v1:sha256:1f9d3aaeff60cba14257e4d4ccc39e727f5cd3eac4e85d9bb70a8da01dd84b60:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ZDE2ZTkyNWM0MGY5Mzk0NWVjNTZkZDU2NTI0ODg4NGVlZTFjYTMyZmY4MjgxZDMwNWNjZjU4YWNmMTVhMDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlYWVmNDI2MDQ5ZGYyYmFjZjgzODk1NzhhODA5Mzc0NWRkYTNhOGZkOWU4Y2RlNGQwYjcyN2U1MDgxNzZkOTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlNDE3Y2YwZTI4ZWIwMzg2N2Y4YzkwNTYyZDJjNDA4NmJiOTg2NmJlMDBmY2Q0ZDhiY2YxNzk5MDJmYzc0MDgifQ"
         },
         {
@@ -161,19 +161,19 @@
       "statement": "`MessageService.searchGlobal` issues a FULLTEXT query (`MATCH(m.content, m.file_name) AGAINST (:kw IN BOOLEAN MODE)`) and, on MySQL error 1191 (or a matching error message, detected via `isFulltextIndexMissing`), logs a warning and retries the same builder in `like` mode; the LIKE branch escapes `\\ % _` so keywords are not treated as wildcards and uses the raw keyword, while MATCH uses a stripped `ftKeyword` with BOOLEAN MODE operators removed. Non-1191 errors are rethrown.",
       "evidence": [
         {
-          "resource": "repo://src/modules/message/message.service.ts#L1218-L1232",
+          "resource": "repo://src/modules/message/message.service.ts#L1220-L1234",
           "version": "repo-lines-v1:sha256:19d1c5e2d76ae195dd96317916af7440e8c5cf1c06e500e0401a772e2244342c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxMmU1M2RlZTcxMDUyMDcxY2U4MWQ0YjJjOWY1MTE4MTUwZTZhM2MyMjExNDFmYTZkZDNkMGQzODViZWY3MmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkNGM4NDA3YzhjOTAyZWYxNTQxYTdmMTcxYTA0OGRkNzk4NmVlNDhhNGNkYTRhMjJhY2JjOTZlMzhmODU4YmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgwM2QzM2RjZTFlM2VmZjk5N2I0MWMyNzgyMjJhNWY5NTdjM2FiZjhhNzdjYTkzZmEwM2M5MDMyZmQ0MTY4MGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmODVlMzZhM2NlY2Y1YzYwMGMyYjc5NDI1YmI4YTc4NTZkOWU1NGQ1Yzg1NGE3YzBlNjdlM2I0ZjYyNGViYzUifQ"
         },
         {
-          "resource": "repo://src/modules/message/message.service.ts#L1275-L1305",
+          "resource": "repo://src/modules/message/message.service.ts#L1277-L1307",
           "version": "repo-lines-v1:sha256:3cfa8fd5fe1a0f9d3d768c5bbcc89f5b39b3f0531aceced2fb7d3e9013c1b16c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4OWE1MGRmNzczZDU0MGU0YjMwNjY4NjczMTg2YTJmZGYzZDBlZTYwMDQzNzkyNTJkZTE4ZDk3YjViZWYzZmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0MDM5ZDRmOGEwZTUyNzc2ZWY0MTBmMWUxMDk3MDU0ZGQwOWUzODU3ODU0NTgyZDQ3OTBjMWI3OWUzZjU5OWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg3MzAxZTA0ODZlYWJmYTc0MmJmMzg0Njc4NWJiMTEwY2UyNzc4ZGVhNGZiZDMxZTBhNmFiNTk5ODRkZGIwYzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxZTI3NTRjMjI0NGQ1YzJiYWNmMTQ3ZWY4YWJkMTc3MWUwOWM3NjlhNjBkMzBhZWRjMWMyNjg4NDI1ZDEzM2EifQ"
         },
         {
-          "resource": "repo://src/modules/message/message.service.ts#L1323-L1327",
+          "resource": "repo://src/modules/message/message.service.ts#L1325-L1329",
           "version": "repo-lines-v1:sha256:4d83ac4c0cd83322140155b4b3ffaf59c7f2adecbbc3efc0656a78e42d9fcafb:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDg0YWM0YzBmOTdiMzU0Mjg5ZTFjMGVkNzFhMzY1NTcxZmIyOTJjYzkzZDIwNmFhMWE2NDZlYTE3ZTY0ZGYxZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjJmYTEwZjE5YzczODc0ZWMyM2ZjYjM1MTQ0NzlkMDFiNjgwOTU0ODIzYmFmYzRmZDk1Yzg3ZmRjMjA0NGMzNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGM5NjMyMjIzZjc2ZGVjNjBhOWQwOWRlNDhlZDA0N2M3Y2EwNTE5MzllMTgzOTg1YzEzZDUzNTMzZTYyNzJjYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmIyZTdiNDM4OGJmYTc3YzhlOWNmN2Y5NzMyYzc2NDY2NDkyMjkzYWU5Yjc1NDBlMGY1OTZjMmI5YWU4ZWYwNSJ9"
         },
         {
-          "resource": "repo://src/modules/message/message.service.ts#L1336-L1343",
+          "resource": "repo://src/modules/message/message.service.ts#L1338-L1345",
           "version": "repo-lines-v1:sha256:d24cd91b179c73e4db6fe98c744c86c25452ebc200ad4d9f979470afed82c3b3:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDdkNmI5YWM2MDFkZDZhZWIxNGMxZDcyY2RhMmJlN2UzMzYwZTJmODgxNTc5NzY3NWFjYTFlMjRmZDk5ZGU0OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzBjNjA3Y2U4YWRlYjNlYmYzZjZmYjU4ZjkyNDU4NmY1NTI2Y2NhYTk3OGQ2OGQwYWFmMjM4MGE3MTBlYmE3OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         },
         {
@@ -187,7 +187,7 @@
       "statement": "Query-builder hazard in search: TypeORM's `where()` clears previously accumulated wheres, so `buildQb` must write the MATCH/LIKE predicate as the single `where()` call and apply all protective filters (encrypted, destroyed, `destroy_at`, recalled, `burn_ttl_seconds`, private-conversation exclusion) with `andWhere()`; reversing the order once caused burn messages to appear in search results.",
       "evidence": [
         {
-          "resource": "repo://src/modules/message/message.service.ts#L1252-L1301",
+          "resource": "repo://src/modules/message/message.service.ts#L1254-L1303",
           "version": "repo-lines-v1:sha256:270f2a8bc45542d54ee8cf276d70a1f8c3c253a27b8e9a5f7bd29ce65110985b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxODAxNGQzZTJiYzU3ZTQ3Njc1M2QwM2M3YmI0NmMzZDUxMDVlYmI4MmE0ZTgxYWRjMDA0N2RjZjM1MzllMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1MGRmNDNhMzgzNDI0NTZjYjlkODNiZDhmMDY5MDJhNmE4OWMxNzYwNjZmNzEzZjEwOGNhYTJlZjRhMmIxM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQwOWUwZTk0MjcyZGM0MGYxM2NjZTBmOGZjYTRiNDMzMWQ2MTA3MmUxMmYyZDI2MGI1YzYzYmFhMzc2NTg5ZjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0ZWU4NDJiNDE4NjZhODU3MGFmYzhhZTk2ZmZiMGFhMDIxMjRkZjA3MDAyNGJjZmU3MjI3NWRmMzE1NzM5NTcifQ"
         },
         {
@@ -201,15 +201,15 @@
       "statement": "Search always excludes protected content: both search entrypoints filter `is_encrypted = 0`, `is_destroyed = 0`, non-expired `destroy_at`, and burn messages (`burn_ttl_seconds IS NULL`) so search cannot leak masked content; the global search additionally excludes recalled messages and conversations with `e2e_mode = 1` via a `NOT EXISTS` subquery, and joins `conversation_members` so membership is enforced in SQL.",
       "evidence": [
         {
-          "resource": "repo://src/modules/message/message.service.ts#L1140-L1160",
+          "resource": "repo://src/modules/message/message.service.ts#L1142-L1162",
           "version": "repo-lines-v1:sha256:db17494ca90bfe180635aacd1522530a90fb4045bb8ceca771bb4851c2e74225:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2OGUwOTRhZmZjZDAzOTdiOTBlNTE4ZGRkNDNhNGMwZTI5OTBiZThiMzViODM5ZGM1NDc5MDQ1ODRiMjNmMmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhMzM0ZDBlYjVkMGI2ZWI1MGMwMzkyNDM4Njc3OTQxNTFmNGIzMzlhYjc3ZmI3MDQ0MWU4MzlkMWUxNTlhYTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEyNWMzOWM0MjAxNzg4MzAxMjMwMDIzYjNkOGZkZjQ1N2Y4NmEzZDcxYzI4NjRmOGM4NmVkMTExZjk0NWFiMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5MGIzZjY0ODM4OWE4MmU1OWNiYTZkOTdhY2FjMDk0NGUwMjUyY2ZiN2MyZGY3Y2E2ZmJlNWYwYzVhNWZkMzkifQ"
         },
         {
-          "resource": "repo://src/modules/message/message.service.ts#L1232-L1250",
+          "resource": "repo://src/modules/message/message.service.ts#L1234-L1252",
           "version": "repo-lines-v1:sha256:9d82a311918796ef87882951b886874518d97359a3d03c0fe9e1b23b5d3ce14f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkNGM4NDA3YzhjOTAyZWYxNTQxYTdmMTcxYTA0OGRkNzk4NmVlNDhhNGNkYTRhMjJhY2JjOTZlMzhmODU4YmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmMzRmODcyNTRhYjkwZjZkYjNhMTMzYjY1MDAzZmY0YzVkZDJmYzdjNWM2ODVmMWJiOGU5YjZhNGI1NDcwM2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0MTQxMjBkNGU0ZTY5MWE4ZDI0ZDQ3OTQ3MDM0NGEyMTZjZTU5NDc5MDZjZmFhNzNiYzE5NzNiYzFjMTY2OGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3OWI2ZTkzMzY2MmMyZDM2NTkyMDFlNjlmMGYxOGU2NTIzZjM2YjZlZjhmMDU2YTgwMjkzZmMwZmM0MDY4MzgifQ"
         },
         {
-          "resource": "repo://src/modules/message/message.service.ts#L1295-L1301",
+          "resource": "repo://src/modules/message/message.service.ts#L1297-L1303",
           "version": "repo-lines-v1:sha256:0e8e9e3e8edbe529913bd83624c965b424882f105817a80b9b197d65f15898cc:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWQxOGQxOWJmZjQ1YjA5ZTAzODgxZjBiZTBhNDY4ZjVmZjg2NzQ5MjU3ZjE2ZDM2YjIzMmE2MGZlOTc2NTViZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjUwZGY0M2EzODM0MjQ1NmNiOWQ4M2JkOGYwNjkwMmE2YTg5YzE3NjA2NmY3MTNmMTA4Y2FhMmVmNGEyYjEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzlmNGYzNTFkYWQ0YmM0OGVkMmRjODk4MWY4YzNhNjJiYjVmNDc4YTJiMDVkZmJiZDdlMzM4ZjU0MjcwYzQxMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTRlZTg0MmI0MTg2NmE4NTcwYWZjOGFlOTZmZmIwYWEwMjEyNGRmMDcwMDI0YmNmZTcyMjc1ZGYzMTU3Mzk1NyJ9"
         }
       ]
@@ -219,11 +219,11 @@
       "statement": "`listMessages` filters destroyed and expired rows by default, and with `include_destroyed=1` splits already-destroyed/expired rows into tombstones before running `applyBurnView` on the rest, then `attachTombstones` merges tombstones from `messages.is_destroyed = 1` and `message_tombstones` over the current page's `[min, max]` created_at window (or the latest `limit` / pre-`before` rows when the page is empty) and sorts ascending by `created_at`.",
       "evidence": [
         {
-          "resource": "repo://src/modules/message/message.service.ts#L442-L500",
+          "resource": "repo://src/modules/message/message.service.ts#L444-L502",
           "version": "repo-lines-v1:sha256:86bb9e9f705635e3174a9257f3cf0c088e7a016514ac86cbb049fdd9187f904f:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlYmRiMzY1YmMwYjU3OWE3NzI2OGE2YTY3YjYwZTQwYzAwYWYxMDM3ODBlYzFlNzU2MjNhMTRlZGYzN2ZmYWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0ZTQyMDhjZDZmZmI4YzRhMzU0N2IyZjU0YWRhMTk5NzhjM2YzNjVlNzhmOTUwMmVmNTE0NWNkZDJhYTg1NDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEwYjkyMzNkMzA4ZmYxZTlmZjc1ZDA5NDUyMGMyNDhlNzNmNjRiNmZmYjRiZWNmZjE0ZGIzY2UyZGQ2NWI5NzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFhM2JkNGNjNDI5OWI2N2FiMmNkZGEwOWY5MTQ1MDA3NzRhZmMzZDBhMDkzODY0MWU2ZjgzZmE4OWQ1MWIxMjYifQ"
         },
         {
-          "resource": "repo://src/modules/message/message.service.ts#L563-L639",
+          "resource": "repo://src/modules/message/message.service.ts#L565-L641",
           "version": "repo-lines-v1:sha256:fc7f98b2e39acf3f220d8f3c23f13931e6b25696fcc495b1d9dfca127946e3cc:eyJzZWxlY3RlZExpbmVDb3VudCI6NzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxZDc0MzA3ZTE3MDMxOTdjMGVmN2Y0NDgyYjBiOWJmY2EzMDFjZWEzYTY2NWUyMTcxNzc1OTJiMDgyYjMxMjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MmZmMDFmZTM5YmE1YzZkMDg2MGNhODE2Y2Q0MGNlZTRjMmMzYzVlMjc3OTlmYmFlYTRhOGIwNmExOWQxODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgxZDYzYmU0NjQyMWVlMjBkOTg3M2JkMzk0ZmY4NmRhZDE2ZTg2ZjE0YzhmYWIyODc5MDJkMTliM2YxOWYzZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5NDgxZWJiOTU2ODMzNjdjNmI4MTRmOWFlY2QxYWM4NjMzN2JiNDNmZDY1ZTY2NzJlNTI1OGU4ODk2ZWU2NzkifQ"
         }
       ]
@@ -233,15 +233,15 @@
       "statement": "The two read-marking endpoints differ in granularity: `POST /messages/:id/read` marks everything up to `up_to_message_id` (or the whole conversation) in a single JOIN UPDATE that skips destroyed messages, encrypted messages, and unrevealed burn receipts; `POST /messages/:conversationId/read-messages` updates only the listed ids (max 200). Both avoid the MySQL 1093 self-referencing-subquery error, only broadcast `receipt:read` when `affected > 0`, and advance `conversation_members.last_read_message_id` monotonically via `advanceLastRead`.",
       "evidence": [
         {
-          "resource": "repo://src/modules/message/message.service.ts#L1032-L1052",
+          "resource": "repo://src/modules/message/message.service.ts#L1034-L1054",
           "version": "repo-lines-v1:sha256:fdfbc0da930d53d3ef2655b4f7548249f3d7f37431a650cc085ec8fd9144c347:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1ZjRjMjczNmVkZDRhYzRkZjc4ZTgzZTBiMWM0MDkxM2Y1Y2Y0NmIxMjYxZDJhOTg2ZjM4MWVjNTJhYmQ0ODQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1NzU5MzA4NTFmOTQ3ZTE0ZmQ3YjJlY2JkMWI2MTVhZjdhOGJkMzgxODA1YmQ5ZjQ1YzZjZjk3MmQxNWExNGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdiYjE3ZDA0MTRkNzc5MWNmYzA4ZDZmYWQ0YjY2NzIxMWVhZTI5YTA2ZWQxM2ZkOTYzNmE2ZGIxYzk2ZjhkNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRlMjNjYjdlMGQ2NzNjNWJhZjEzOTcyMzcwZjA3NTk1NmU4MDU5NzRmYmI2NjZiMDBjNTc0ZjJhODJlNDFjOWYifQ"
         },
         {
-          "resource": "repo://src/modules/message/message.service.ts#L884-L958",
+          "resource": "repo://src/modules/message/message.service.ts#L886-L960",
           "version": "repo-lines-v1:sha256:cc4a9db6ec9e56c281c31791120ee23c34c55d230b97123299b1f9cfadeeea6f:eyJzZWxlY3RlZExpbmVDb3VudCI6NzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxZDc0MzA3ZTE3MDMxOTdjMGVmN2Y0NDgyYjBiOWJmY2EzMDFjZWEzYTY2NWUyMTcxNzc1OTJiMDgyYjMxMjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MmZmMDFmZTM5YmE1YzZkMDg2MGNhODE2Y2Q0MGNlZTRjMmMzYzVlMjc3OTlmYmFlYTRhOGIwNmExOWQxODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0OTkzNzY3YWZkNDM1NDgxYjg1YmM0ZWFiN2M2YTMyZjA2MDExZWQzMjNkZTRhNzNiMjY2N2IxMzM1MWVmMzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU4MTM3M2Y2YjJiM2NmODc4NGRlY2JlMTlhZmQyODM5MDZiM2I3MmFjNGExMDQ5YjNhMGNlNjU5NmM1YTc0NjMifQ"
         },
         {
-          "resource": "repo://src/modules/message/message.service.ts#L960-L1030",
+          "resource": "repo://src/modules/message/message.service.ts#L962-L1032",
           "version": "repo-lines-v1:sha256:a5eeb6f2c894194a0415b2bf28b246ae27139bba1ed7e301656ca42d18088d5e:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmNTI1ZjU3MThiODU0ZGM5MTUyZmZkNzNiYzg5ODZlYmE5ZTk3MGYyY2QzZmI1ZDE2MTVjYmFkZDFkMmY0ODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxZDc0MzA3ZTE3MDMxOTdjMGVmN2Y0NDgyYjBiOWJmY2EzMDFjZWEzYTY2NWUyMTcxNzc1OTJiMDgyYjMxMjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIwNWE1Y2E1ZjA3MDZmOWY3ZDNlMDA3MmU4MjRhMjY0Y2M1YTdkMjc0NWZhOWVjZjhjNzkyNmZiYTQ5M2M5MjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljOGU3ZTg2NjBiOTVkNTkyZGEwZjRhNjY1YzRmMjNlZWMzODk4M2EzZjUyZjAzZDlmMDRlM2NhODFiMjYxNGYifQ"
         }
       ]
@@ -251,7 +251,7 @@
       "statement": "`GET /messages/:id/receipt` returns a plain array (not wrapped) with `is_sender`, `is_read`, `read_at`, `revealed_at`, `burn_at` and `user_display_name` computed by a single LEFT JOIN to `app_users`, replacing the removed `GET /messages/:id/readers` and eliminating the per-receipt N+1 user lookup; it 404s for destroyed or missing messages and 403s for non-members.",
       "evidence": [
         {
-          "resource": "repo://src/modules/message/message.service.ts#L1065-L1130",
+          "resource": "repo://src/modules/message/message.service.ts#L1067-L1132",
           "version": "repo-lines-v1:sha256:873eb0b6ec1b9ca5429a5648baaa2f0f0fdd2381ad21a07663d74034c221330b:eyJzZWxlY3RlZExpbmVDb3VudCI6NjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyOGZiOGZjZmE0Nzg4ZDUxNDk4M2JkYjU5M2IwOGEyYTZhMDI0NGM2NWY4MjRlNDIwZmUzNWRlODdlNzIzMmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjODIzYjI4N2M3YzE0NmE5NGE3ZWEzMTViMDIwNmE2NjY5MTIyMGY1MjUxZWJmMjc2OGYwMGRiYzllZWQxYzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2NDQ1OTBmYmQ5MWM4MDgwNmJhODI0MDI2MDNmZmJlZDRjNWY2MzBmYzc2ZmUyZTRkYTA3ZDQyZjRjMzdlMTQifQ"
         },
         {
@@ -265,12 +265,16 @@
       "statement": "`SendMessageDto` validates wire format before the service runs: `type` is one of text/image/voice/video/file, `sender_ephemeral_pubkey` must be a 44-char base64 X25519 key, `cipher_nonce` a 16-char base64 nonce, `mentions` at most 50 UUIDv4 values, and `media_duration_seconds` within 1..7200. The deprecated `destroy_at` field is retained so the global `ValidationPipe({ whitelist: true })` does not strip it and turn legacy-client burn messages into permanent ones.",
       "evidence": [
         {
-          "resource": "repo://src/main.ts#L41-L47",
-          "version": "repo-lines-v1:sha256:04d28e1d58f61ef87f52c1b7740528ba97d37366719a22f9d43b4d4e6965fc05:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWZmZTgxNjBlODRiOTdhYzFkZDdkYjYyNDhjYjdkMDIwZjViMjM5NDIyYmM5Y2E4MDc3YTcyZGRlNDQ4NTk1ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTVlZjAxYmMwOGRiYzNiNjNlNGU3NWVhM2QyNmE1Yjk0MTg5MTg3N2UyN2FkODkxMzI5Yzg0MTFkN2Q4ZGM0ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGI2MDQ1OWJiMWMwZGE5MGJiM2E0YWI0ZDM0ZWJmOWFlNTc3ZDNlNmQzMTk4NDhmMTQ2MzAwNTY1MjI3NzNkMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjUyYWQ5MzU0ZDcyMTRiYjZiYWM2NjFlYmEwMWRiZDYzMzVlZTVjOTVhMTI0OTQyNTRhMjVmNmRmYjViNDAwMCJ9"
+          "resource": "repo://src/main.ts#L40-L47",
+          "version": "repo-lines-v1:sha256:9bd1fad9ed0adf6846cff0c4d31e82b26315338b62aff0db5cc78ceee7d68fc8:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTkyN2RhOTkwZTE0YjkyMGMwNDQxNzI0MzI0ZDQyNGJjNTUwOGM5ZGMwZGEzYWE5OTNhOTU2ODk5ODlmZmMwNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTVlZjAxYmMwOGRiYzNiNjNlNGU3NWVhM2QyNmE1Yjk0MTg5MTg3N2UyN2FkODkxMzI5Yzg0MTFkN2Q4ZGM0ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzg3OGU0ODcxMmI4ZjRmYTU0NWRlNWIyNGEyOTcxYmMzMDEyZjQyY2U0Yzc4ZWNkZjlhMmVmOTYyNjZhZDE2MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjUyYWQ5MzU0ZDcyMTRiYjZiYWM2NjFlYmEwMWRiZDYzMzVlZTVjOTVhMTI0OTQyNTRhMjVmNmRmYjViNDAwMCJ9"
         },
         {
-          "resource": "repo://src/modules/message/dto/index.ts#L6-L108",
-          "version": "repo-lines-v1:sha256:1e1938ea12d39f3a4f76cb3b730006630ed6493c28f1c928d35da5c47e2ec428:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI2MGNhMzQ5YjA3MWE3OWM1YzNlMmYzMWI4ZjEzYzBkMGNjNjZlMTdlMzMwMWIyNTViMzE3MThlMzZhYjlkMDVkIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3ZWI3MDI1NzU5M2RhMDZmNjgyYTNkZGRhNTRhOWQyNjBkNGZjNTE0ZjY0NTIzN2Y1Y2E3NGIwOGY4ZGE2MWE2IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIyZTNkZjZjMDg1NWI4YWY1YjlmNTA4YjZmOGUzY2QxYTFmNTk0MDNlMWZkNTMyNTQ5NWI3MGE0MWJiNmFlYzcwIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI1ZjY4OWViNTdjZjNhODk3YWE2N2U1YzBmMWQwOGYyYWZmN2E2ZTk2MmEyZWM2NWQ4MmVmYzQ5M2Q3OTFhMmMwIn0"
+          "resource": "repo://src/modules/message/dto/index.ts#L15-L17",
+          "version": "repo-lines-v1:sha256:21450dc25d79751f0c798ec12c19871a7591a3ab96c00071a8e25ffe0cc303c6:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWU5ZDBjNjZiMmJhY2Y4MWFjOWVjZGUyMGRkMTMxNWFmNDYwNWU2MWM1NmMyNDYzNjFmOGY3NmVlNDI5YmYzNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjIyMjhlZjY3ZjM4ZjY4NjlkYzA0MzdlZGRmNWJlZTdmYWY0YmNkZDg2MTQwY2Q2MWM3MDNmYzlmYjQ5MGFlZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODk0OTc5OWFiODNjMDE3M2ZhZmFkZWViZmQ2ZWE4YTJkZTY4OTJlMTBhMmUwNmQ5ZGRiNzMyODNhMzAwOTY0YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGQzYTA3NTFlMmU0NzBhNzg3NzAxODZmNjY1NzhmMWZjOWYwMmVjMmVhNzhiNDc4MmY1NmMzZGI4NzAyYzk3OCJ9"
+        },
+        {
+          "resource": "repo://src/modules/message/dto/index.ts#L64-L107",
+          "version": "repo-lines-v1:sha256:58d63d9b5cbf13af77796133e7f510e0a3b66ad612efb3d3cb054ee697480741:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmMmEyZjk5NmYwOGU2ODBiZDI5MjEzNWE2ZmE0OTc4YmRhMjZlNjAyZDg0ZjMzY2IxZDU5NDc3NWQ0MzA0YjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmOTFiM2YyNjFkZDljZDhmZDJlY2I5ZmMxYTFkMzViNjBiMjkwZTBjZmE0MWQwYTlmYTQ0MGUzM2UxM2E4MjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZjMzY4YTgxYzZlNTBhYTJlN2Q0Mjk3NWNjYTE2ZjhkY2VmYTYzZGQ2MWEzZmRmMWYxNDI4OTg1NzczMTg3NzUifQ"
         }
       ]
     },
@@ -279,18 +283,126 @@
       "statement": "`POST /messages/:id/reveal` validates that the caller is a member and on a bound device, that the message exists and is not destroyed/recalled, that it is a burn message, and that neither the global `destroy_at` nor the caller's `burn_at` has expired; on the first reveal it stamps `revealed_at`/`burn_at`, marks the receipt read, extends `messages.destroy_at` to at least `burn_at` (never shortening it) and broadcasts `receipt:read`.",
       "evidence": [
         {
-          "resource": "repo://src/modules/message/message.service.ts#L639-L710",
+          "resource": "repo://src/modules/message/message.service.ts#L641-L712",
           "version": "repo-lines-v1:sha256:aa8bf7155ccdf4378ded00e6d9d11231f010cdfed19507de20369aba140fe746:eyJzZWxlY3RlZExpbmVDb3VudCI6NzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MmZmMDFmZTM5YmE1YzZkMDg2MGNhODE2Y2Q0MGNlZTRjMmMzYzVlMjc3OTlmYmFlYTRhOGIwNmExOWQxODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwNDNhYjg3ZjliMDJkY2YxNzAzMzU5ODkxNzk3Nzk2ZTM3NDVjMDgyMGYyYWNkMmM5MjJkOWY4Zjg4NGI3NTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkNjQyZmY2ZDZiZTUzNmVlZWExZjVjZjcyZTc4OThkNmJkZTU5OWVlYTRmZDJmYzZiZjQ3ZTM4NzMwNTU4N2YifQ"
         },
         {
-          "resource": "repo://src/modules/message/message.service.ts#L750-L790",
+          "resource": "repo://src/modules/message/message.service.ts#L752-L792",
           "version": "repo-lines-v1:sha256:52f3e8b2609fc1ad2f10f543b0a346cdb5f8b475c662c67cf4b58020bf064b1f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzOWVhYWY4Y2ZjMmY1M2M0YmQ2Y2VlZjg1MWIwYjM3ODFlN2UyODNiMTRlODJlMmMxMTAzMjg1OGM4ODI4YWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3MjgxZjg2ZjU1YmFhMDQxYzU1OTYwM2U3N2NkOGIzOGY2MmE1ZGRmMjM3ZWE2MzAwNGJmMzRjNTQ0ZDkyNDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5NmViYjkxYjc2NjQ0MTU4M2U3ODE0M2Q4MzQzNzg3YWE4NDFhNTljNjUwM2VhNDg1OWE4MjI4OTk5NWFhMDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmM2E1MDYzMzBiMGU1NDBiZjM1ZDYwZGM2ZjZlNTNmZDBkNmE0ZjllNGM3NGIyOTI0NGQ0YzMyZmNjMTkxZjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_16a398eee3a14423900c604676818021",
+      "statement": "`MessageService.sendMessage` keeps exactly two explicit exceptions for `type === 'call'`: the private-conversation plaintext rejection is written as `conv.e2e_mode === 1 && !isEncrypted && params.type !== 'call'`, and the attachment gate is written as `params.type !== 'text' && params.type !== 'call' && !params.fileUrl`. Every other gate (membership, dissolved conversation, private-conversation device binding, channel owner, encryption tri-state) still applies to call records, whose sender identity and device binding are taken from the caller.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/call/call.service.ts#L503-L517",
+          "version": "repo-lines-v1:sha256:ec7e48b3f4eeaf2591d98e6f618347644d0f69dd6273b0b7d6acd90470289c24:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5MjZhYmI4ZGE0MTk1NTRjNGQ3MTRhZGNjYWI2YTJiZTAxZGNhNTY3OGZhMzVhMjc1NjJhOTJiMjYzNTRiMzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2N2NmNzVhZjVhMTdlZGMzMjIxMWQwMTFlODMyM2RmYTY4NGZiOWVmNmE4YWZkZTM4Mjk5Y2MxMDhmMjE1OTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkZjc1OTU2ZGYyMWY4MGE5NzZiNDQyNTU0OWI4M2IwZTdmMTYzZTNjNmMyYzhjNjQzNGE0MTVhNzUwZjg2ZmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlkMDY1OTgzMjdhYjE1MDY4MjEwOTQwYjM2ZjlmNGE5ZjZlMmQxMjMzYjQyNmIxMTA5ZTRiOWI0MTk3N2M0OTQifQ"
+        },
+        {
+          "resource": "repo://src/modules/message/message.service.ts#L286-L300",
+          "version": "repo-lines-v1:sha256:910e4ad0ea6194b29194cdab651aeafaffc7b7f626cc2b4145ed7571f7d646e3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkMzY0YWI2N2Q4MmZiODI5MTlmNmViYzM1ZWI4ZDBhMjBlYTcwNWYwMDExZWZiZDVjOWMyMjhiMTUyYmNiMzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmZmI2OWE0NjgyYjYyNGQ2OWMzMWJjMmJlMzYwMTExNjgzZjczNzkxMjllYTAwZWY5YWI1OTk1NzVlZTNlZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiOWIyMDI3MDIxMGNjZTc2OGUxZTk2NjgxYTIwNjZhMzA4NzljNzg0NDg5MzhiYTYxYjI5NGJjNTRkNGQ4YTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bcdc6647510d4dec9071382a34878790",
+      "statement": "`CallService.writeRecord` produces the record text as `{语音通话|视频通话} · {formatDuration}`, replacing the duration with `· 未接听` when `state === 'missed'` and `· 已拒接` when `state === 'rejected'` (both `decline` and `busy`); `formatDuration` renders `m:ss` with unpadded minutes or `h:mm:ss` above one hour and falls back to `未接通` when `accepted_at`/`ended_at` are missing. It calls `messageService.sendMessage({ type: 'call', senderId: caller_user_id, deviceId: caller_device_id, content })` inside a try/catch that only logs `call record skipped`, so signaling never fails because the message write failed.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/call/call.service.ts#L495-L541",
+          "version": "repo-lines-v1:sha256:5fb22a60d05a95b62af494d4d8a3dcad606ad48385cfe4bc4d59578037008405:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmMmEyZjk5NmYwOGU2ODBiZDI5MjEzNWE2ZmE0OTc4YmRhMjZlNjAyZDg0ZjMzY2IxZDU5NDc3NWQ0MzA0YjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjYTc5ZjkwZjNiMTk2OWIyMzgyYTUwZTFkYmUxNDAwOWM0NDlkZjJmZmQ2MWVhZTVkMTMwYzQxZDNmZjlhOTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUzNmFlN2EwMGM4MmFlM2NlYWE5NmU3MDM4NzBhMjM3NmIxY2UyMDMyMGVjMDBlNGMzYjFhMjU2Mjc4NGVlMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyMTgzOTJhNjgxZjFjZDU3YzUyNWNjNDFjOTU4ZmU0MmZmNDM0MzYzZmNhNzI3ZmYyMjFmNjk5YWVkODJiNTIifQ"
+        },
+        {
+          "resource": "repo://test/modules/call/call.service.spec.ts#L316-L340",
+          "version": "repo-lines-v1:sha256:123a1f2931684c58987d9d7eaa57b08a446ffade655e6c66e29655e987435888:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1ZWUzMjVjN2E0ZmI4ZThmNWVmMDVhOWMzN2U4MTA1ZWFiMjRkM2RiMDZjODIyYzY3ZjNiYTE1Mjg3YTk4YTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzYTJkYzIwZmY4OWRlNGM2MTEzYzM2MjNjYjliY2NhMTgxM2Q0NzlhOGU2NzkyMTg4MzQ0NzNjOWU4NzFlOTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVkNWNkZDU1M2QzNTZjYzE5ZTFlN2VjYmFjNjdjNGY1OTc1NzEzODI2OGFkNjY0N2NmNDMxYTdkMTRiNTIzMWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMxMzczNmJjZGE5MTU3MWUxMzFmYzRmYTZkZjU0MTQwNjc2N2Q2YjJhMWMxNDk1YTVjOWRkY2JkZDcxNWMxNjMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_df1d98cb60fc414ca4442e49ab15ca56",
+      "statement": "The public wire contract cannot create call records: `SendMessageDto.type` is still `@IsIn(['text','image','voice','video','file'])` (same list in the Swagger enum), while `MessageType` in the entity union includes `'call'`; the sole producer is `CallService.writeRecord`, and `sendMessage` takes `params.type` as a wide string that is cast to `Message['type']` at save time.",
+      "evidence": [
+        {
+          "resource": "repo://src/entities/message.entity.ts#L3-L3",
+          "version": "repo-lines-v1:sha256:fdfc75ae0cac2e5fd2a097f4fc3aabda15f2ff8ddd3780e98e1ebd823c1fe96e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmRmYzc1YWUwY2FjMmU1ZmQyYTA5N2Y0ZmMzYWFiZGExNWYyZmY4ZGRkMzc4MGU5OGUxZWJkODIzYzFmZTk2ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmRmYzc1YWUwY2FjMmU1ZmQyYTA5N2Y0ZmMzYWFiZGExNWYyZmY4ZGRkMzc4MGU5OGUxZWJkODIzYzFmZTk2ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDFjNWE3ZWJiMDI0ZGJkMzBjY2RjYmVjMDZhMmZjOWVjNDg1ZGUxN2QxNmMwMzgzNWRmODRiODZjZTk4ZGUyOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODZkMGE2YjFjNDIyZWUxYWY5MTVmNTE2YjkxMjllODZiOWRiNDdkMzFkYTQ0NjI4ZWRiNjZhY2YyYzRkOTc4MSJ9"
+        },
+        {
+          "resource": "repo://src/modules/call/call.service.ts#L503-L517",
+          "version": "repo-lines-v1:sha256:ec7e48b3f4eeaf2591d98e6f618347644d0f69dd6273b0b7d6acd90470289c24:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5MjZhYmI4ZGE0MTk1NTRjNGQ3MTRhZGNjYWI2YTJiZTAxZGNhNTY3OGZhMzVhMjc1NjJhOTJiMjYzNTRiMzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2N2NmNzVhZjVhMTdlZGMzMjIxMWQwMTFlODMyM2RmYTY4NGZiOWVmNmE4YWZkZTM4Mjk5Y2MxMDhmMjE1OTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkZjc1OTU2ZGYyMWY4MGE5NzZiNDQyNTU0OWI4M2IwZTdmMTYzZTNjNmMyYzhjNjQzNGE0MTVhNzUwZjg2ZmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlkMDY1OTgzMjdhYjE1MDY4MjEwOTQwYjM2ZjlmNGE5ZjZlMmQxMjMzYjQyNmIxMTA5ZTRiOWI0MTk3N2M0OTQifQ"
+        },
+        {
+          "resource": "repo://src/modules/message/dto/index.ts#L13-L21",
+          "version": "repo-lines-v1:sha256:0707f53e0c7ac2762c1aae3cff6f702db0d6d1367785c7234fdf908a5f488a57:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQ1OGQzNDU3YTZhZTliMzRiZDY2ZTQxYmI3YmU0MDRiMmMzZTU1ZmEwNjY0M2UyODI1MjQ3YzFhY2Y1ZDM3NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzQ1N2M1ZTU3NTVmMjYyMjVhYTZiMzMwMWMxNzU1YjdlMjRlNzgxMThlYTdiYzZiMzRiMjE5NmE1ZGRkZGIwNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWI4ZmVhYTI4MDJlNzI5YjRlYjgzYTA2MWQyNzBiMmQ2NWU5MjM1ZGQ3ZjhlNTNmNjlkZWNlNTgzNDgyYWE0NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDFiOTgxYTk0NGJhNDNiMmFhNzA0MjkwNmI0ZmQzYTkwNGE5YjVmMWJmMzg4NWQ2ZGE3YjdiZGRlNzk4MzdjZCJ9"
+        },
+        {
+          "resource": "repo://src/modules/message/message.service.ts#L311-L318",
+          "version": "repo-lines-v1:sha256:d79827389c55bea1a6d898e3ea77f0489b00d00810e9117563766db2bd5b46bb:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWYzZTVhNzYzNjZiZmFmMjVhNDYyOWQ3ODA4NWU0NGIyMmYyZjkxMDA3YjZlMTE1M2ExNjcwNWUwMDY0ZDE3MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTZkOTUxNWFmNzY3MGFiNDNiNThlNTc4NTY3NzMyNjEyZTBmYmY4ZmE3MDI1ZjY5MDUwNTg1MmY1ZmFkODgxYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWQ2MzY0NzIyNTczZTVhNjU2MjUxN2Y1YjZkNGFmZTVkNDMzOWYzYTZiNmFmOGM4MWIzNGFmNzE5Y2U4Y2Y2MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDQzYzVkNmIxNTdlYjVlYzgwYjIzOWQ4NjFiZTgzMWYzODNhNzJiZDcyNWZjOWJiNzA1OGVkOTI2YzdmOTU3MiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_bc66a11d692140fd92be1650fbd024f0",
+      "statement": "A call record is written through the normal send pipeline with `burn_ttl_seconds = NULL` and `destroy_at = NULL`, so it fans out receipts to all members, is broadcast unmasked in `message:new`/`conversation:updated` (device rooms in private conversations), and reaches offline push only through the usual path that is skipped when `e2e_mode === 1`; in an ordinary 1:1 chat the notification text comes from `PushService.buildContent`'s default text branch (`{display_name}：语音通话 · 1:23`) because the type switch has no `call` case.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/call/call.service.ts#L503-L517",
+          "version": "repo-lines-v1:sha256:ec7e48b3f4eeaf2591d98e6f618347644d0f69dd6273b0b7d6acd90470289c24:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5MjZhYmI4ZGE0MTk1NTRjNGQ3MTRhZGNjYWI2YTJiZTAxZGNhNTY3OGZhMzVhMjc1NjJhOTJiMjYzNTRiMzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2N2NmNzVhZjVhMTdlZGMzMjIxMWQwMTFlODMyM2RmYTY4NGZiOWVmNmE4YWZkZTM4Mjk5Y2MxMDhmMjE1OTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkZjc1OTU2ZGYyMWY4MGE5NzZiNDQyNTU0OWI4M2IwZTdmMTYzZTNjNmMyYzhjNjQzNGE0MTVhNzUwZjg2ZmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlkMDY1OTgzMjdhYjE1MDY4MjEwOTQwYjM2ZjlmNGE5ZjZlMmQxMjMzYjQyNmIxMTA5ZTRiOWI0MTk3N2M0OTQifQ"
+        },
+        {
+          "resource": "repo://src/modules/message/message.service.ts#L319-L330",
+          "version": "repo-lines-v1:sha256:d17f0054884c8037f22156f83dbefe211d212c89c1aa4d7344925d8145390208:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0ZTc2YzBiMWExNDZkOTgwMjA3MTQyYThiNmYzMWVhOGM4NTUwZWUwNThmMjRmMzI5YWQ5Y2NiNmIyNDhjMzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlZWM2ZWRhOTViZjQ5NDI4ZWEyNDQxODRjZWFhZjlkNWEzYWJjZTYxMDlmZDhkOWU0MDM2MjQ4MThiNmNhMDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiM2M5NDU1YmViNDM0MzZmZTdlZDZhMDdmNDBmZjY2ZmViYjUxYWIwMGE3ODI5MDEzYjNkMWQzZmJiN2YyYjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3OTNjMGNkMzFhN2RmOTNkZTAyYzYyOTE5N2RlZTU0MzBhNmMwZTZiYWE1ZDBmYTA2NDlkZDUzMDZmYjcwZTEifQ"
+        },
+        {
+          "resource": "repo://src/modules/message/message.service.ts#L346-L372",
+          "version": "repo-lines-v1:sha256:8e897f7640091a620ad8580c1bcee713343bd68252c6b8a97579ea3c483ae48c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxNjdhZGIzMTY3NWQ5NTE1YmM1ZGU0YmRjMWUxMzY1MjUzY2YxNGQ0ZjJmYjAxZjk4NjJhNDYwYzU0MWJjMGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlOWQxZGU0NTY0Yjk0NGFjOTgwZWVlOTJhMjE0ZjZiMTQxZmMxOWQyMTBmZGEwZWNmMTBkNzc0ZGM1NzQyZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxYTE1YmYyOGZmNjQ5OTc3ODg5NzNlNTQwZTI1ZGU5NDMzODhmNDQwZjMyMTdlYzBiOGQ4NjY4MTBlOTRiYjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlNWVhNjk0MTgwMWExMzUzMjgwZTJkNDBjYmJjYWZjYTA5NjZjMTJkOWRjMzE1OGY0MWQ1Mjk0MWQ1MzFkNzQifQ"
+        },
+        {
+          "resource": "repo://src/modules/push/push.service.ts#L149-L163",
+          "version": "repo-lines-v1:sha256:9f0605f1e00d88364fc4a3a9c5998e2943a561aca3178411c9895e3300263522:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhNjlmZDM3YWYzMjM4NmEwNzBhZTY5OThiOTEzNTA3OWZkZTYwY2QyYzg1MTVmMjE4MDhiNjYzMDNiYjhjZDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzZDgzZTlhNjZkZmJjNmE5ZTU2NWI3YTQzMTcyMjkxNTUzOWRhMjZiYjQwODliNmVkNDg2ZmRjMWZjNDBiZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmNzM5YTA2YzFjYmIxMjQ0ZTMzNjNkMzhiY2Y5ZmE1MGNlODRmZWQzOTljMjE5M2EzYzdmMDhkNTk5MThiMmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8987b8f468fb4a3fa37890d99c3f2b12",
+      "statement": "Because a call record is plaintext and non-burn, it is not masked in list views, is not skipped by the read-marking SQL (which only skips destroyed, encrypted and unrevealed burn rows), and is matched by the conversation-scoped `LIKE` search — including inside `e2e_mode = 1` conversations — whereas global search can never return it because that query excludes private conversations.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/message/message.service.ts#L1152-L1163",
+          "version": "repo-lines-v1:sha256:0c6c7860948cb9f9dfbb07bc6e2ad33f96d6f6a14194abcf2552444b5e4037ab:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmNTdkYTAwMzBjNzZmOGUzNjRjZTZiNTA0ODE0ZDZiNmMzZDk4MzA2NjYwNmI1N2MxNmE1MjlmNTUwNDgzYjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlNGU3YzdkMDdmOTlkNjJkMWViNWU3ZTkwNTRiZmNhNzg0NzU2YjJiOWIzYzBiZmZhZDk1N2M1YWJiMDFmOTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUzYTE3Y2NmOTA1OGUzMWEwYWYxOGEwMmQxODBhYzdmNTdkYzZiMjllMjNhM2I2NTdjYzVkNjYzZGZkN2E2MjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZhMzI5Y2IyOGJjZDE0OWVmOTIzZTkxNmYzODA3Y2VkZjI0ODIxNzFmNWY0N2ZlMDVjNGQ2NzgzMWZiMWQ3NjEifQ"
+        },
+        {
+          "resource": "repo://src/modules/message/message.service.ts#L1278-L1290",
+          "version": "repo-lines-v1:sha256:2a6f79d6d0cbe8e367c931310b1176aa23d71a3c02480803d4657e90416af609:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3NTY5YzBmMzQ0YjY3NGU2ZGMxYjI4OTk5ZWM1MzgxYThmNGQzMWI5ZDMxNDBmMjk5MDM0NjdkMTliNThmMjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwZjExYTlkNWQ4NjAyOTM2ZjY1NGEzMWFmMmEwMTU4NmFiMDM2Mzc4NzU5ZjkzMWNlYjVkNzU4YzE5YTNlM2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmOWMwNDBlOWM0Mzc4NmNmOGZjNzU3NmI5Y2VlNTFkMjJjOWYwNTQ4NGU2OTU3OGMyYTYxMTYxMWY2NTM3NjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjNzQ4YTJlMDZjZTBhOTYwOGUxMTIyNjA3ZWJhYzFjY2IxMmExYTAxMTU3OGYwNWFlYmRmYTcyNTIzYzk5N2EifQ"
+        },
+        {
+          "resource": "repo://src/modules/message/message.service.ts#L908-L925",
+          "version": "repo-lines-v1:sha256:93c2995e003aeecc96eda6606b5d7bbb5400e11b55c18d7d3a494478142ba227:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyNTM0MmMxZDU3YWJiMWVkYmZkOGU4MTZmZTFjMjUxM2M5ZmVlNjkwYTJlODY3ZDZkM2YxOTE0N2ZmNTczMWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2NjEzZWYzZjlhN2IyODM2OGVlZWRlZGY2ZDRiNzBjYjczZTMwZTNmZTA3OWE5MzY4ZGIyYTUyYTVjNmRmZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY4ZWIxYmJhN2ExMDNmNWM3Mjk0Y2M3ZWVjMmE0OTQ0MTEzYTRhOGUzYzlhZDRmMTJlMTc0NTQ1NzI1NDA1NWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d890da162c8e4d449b79868fb973f210",
+      "statement": "The two `type === 'call'` exceptions in `sendMessage` have no end-to-end test coverage: `test/modules/call/call.service.spec.ts` replaces `MessageService` with a recording stub, and `test/modules/message/encrypted-send.spec.ts` only sends `type: 'text'`. Removing either exception therefore leaves tests green while `writeRecord` silently swallows the resulting error, so the symptom is missing call records rather than a failure.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/call/call.service.ts#L516-L527",
+          "version": "repo-lines-v1:sha256:a22c6750c80febd257e1d9f15631357c5a6967994e57b10a027ce63acaaa5877:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1N2IxN2Q2ZjA1MWEwYjY3OTc2ZTIyZjhjMWU0MjliMzllMjZlYjBiZTdmZjZmZTJmNGYzZjAwZDVhMTU5MWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2NDBmYWE2OTJkNzZkOGIzMTg2MmI0NjdkODM2NGMwN2NkMGFiYjA1NGQ1NjQ2ZGZlZTgwMTkxYzVhNGQxOGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY0NmI2NmFhYzYxMjQ3Yzk3OTcyM2VhYmIyYzk3MWYwNzkxMTM4NjAxNjJhNGM5ZDA5ZTAwZjRmODA4NDFjN2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzMGNkZjhkMTcxODgyNThhMmQ0MjNhYzhiYTU1MDFiNzg5NDVmZGUxZWFlMjBkMGIzOGU1NGJmNzBlNDBkNGUifQ"
+        },
+        {
+          "resource": "repo://test/modules/call/call.service.spec.ts#L105-L112",
+          "version": "repo-lines-v1:sha256:34b2a1ffb9860bf2ca1ecaa8045fef9bd9d3bdc2b58117e92bf30e41489c99b4:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDViOTRlMjc1ZjgxZWVhN2ZkZTRkMGZiODQwMTYyMDNmYjhiZjA4MTJmM2JmMTRhOTgyZDdkZTg2YTc1Njc0OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2Q2NzRjYTMyYTVlMjU5YTQwYzFjMzU0ZTM1M2NhYTBmODhkZjA4OWZiM2Q5ZWYyMTc4NjUzNzkwMDM4ZDgxMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjdmY2I2MjljZDBiYzg5MjE1YjM4ZWRmNmFlMTNmYjllNTk2OGM4MzQ5MTJkNGViNzk3MTkxZjgyNTdjYzYyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjA3MDY1YzgxMjk2OGE4NDlmM2U3MWUxNGY3OGVhNmEyNjI0MTRiZjM3ZWQ5Y2EyYTljYTkzZTlhMjAxMDVjNSJ9"
+        },
+        {
+          "resource": "repo://test/modules/message/encrypted-send.spec.ts#L106-L122",
+          "version": "repo-lines-v1:sha256:a2f891d85b67d2a6adae962e01d86f9131f3916f0c919c29915d25665258f5b5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3ZTVlYzM5N2YzNmFkMGYwNWU2NzZkZTRlM2MzNDczMzU2Mzc0NTYyZWQ0ZTAxYWU2YmRjNDVhMjQxNTUyYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmY2EwOTRlMmE0YWVkNWE4MzBhMTUxOTg1MmIzYzc1OGM3NGIwZTBiZGRjMDA5MjBlNzc0YTZmYjEzY2NkZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1MGY3ZTAxMTk5NzY2YzA1M2Q4MGM0NDk2ZDNhODRkYzAxNTY5YTYwOGEzMzQyYmE5ZTAyYTIxNjczMWUxZGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJiNmU1NWFlOTE5YWI4MGI1MjgyZGRkMTgzYTU5NWRlMjc5OGFlMDYyZTFkMmYzNDcyNDFkMjIzNjQ2OWQ2NDMifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-10T06:51:51.918Z"
+    "at": "2026-12-02T05:22:49.699Z"
   }
 }

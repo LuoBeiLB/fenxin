@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9f17145fbdf80ed88c706c68820b285bcfbeb18cdede3bd6779157e5478ade24",
+  "pageVersion": "sha256:9d0524d0c6054b598f981ff632a3bfb1572f9cc8637d26f53beeedd8476fcbb5",
   "claims": [
     {
       "id": "claim_fb1333475c664bc290796429ec138daa",
@@ -76,15 +76,15 @@
     },
     {
       "id": "claim_1ca8b13a0c74410c960567b7578df831",
-      "statement": "compose requires JWT_SECRET, JWT_REFRESH_SECRET and DESTROY_RECEIPT_SECRET via `${VAR:?...}`, so `docker compose up` fails when any is missing, whereas a non-compose local start falls back to weak hardcoded default secrets and runs anyway. compose also defaults DB_SYNC to false and SWAGGER_ENABLED to false, while `.env.example` ships DB_SYNC=true and SWAGGER_ENABLED=true.",
+      "statement": "compose requires JWT_SECRET, JWT_REFRESH_SECRET and DESTROY_RECEIPT_SECRET via `${VAR:?...}`, so `docker compose up` fails when any is missing, whereas a non-compose local start falls back to weak hardcoded default secrets and runs anyway. DB_SYNC is now `false` in code, in compose (`${DB_SYNC:-false}`) and in `.env.example` alike, while SWAGGER_ENABLED is still `true` in `.env.example` versus `${SWAGGER_ENABLED:-false}` in compose. The template's `change-me-*` JWT placeholders are non-empty so they satisfy the `:?` check, and `.env.example` contains no DESTROY_RECEIPT_SECRET at all, so `cp .env.example .env` still fails `docker compose up` while the weak placeholder secrets would pass validation.",
       "evidence": [
         {
-          "resource": "repo://.env.example#L1-L12",
-          "version": "repo-lines-v1:sha256:9ed00d21ce3ae209630df207a09f614bc6e37189fe1c03c74e18729c60f2ca6d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlOWU5NTVmY2QzOGMwZGFkOWJiMTk2MmU1ODhmYjFiYWQwN2VhYzVkNGQ3ZmQ0YzRhZjYzMzBkYWNkNjg5YTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRjNTQzZGFiZWFiOWJkMTk0MjJhYmU0Nzg4ZjdiM2IxN2RmYzk3ZTExMmUxOWVmYjg0NGY1OTkyZjk2MzNlOTEifQ"
+          "resource": "repo://.env.example#L133-L145",
+          "version": "repo-lines-v1:sha256:12981c6e8df910f6c892313147373a9d289f4e1b511d8e8ae233f1234297c531:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0YTUyMjlmMDcwMTY3NmI4ZDE0NWIxZTE0NWQ1ZTMxYjExY2I2ZDMyNzA5YmVkNzIzNzg3NDJlZWUyODU0OTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkN2M3YTU3ODFjZWJmMzZiZjJhMmQyODJiNzU1NTk2ZGNmODk5ZWYyMzU2YjdlOWIwYTA4MTNjYzZiZTk0MzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBjN2U2NTUxYTgyMDNmMGU4NGM2MGE5ZGFlZWY4M2JjOTIwMjQ1NWNmZWZmNjUzMzliNzIwYTkxNWMzZmFmYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjNjAzMTcyNDJkODQ1NzNjM2EyOTJmYmU1YzUwMjM3OWFhY2JkZmJiNDcyZjk2NDczYzhjOTU0YWEwZDZiZmQifQ"
         },
         {
-          "resource": "repo://.env.example#L93-L95",
-          "version": "repo-lines-v1:sha256:3b0db12ee4e53ed9620a133928bc0041eb79d00c1f9e3a39e3516deda3fd9420:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGI0YmI4MjBiMGIyMzU5MDlmOGIxODEzMzVjODUwZTZlYmM5MTRmYTE2NGJkZTBkMWVkODgwODdmZTlhYzZhNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzkzOWE3ZDJhYTdjNTJiZjkwNGNjNTVjMzkyOTVlODYwYmFmMmE0OWUxYTJmNDUwNWZjMTM1YTc0OTFiODc3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzU1MGQ3ODQ1NzMwYWY0ZmZhN2M4YWE4ZjRmZWU5OTYzZjA4OTllNjhjNDJiZDVlMmE1NTQ3NmJkM2QwNzUyYiJ9"
+          "resource": "repo://.env.example#L20-L40",
+          "version": "repo-lines-v1:sha256:3ae621b848c9beee9aa7e6a6556f7b1ba740d2b1e874099437c0ba8477664401:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzN2EyZjc0Y2M0NjhmZjdmN2I5YTMyMmNjOGNkNWYzNjY0ZDI0NWE5Yjk2Y2U5OGJmNjVkOGMzZWM5YTQ0YjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU1NzEzMmE3NWRmNzA1OTQ5ZjFmMDE4ZGYxNWI2N2FlMDBhMGZlMGVhZTcwMzcwMTQwNGY5ZjIyM2FiYWI4NjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3NGI1NmU1MmRkZTlkOGQxN2MxYTlmOGViZTgxZWI3OTFhOTM4N2Y3YmJkNjk2MzBiZDU3YjFlODA4YzdjZDMifQ"
         },
         {
           "resource": "repo://docker-compose.yml#L46-L55",
@@ -94,15 +94,15 @@
     },
     {
       "id": "claim_9e43c21e562140459ef395084bf76e71",
-      "statement": "compose hardcodes DB_HOST/DB_PORT/DB_USERNAME and UPLOAD_DIR regardless of `.env`, and does not pass through a long list of documented variables (BURN_*, ACK_FALLBACK_DAYS, PURGE_ACK_THRESHOLD, AUTH_CACHE_TTL_MS, SESSION_POLICY, MAX_DEVICES_PER_USER, ONLINE_TTL_SECONDS, OSS_*, LOG_LEVEL, LOG_PRETTY), so those run on code defaults inside containers unless added to the compose `environment:` block; CORS_ORIGINS defaults to empty in compose versus two localhost origins in `.env.example`.",
+      "statement": "compose hardcodes DB_HOST/DB_PORT/DB_USERNAME and UPLOAD_DIR regardless of `.env`, and has no `env_file`, so variables outside its `environment:` whitelist run on code defaults inside containers: BURN_*, ACK_FALLBACK_DAYS, PURGE_ACK_THRESHOLD, AUTH_CACHE_TTL_MS, SESSION_POLICY, MAX_DEVICES_PER_USER, ONLINE_TTL_SECONDS, OSS_*, LOG_LEVEL, LOG_PRETTY, JPUSH_SMALL_ICON, JPUSH_ENDPOINT, E2E_DEVICE_GONE_DAYS, CALL_RING_TIMEOUT_SECONDS, CALL_MAX_HOURS and the V7.0 call block STUN_URLS/TURN_URLS/TURN_SECRET/TURN_TTL_SECONDS; CORS_ORIGINS defaults to empty in compose versus two localhost origins in `.env.example`.",
       "evidence": [
         {
-          "resource": "repo://.env.example#L18-L22",
-          "version": "repo-lines-v1:sha256:ae9586e413f8ddfede8d58ffdd9bc166e8a2798381572ece045c317723570b79:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzZhNGM0ZDJkMDBkODk0M2NlNTI1YjA4YzgwMTY5OGEzYjhjMTVkNjQ0ZWM0NWVlNmMzZTI5OGFiZmMwMGMyZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWMxMDhjMjJhYmY0ZDRiZjI0MGNmYmEwYzRlNGFlNGI3N2ViN2ExZWM5ZmEzMGRmNDE5MjI2YmZkNmNmNjVmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzc4ZGJhOTJjNzYyMzM0NGY4ODk2MmMxY2Y1MDE3ODg1MTFmZjEyMDBlMmJmZTgzYmI4MTg0OWUyOTc0M2VlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGUzMTc0YTU1MTBhYWEwNWVmYjRmODhjZWIxYjJhYjNiYmY0ODY5OGUxNTg4ZWY1ZDgyNjlmZTMxY2FhNTI3MCJ9"
+          "resource": "repo://.env.example#L42-L49",
+          "version": "repo-lines-v1:sha256:ad767a9133b474801875aa099d98df42f25ec7dae59a3cb4c394454a57719b62:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGQzOGFjMmIyMDQ3NTMzMDg4Yjg0YzJiNjIxZDI5NDdkOTEyODRhMGU4YmUwZGI5Mjg2NjA4OGQ5OTVmYTYwYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODVmZjg2ZjI2YzNjYjI4OWZiMjVmZWM2MDY4YmU3NzY2M2YwYTcyYzNhYjQ5MzM0NWUwNTM4NmI4YzU0MTE0MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTVlMzY4NGU1OTcyMWQ1YmUyZDE2Yjc3ZWNkMGI1ZWM1MmM4MTg2MGNkODE3NjE4ZDU4YmVhMWU0MTZmNGNiNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzE0OThmNzI3MmZmZTdmNWE2YTk4NmMwMzQ5M2IwMDkwYjA3Yjc1NjE1YzAwNDA4ZDJmYWVhMDdkZmFkNWQ0NiJ9"
         },
         {
-          "resource": "repo://.env.example#L96-L112",
-          "version": "repo-lines-v1:sha256:813f9afb0109fd5019dcbdabbece0b95689cac993dae4199ca982269755d86e7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1OTcxYWYwNzdhNDdlYjEzZTFlNzg3MTgxNGEwN2EwMDFkOTBmMWRkYTMxNjBmNzAyNjg4Y2MwOGM3NzljNjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzNDY1NDljODU0OWZhZjRmMzZiMjFmNTA3ZjMzYWM0NGEwMGI0MDViMzM4MzBjYjU0MjQwZTk1MGU0NGVkNmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiMGRiMTJlZTRlNTNlZDk2MjBhMTMzOTI4YmMwMDQxZWI3OWQwMGMxZjllM2EzOWUzNTE2ZGVkYTNmZDk0MjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://.env.example#L91-L120",
+          "version": "repo-lines-v1:sha256:9ce9dc2151a24e25d4e54bff46430878103729c94a58bdab4475a1f23efdafa6:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0OWJiZGE4YmMyZTkyNWQ1M2UyY2UxNzkzOWFlNWUwNmUzOTQ3Nzk3YzkxYTBhMzRhNzZkOGM1MzNhNGFmMmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYzNGVjZDFkNGU1NTJlMjJiZjFjZTg4MDIzMGVhMDNhNjNiYjBkNTEzNTYwMDhkMjgwZTlhMmRjYjVjMzEzMWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJmZWIwMjgyNzVlZjEyOGI5ZTE3YmI5MzExMTNhYjRkYzY0ZWE1NTE1NzZlNzk1N2FmNDA0ZGQxNGQ2YThmYjUifQ"
         },
         {
           "resource": "repo://docker-compose.yml#L36-L66",
@@ -143,7 +143,7 @@
       "statement": "The app listens on `PORT` (default 9091), sets global prefix `api/v1`, and does not handle TLS or enable trust proxy; in production 9091 is reverse-proxied by the `fenxin-frontend` container.",
       "evidence": [
         {
-          "resource": "repo://AGENTS.md#L226-L231",
+          "resource": "repo://AGENTS.md#L229-L234",
           "version": "repo-lines-v1:sha256:ae5a3f6c3efad5e0d1a7001ad2341ae8b37c33f295f6217543bb970aaef9c14f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTFlM2E0YzZlZTM3MDdjMDg1N2U5YTAxZTgzYTQyYzMxOTE3YTdkMDc4NTI0YmM5YWMyNmNmZjVhYzU2NGRiYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzEzZjU3Y2YxMzVkODFhY2ZhMTMxMTYyMTM0ZTJlOTVlYTI5YzE0YjNlNzZjYjY0OWVmZjFhOTgyYzIzODIzMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTMzY2Q0YzY5YmUyYzE0NjM5MjRlMDZhNTg0N2I2M2E5NDRlMDBlMDIwZWQ2OTc1Y2M2ZWViYmYxOWI1NjBjOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWIxYmM1YmM0YTIzN2Y1NzhlNmFmNGE0MTVkMDY0N2Y5OTEwYjAzYjM2NGUxZTI3YzFmMWRiYWE3NDNkMDNiYSJ9"
         },
         {
@@ -157,7 +157,7 @@
       "statement": "Log output mode is decided only in `app.module.ts`: pino level defaults to `info` when NODE_ENV=production, and JSON lines are emitted unless `LOG_PRETTY` is explicitly `'true'`; main.ts wires pino in via `bufferLogs` + `useLogger` so all Nest loggers share it. `/api/v1/health` request logs are ignored.",
       "evidence": [
         {
-          "resource": "repo://src/app.module.ts#L43-L100",
+          "resource": "repo://src/app.module.ts#L44-L101",
           "version": "repo-lines-v1:sha256:46a6ef28d38cb4af946b6b13a657db5d2d9499f64e9cf42e87ef4af728bd5e1b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0MTgzMzc1YmNmNWJjNDRhZjliMTU1ODA0N2M4YTNiNTQyNmE4Y2VmNWM1ODMzZGZkOTRjM2QzYWFiMTQzNTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1OGVjNTEzNWNjMmU1NGY2NmVhNGQ4MGEwMmM1MzQyMjIwNzU2ZDc2MjlmMGJlODIyMTBjZmRlNDkxNDBhN2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3M2JhMmQwZGUyZTJlZjBkMDcwNjNkMDhlYjY1NGRkNmMwMTU0OThmZTQzOWI5MDE3ZjBlMzAzY2UwNGU5NTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM4OGJhZDY0YjU2NGVlY2ZiNzFjMWY4MWFkNTRmMTE2NWU4YzhmOGYwYzUyYTAwZjk0ZWE4OTE3YmQ2ZjY4M2EifQ"
         },
         {
@@ -196,33 +196,33 @@
     },
     {
       "id": "claim_b31f5a7a55f14074b0ab44ffd8cd38ae",
-      "statement": "The release handoff mandates the sequence: back up MySQL, ensure DB_SYNC=false, build the new image, run migrations from the new image via `docker compose run --rm <svc> node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js` while old containers still serve, verify object counts via information_schema, only then `docker compose up -d <svc>` and check health/startup logs, then observe for 10 minutes — an overall ~10 second outage on the final container switch.",
+      "statement": "The release handoff mandates the sequence: back up MySQL, ensure DB_SYNC=false, build the new image, run migrations from the new image via `docker compose run --rm <svc> node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js` while old containers still serve, verify object counts via information_schema, only then `docker compose up -d <svc>` and check health/startup logs, then observe for 10 minutes — an overall ~10 second outage on the final container switch. The document's own numbers lag that sequence: its opening states 16 never-executed migrations, but step 3 still says to expect 10 compiled migration files, the step-5/acceptance expectations are still migrations=10, tables=4, devices_cols=3, fulltext=1, and its migration checklist lists only the 10 V6 migrations.",
       "evidence": [
         {
           "resource": "repo://docs/DEPLOY_HANDOFF.md#L1-L14",
-          "version": "repo-lines-v1:sha256:46c6740b3af0771aa4d2f0a92c8dedf2bb238ac3a547d59ec8e808e63a710e5c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1ZDllZGUyMTU4YzZhYWViMTljNjkyZGMwZTYzMTA2MDY1OGU5ODNlYmFjOGM2MDFlY2FlZDY2MjE4ZGI3YjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0OGNiZDA1YTg4ZjYyZTE3YmU0M2ZhODRlYjczMzU5NzRjNDIzN2Q3Y2ZlMDc1MDRlMWI2NzYxMWJjNGYwOTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE4ODE1Yzc3MWJjYmY2MWM4NzY2MDYwYmFkNTQ1OGI1MTVkZGNmZjM5ZTkxMTZkZDY3NTUyNzYzNjgzOWJmZTEifQ"
+          "version": "repo-lines-v1:sha256:cfb62840217b3487bdd081de88fd8feda854fb3fca2d1f92144fab84f43f9a82:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1ZDllZGUyMTU4YzZhYWViMTljNjkyZGMwZTYzMTA2MDY1OGU5ODNlYmFjOGM2MDFlY2FlZDY2MjE4ZGI3YjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmOWQ4ODA4NzBjNWE4Nzk5MTRhOTUzZGVjYzgyNzJlZDM1OGQ3MDM3MTBjZTEzZmQyMTIyZjVlMDY1ZWM5ZjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE4ODE1Yzc3MWJjYmY2MWM4NzY2MDYwYmFkNTQ1OGI1MTVkZGNmZjM5ZTkxMTZkZDY3NTUyNzYzNjgzOWJmZTEifQ"
         },
         {
-          "resource": "repo://docs/DEPLOY_HANDOFF.md#L96-L210",
-          "version": "repo-lines-v1:sha256:8626fcbfd247b77fbe94bd3b218f8b6974235bbb5d1ad92e2657dfc760a76bb3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJmNzIzMmVhNzEwMzFmOGU3MWVmNTczZjUzMzExMzhiZGVjM2ZlMGVkZTI5MWYxYWMxMzM5NmQ4ZGJiNTgxMGEzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmOTQ3ZmIzYzQ3MDUwNmE5ZWI2NjYwZGUyNzIxYTY3ZjI2YWU2YzIzM2YxYzE4NmM0MTg0MmUwNTllNmNhZTdjIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3OGI1ZTVjNzg3ZTgwYzQyOGI1Y2ViOGFkYWExNmMwNTQzZmE1YmNhY2NmMTBkNjZkZjkxOTc1YmJmMGM2OWVhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlNDk3NGYxMDBmYjA4OThlOTIxYjU5ZDE1ZjU4OWRjNGVhZDYwMzllOTFhY2U4ZGFmNzg1MjRiNjg4NmUzZGQ4In0"
+          "resource": "repo://docs/DEPLOY_HANDOFF.md#L300-L330",
+          "version": "repo-lines-v1:sha256:0d9de20215f8221a35cc312f1081044a5b2e017cf411364cd499a7295dc47dcf:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2ZjI4NmExMDBlYTZkODY3ZDg3NDE2MDJiODFjOWNiYzE3ZDEyN2NmZTNkYTYxNzcwODM2YzhlNTk0YzNhZTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhYzA3MWFiMTE3ZDUzZWFmMWUwZjM2ZjI1ZTY4ZDhkODdhOWRjNDEzMGYwMDkzOTViMmMxMWFiZjdlZGU2OWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzYTg4YTRjZmE4NDBhZDRmNWQ3MmNkNTNmY2JmNjFiODE2NjkzYzUyOWRjODFjOWY3MmNlOGQ0NmY1MWM1ZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmNDNhNWMyZmQwYzUxYzk0OTQzZTcyYzVjNDk0NmE0ZTZlZDVhZmQ5NmFjZjMxNzY4MDAwYWJmYTAwOGQ1NjkifQ"
+        },
+        {
+          "resource": "repo://docs/DEPLOY_HANDOFF.md#L96-L160",
+          "version": "repo-lines-v1:sha256:3429eb202d02818d7a8218d1029af4e1e0159965262f05af7915b2d79fd59378:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3MjMyZWE3MTAzMWY4ZTcxZWY1NzNmNTMzMTEzOGJkZWMzZmUwZWRlMjkxZjFhYzEzMzk2ZDhkYmI1ODEwYTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MmQ3MTExMDNkNTBhNDM3ODMwYzZmYmNkMDRmYjRiYWI0OWEwZjgyZjZkMjZkMWM3OTFjNmU4NDg4ZGQwOTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4YjVlNWM3ODdlODBjNDI4YjVjZWI4YWRhYTE2YzA1NDNmYTViY2FjY2YxMGQ2NmRmOTE5NzViYmYwYzY5ZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhOWYyMzM4NGVkMzhiNzlmYmU2ZTI0NDU3YjM2OTg5YmQyZDIyN2FiNTAyZGJiZWYzZDY1YTA3MjQzZWZiZTYifQ"
         }
       ]
     },
     {
       "id": "claim_8bd7eacbc21a41e0af42b2267a9e0da6",
-      "statement": "Migration rollback on production is discouraged: the documented rollback paths are restoring the mysqldump backup or switching back to the previous image, since BurnV6SoftDelete.down() drops columns/tables; the release itself only adds tables/columns/indexes so old code can run on the new schema, making an image-only rollback sufficient in the worst case.",
+      "statement": "Production rollback paths are: switch back to the previous image, restore the mysqldump backup, or re-run an interrupted migration; `migration:revert` is forbidden in production because BurnV6SoftDelete.down() drops columns/tables. The V6 claim that an image-only rollback suffices no longer holds for V7.0: DropUserKeys.up() executes `DROP TABLE user_keys` and its down() only recreates an empty table, so rolling the image back leaves the old `/keys` endpoints pointing at a missing table and pre-release encrypted messages undecryptable — restoring the pre-migration backup is the only faithful rollback.",
       "evidence": [
         {
-          "resource": "repo://docs/DEPLOY_HANDOFF.md#L234-L244",
-          "version": "repo-lines-v1:sha256:89f4cedac092d69c4207415bdac5fd6a33f63a56f56f867631c0897f5aa63a7b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5OTcxOGU3ZWE5ZjFiMmNlMjk4NDhmMDFlM2NlMDk0MjM3MjZkYTJjNmNkYzBkZjY0MDYzNzg0MWQyMzk2MGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlYmUwNzljY2JhOGI5ODM1ZjE5MzY5MDI0OGU1ZmU2ZjliY2YwYTdkMWU0ZTA5YTU2M2U2MWY4N2IzNmYwNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5N2IyODQ4NjljYWE1ZWQ4NDA0NDQ5MjZhZjJkYjVhMDdkY2JhNmI0NjQ0Njc3NzllYjI0NmFjNDBhMDY2ZWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwZTVkOWI1NTM3N2E4ZWU1ZTNjNTk2MDkxZjQzZGY4MGY2ZWY3NjVmOTM1ZmFiNWY2NGY5ODVkOTE3MTI5MGQifQ"
+          "resource": "repo://docs/DEPLOY_HANDOFF.md#L229-L244",
+          "version": "repo-lines-v1:sha256:a4b7f09b48dc533d906138f83bd3c6b3d2db80474aeacc0d081adcd383b29ee5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyOGIzNGJmY2FlNDY0NjY5MjExODA0Nzk4MzZjNTRlMWNiODMwZTA4Y2RmMDgwMTk2MjIwNGJkMWUzZjZmMGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlYmUwNzljY2JhOGI5ODM1ZjE5MzY5MDI0OGU1ZmU2ZjliY2YwYTdkMWU0ZTA5YTU2M2U2MWY4N2IzNmYwNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAwMWYyZWMxNzU5M2MxMDU0ZWI0NjM2N2Q4NDUzZWYyNGExNzNjZTk2YjcxMTdkOTFmOWE2OGQ0NGZlZjhiMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwZTVkOWI1NTM3N2E4ZWU1ZTNjNTk2MDkxZjQzZGY4MGY2ZWY3NjVmOTM1ZmFiNWY2NGY5ODVkOTE3MTI5MGQifQ"
         },
         {
-          "resource": "repo://docs/DEPLOY_HANDOFF.md#L300-L306",
-          "version": "repo-lines-v1:sha256:27b8694178a98062ca66070bfd2bc26fbd463ca5501df8de7c5aca8f129f5057:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTZmMjg2YTEwMGVhNmQ4NjdkODc0MTYwMmI4MWM5Y2JjMTdkMTI3Y2ZlM2RhNjE3NzA4MzZjOGU1OTRjM2FlMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2RjNjFkYjI4OTdiYzE2ZGEyNTA0ZGQwNTk2ODIxMjNjOWYwNjhmN2Q3Yjk5NGZjNjE0OGY0MjIxZjZkM2Q4OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjNhODhhNGNmYTg0MGFkNGY1ZDcyY2Q1M2ZjYmY2MWI4MTY2OTNjNTI5ZGM4MWM5ZjcyY2U4ZDQ2ZjUxYzVmNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmI0ZTkwOTA2Nzc0ODE1NDRlZWM5ZjUxNDczNWJjZWI3ZGYwZGI5M2YxZjQ5YjY3MTY0ZTg5NDY2ODYzOWI3MSJ9"
-        },
-        {
-          "resource": "repo://docs/MIGRATION_RUNBOOK.md#L199-L206",
-          "version": "repo-lines-v1:sha256:9667257a1c6185adf50ff4ca3792f292d79e3fb5771b6dee06efbd7330502843:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUyZDcxMTEwM2Q1MGE0Mzc4MzBjNmZiY2QwNGZiNGJhYjQ5YTBmODJmNmQyNmQxYzc5MWM2ZTg0ODhkZDA5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjc4YzMxNDYzMjk5NDE5N2MzNTQ3YjVlMDQxNWZmODc5M2UzZTQwZTA0ZjU2MjI2Y2Q4NDMwNDJhZjM5N2UxMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmMyMjBjYWU4NzIwZjdlYTA2MWIwYTg2MDBlMTU1NjQ5MTZiODViNWQyODdjNTRmMmNmM2M1ZWI0N2I3ZWEwNSJ9"
+          "resource": "repo://src/database/migrations/1768200002000-DropUserKeys.ts#L1-L56",
+          "version": "repo-lines-v1:sha256:be7cd55525a8667fd5e897d0ab3250a363e0c93049bdadcadfd7d73f6bf8f3d3:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1NTE2YjcxY2M5OTcxNTc2Nzg5YTdlZGQ0NjYwOTUzZmRiNDkwMGYxOGFhYjZmMzhjODU1N2FkMzA2ZTc2ODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -263,7 +263,7 @@
           "version": "repo-lines-v1:sha256:9c457d68dd742efc15abd55ceb891655fc5a291b484cd39d16d3891ffd49fbd3:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmYjc4NWEyNWU0NWZiNDFhZGU2NmE5MTU4MDFhZTBiNjkzMzZkMjFhOWI0YTM0MWYzYTRmODAxZjVjYzYwZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MzljNWNlYmUyMzE2YWY4YjZiODJiNjRjYjA4MmRmMTQ1ZjgxZjQ4Yjk3MzhhZWYyNTM2MGZkYzFlMjc2NTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExMjYyNzdiMjQ3ZTZmODgzZTAzNWVhYzcxYTRjOTMwYmQzYjc0Yzg0ODA4N2YxMDVhMmIwMmQ3OTM5YTg5NGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyNjdjZDY0YzE2ODcxNzZhNGQ1ZWMzMmU4ZGU1MTE4NmMwNTFlZDFhMzA5ZDM4M2FhNzRlMjhjZGFlMDlmNmMifQ"
         },
         {
-          "resource": "repo://src/modules/message/message.service.ts#L1302-L1315",
+          "resource": "repo://src/modules/message/message.service.ts#L1304-L1317",
           "version": "repo-lines-v1:sha256:34b57bab7dfe3fe1ce3dde161553470246bd490ccf94552c3d463b3f239516d3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjZGFmYjI5ZmEyY2E2N2VhMDA3Mzg5ODk3MjM3NWJmMjcxMjFkZGFmNzgxNTkwZTc0OWM1OThhOGRiMDlmMTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0MDM5ZDRmOGEwZTUyNzc2ZWY0MTBmMWUxMDk3MDU0ZGQwOWUzODU3ODU0NTgyZDQ3OTBjMWI3OWUzZjU5OWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1MTZmMGRlMzNhY2VlMDNhMWRmOThlOWZjMmQ2NDAyNTFhYTU5M2IwYTQyMmE2M2M4N2VkMjZiYjQwZTdmOWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2ZTY1Y2NmNWIyN2MzYjU3OWM1MjZjNWRmOTcyM2EwMzZmYzMxMDU2NGI2OGFjZjNjYzVmNDIzNTJlY2Y1ZWMifQ"
         }
       ]
@@ -288,7 +288,7 @@
       "evidence": [
         {
           "resource": "repo://docs/TEST_REHEARSAL.md#L1-L30",
-          "version": "repo-lines-v1:sha256:7e630ba3f201386fecaf0d33a673a8e52d169b6568e282cb5006173bf2c286b5:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzNjQ4OGVhZTUyNTQyMjU4MTZiOGY5NmJmYzQ3ODdlNzhkZGI1ZTYzZTM3YTVhY2Y4NjZiNGQxNjI1NzAxYjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmZTNjZWU3NDEwYzQ5NWZiOWVmNzFhN2UyOTI1MTBiYzQyNWNkYmFhODlhNWU3MDA3M2RiNmFhNTY0ZmUxYmUifQ"
+          "version": "repo-lines-v1:sha256:a44fa70c0333fa84fc3438f38600a20f06eaf630883077af9296f88ebbe5dc3a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzNjQ4OGVhZTUyNTQyMjU4MTZiOGY5NmJmYzQ3ODdlNzhkZGI1ZTYzZTM3YTVhY2Y4NjZiNGQxNjI1NzAxYjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmZTNjZWU3NDEwYzQ5NWZiOWVmNzFhN2UyOTI1MTBiYzQyNWNkYmFhODlhNWU3MDA3M2RiNmFhNTY0ZmUxYmUifQ"
         },
         {
           "resource": "repo://docs/TEST_REHEARSAL.md#L196-L225",
@@ -323,10 +323,136 @@
           "version": "repo-lines-v1:sha256:c2afaee43c4837dc3df6d9b82faa97a192ef1531b935363686171bf1c9cb92f4:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmVjYWI4MjUwNThjOWJjM2NlZGQwY2FkNGUyMzAxYjM0ODk5NzVhNmYzNzNmYmEwY2UyZDkyOTk0NDUxZGU2NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODg1MGRhNWZlNDg4NDViZDgxYTk1YzFhMGRjMzNlZjM5MDZlZWEyNWIwOTYwYjhhOGJiYWEzZTczYTFlNzY1NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWQ1OGVkNmRhOTE4OWNkMmY5ZWQ0OWZkMDQ2YmMzZmJlZGZjMTFlZDFmN2I2MjMzMDM5YTliOTRjZjQ1ODQyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTEzYjYzNmY2NzMyMzZkZGQyYzJiYzg1MTBlZjNiN2E3NjQwMDZkNDViMTUwZmFhMmI3ODNlNDNhMGM4NmE1MyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_c08702617c684a63847cb56a6dafd92a",
+      "statement": "The migration-before-image ordering constraint now covers 16 migrations — the repository holds exactly 16 files under src/database/migrations, the last being 1768300000000-AddCalls, which idempotently creates the `calls` table holding only call signaling/state and the encrypted SDP/ICE blobs (no media, call keys, TURN passwords or plaintext). New code 500s without them (Unknown column on login/messages, 1191 on search), while each migration is idempotent so it can run before the container switch and be re-run after an interruption.",
+      "evidence": [
+        {
+          "resource": "repo://docs/DEPLOY_HANDOFF.md#L12-L30",
+          "version": "repo-lines-v1:sha256:f75b77b3bbf7ad170b69c9282615f06d8812cb9755146e69b134aa0420af57d6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxZTVlYjcxNGE5YmE0NDcxZjQyZjM2NDZiZGVmZTQwZWQ5NWFhZGFmNGIxYzRjN2NmODY1ZDlhMDEzYTNkNGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxMWU4YjlkYjk0YWIxMDRkYmYyOGFkM2ZmYWQyYmFhNjY0MWFhN2U5MzU0MDI2NGVjNGU5Mjk4ODU0ZTBkYjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAwMWYyZWMxNzU5M2MxMDU0ZWI0NjM2N2Q4NDUzZWYyNGExNzNjZTk2YjcxMTdkOTFmOWE2OGQ0NGZlZjhiMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1ZjZlODBjNjE2MTY5NjI4YmFhZDdkNTQ3M2FkMzIxZjdjOGM3YWEzNjMwNDVkMDM0NjUxOTRjMGRiZWQ0NTEifQ"
+        },
+        {
+          "resource": "repo://docs/TEST_REHEARSAL.md#L1-L5",
+          "version": "repo-lines-v1:sha256:0dec7ee95c4a89eaf7d6e974a78ff11cce6e41bb2e53cefac6d8f31b3b5e5931:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjM2NDg4ZWFlNTI1NDIyNTgxNmI4Zjk2YmZjNDc4N2U3OGRkYjVlNjNlMzdhNWFjZjg2NmI0ZDE2MjU3MDFiNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjg2MTM5MWU5NDAzOTc0NGRkNDU1NWI1ODNiNjQyZWU0OWEzMjZjMDZmZWE0Y2QwY2E4Zjk5NmRhYjhhNWFlOCJ9"
+        },
+        {
+          "resource": "repo://src/database/migrations/1768300000000-AddCalls.ts#L1-L66",
+          "version": "repo-lines-v1:sha256:56f53d0b99e773912696f44a1bb51002080d055b45109cf7efde78b9b1a14f37:eyJzZWxlY3RlZExpbmVDb3VudCI6NjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1NTE2YjcxY2M5OTcxNTc2Nzg5YTdlZGQ0NjYwOTUzZmRiNDkwMGYxOGFhYjZmMzhjODU1N2FkMzA2ZTc2ODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_00a2dc2341eb4270abadd37b999df742",
+      "statement": "V7.0's four call ICE variables are absent from the compose `app.environment` whitelist and `.env.example` ships them empty (except TURN_TTL_SECONDS=3600), so a compose deployment returns `turn_enabled=false` with null username/credential and ttl 0 unless the entries are added to docker-compose.yml and the container recreated; enabling TURN by editing `.env` alone has no effect.",
+      "evidence": [
+        {
+          "resource": "repo://.env.example#L96-L118",
+          "version": "repo-lines-v1:sha256:32325c43cf7aedd293269a61e8eeefc6930744ec1f8e1cb7ab90977acdfa556e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4MDMyNGFhZTQ2MGEyZTQ3MWM4MGNiZjY3N2NhZTA4MjBhNTAxMDc4ZjVkMjNhNTE2MTE1ZmRjM2NhYjVhOTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkYWZiNjMxOWI2M2ExYWZjYzI1NDcwOTY5OWI2MjRmMTcyY2VmMTYyZThlMmZhZjAxNDIyZDQ1NjU0YmEwMWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4YzY1MGI3Njk2YWE3MzI4NjBjYjFkZTRiY2NlMDMzNTYxNjdlOTNjNDA1MzcwMjg0Y2M1OGIzMGM2MTZmODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiMTU5ZTVjMjA5NDcwMWIwZWMwZTM1ZmZmZTViMWQyY2Y5NmFhMzJhMmQ4YTEzNTAxZjUzYmUxZThkODg3ZmQifQ"
+        },
+        {
+          "resource": "repo://docker-compose.yml#L36-L66",
+          "version": "repo-lines-v1:sha256:86ab80a7109dabda944e9fe38248553712cafee7a8ed973391f739233721c670:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1MzFlMjYwMzk4YWQ2MTA5MTRkZmMyOGYwNDhkMzkyNjRiYTdkNTAzMjc4ZGQyZjhiYjFjNGMxNGI0OTlkOTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkYjc0MWEzYzI4OGU3N2UxNjcyN2JiZGQ3MWU3MTk3MWYzNzI4MTllZWZmOWM4YTcxZDE3YmQzZjZkNjZiZGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIyYmE3YmMzMzU1NjkzM2FhZTEzMzBlMTIyMTQyZTIyMDdlYmE3M2UxYjc4N2MwOTNkM2Y5YTZlMzYwMmEzYTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliODQ2YWJjOGI1OGMwODIxODVmNjI1ZjFlMzBkYWQwZDg5MzY2NDU3MDNkNmUwM2YyOTdkODU0MDk1YjRmZmUifQ"
+        },
+        {
+          "resource": "repo://src/modules/call/turn.service.ts#L44-L96",
+          "version": "repo-lines-v1:sha256:637850e6f9ad55f2bf82e04e0f6305089e455f73846baf3ff8ef25767ddedec5:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1NTBmODA3MGNhYzBjOTJiZDRmMzRlZTUwNGU4MzM0NTE3OGVhYjlhOWM1ZDRhM2M0OGM3Njc1NjNmM2QyMDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_89469107bfdd46c6ad4db1c423727526",
+      "statement": "A missing TURN_SECRET (or empty TURN_URLS) degrades calls instead of failing deployment: TurnService.enabled() is false and issue() returns HTTP 200 with turn_enabled=false, username/credential null and ttl 0, there is no startup validation or startup log line about TURN, and the only warning ('no STUN/TURN configured, only host candidates available') is emitted when credentials are actually requested with no STUN configured — so TURN readiness must be verified by calling GET /api/v1/calls/turn-credentials, not by container health.",
+      "evidence": [
+        {
+          "resource": "repo://docker-compose.yml#L46-L60",
+          "version": "repo-lines-v1:sha256:2ff9486d3a898bec2c4a18ba8a910ea5097b533dcac97b3d67d1a3e04673c789:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3N2RlYzM2NmM5ZTMxMTRlNmUwOGEyOTY4MGI5YzFmODMyNGY3NGU1NDY1YWJkZmVkZWU0OTYwMDY3ZGM5MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiNjY4NWZhOTU2OWUwZjdjNDRiYjg5MTdmNjM3ZGVlNjBhNjI2YWE0ODIxNzk5ZmQ2YjhhNjc5NzAzZWJkYmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1NTFlNWJjOGU0NGRmMTFjNmMxOGIzOWQ3MDQ3NzAyMTQ2NzZkODMxZGNjMTYyMjg2NWFkMTc1ZTc4MTU1MzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwY2E0MDUyMGFkY2UyMWQ1ZjI3NzE3OGNjNTllZDcyZjBmMDg3YmJhYjMwZmNlYzk0YjM2NzMyODQzNGJmNmEifQ"
+        },
+        {
+          "resource": "repo://src/main.ts#L60-L92",
+          "version": "repo-lines-v1:sha256:998a467bf9ecc12dc1da583231bf7be7b197ada07749f3c25b305f74d451d8dd:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5YmY2NDdlZjZjNmFiOTk1MDhlOTU5NThiYzc3MDIyY2EzZDRhMmM4MDI1YWRhMDgyNDBlNGExOGExOThmNjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiZmJkN2RhNmNlY2ViMTA5NzA4OWExNjFlNzg0Mzc1ZjE4ZTMxYjUwODI0ZTVhNWJkMDNlODllNDRhMWFjNDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4Mzc4MTEyMDIxMzkzOWFlZWExNjFmOTgxYjgyMzcxYmVkZWFmOTU5M2QwMTMyNjk4MWMxNGRmZGE5MDhhOGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/modules/call/turn.service.ts#L30-L96",
+          "version": "repo-lines-v1:sha256:88277e0bd53669594d2c48aa8bc4c7f8fd0add08bcb1e5314513fafde1afb37d:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMjU2MDA4MGUzMGVhOTEyOGIwZGQ1ODU2OWMyZDEyNWRjNDJiYmNlZjkyY2UxMmM5MjdlNWFhYTE5OTgzYmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0ZDk3N2ViY2NmOWZhNmRjM2RhNzI5MTgyY2Y2Mzc1YjlhOWIzNjI5OGJjZjVjYjU1Y2ZmOWNhZmQ1ZTY1M2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_744a0fbaa372452aab7268e898c8ac1b",
+      "statement": "coturn is deployed entirely outside compose: COTURN_SETUP.md documents apt/systemd on Linux or a native MSYS2 turnserver.exe on Windows, requires host/security-group ports 3478 udp+tcp plus the relay range (49160-49200 locally, 49152-65535 publicly, 5349 for TLS), and requires its static-auth-secret to equal the backend TURN_SECRET. Because the app only derives credentials, no compose service, port mapping or volume is needed for TURN, and coturn is unaffected by compose rebuilds, migrations or image rollbacks.",
+      "evidence": [
+        {
+          "resource": "repo://docker-compose.yml#L1-L20",
+          "version": "repo-lines-v1:sha256:3940e59e46d69dba6ff7a7256332bd3f2ad7ed3469ed3a2d1578f40636235095:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwZGMyNDJiZDMyZTI0NmVlMjE4OTc0YjVlODc3MjcwZjk1ZTFmMjM0MDkyMzQyYWIwZmJlYzFhZGZlZjAyMTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2NDg1Nzg3ZTMyMzcyZWI5NjY5MjdlNzU0ZjUxYjY0MDNjYmI3MTkzNGIwYWMxMTMyZWQxNjNjMzM5ZWNkMGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE1N2JkOTQwODBmZWYyZjEzMDVmOGU1OTYwN2M0NTRlYzEyMzViZDBjNWQ1OGQyYmQxNzgyN2RjZmY3NzE4NmQifQ"
+        },
+        {
+          "resource": "repo://docs/COTURN_SETUP.md#L13-L17",
+          "version": "repo-lines-v1:sha256:137d4a80c0e5b10fe28be8bd734a7bffd00bfb9d2e82db659e668c563801b137:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzEwZTYyNTdkM2U2YWI2N2RlNjU1NzZmMGU1OGMwODVkNWE0MWJiMGU3OWMyYzc0YzFhY2M4OWYwMjg3Mzg3ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTRhM2U4MWFjOWQ3NDBmMDZiMWM1ODVlNDFkZmI2MjIwN2FlYjkwZTc0ZGMzYTg3NmUxMmY0ZDNiYTUyNGE4ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzEzNWJkZTNiYjdkOWYxMGEyMTE4ODMxOWYwMjBiZGFkNDk3MjBiM2U3Y2Y0MzQxNTg0YmMxNmEwNzBmZTcyMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDAxZjJlYzE3NTkzYzEwNTRlYjQ2MzY3ZDg0NTNlZjI0YTE3M2NlOTZiNzExN2Q5MWY5YTY4ZDQ0ZmVmOGIwMSJ9"
+        },
+        {
+          "resource": "repo://docs/COTURN_SETUP.md#L296-L330",
+          "version": "repo-lines-v1:sha256:8da4dc8de56695ebcfa1da3902f7cb3f607af92a18975a6c55ea8e62eab4d22b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZkMWM5NmY4MDQ5YWY1NGM5ODZiNzk2ZmRjZTAwZjE0NmM3NWFlNTNiYjNkNGVkNGM1ZDc2YzMwODVlM2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxN2U4Zjg2NzY1MTFhZTk4ZmU1MmQzOWIzNmZlNGY4OTE3N2JkMjFjNTk2NTY5NzFiNWMxNmI5YzlmZDAwOTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwMWI3MDY3ZjMyNDdiMmQ4YzJlN2Q5Yjg3YWU5NDk3ZmU4YzhlZmU2YmYyN2NlY2NmZmNlZWM3YTQ2OGEwNmEifQ"
+        },
+        {
+          "resource": "repo://docs/COTURN_SETUP.md#L48-L90",
+          "version": "repo-lines-v1:sha256:52395b908a3e1a23fc8916762219985dbf4e6ccac93c3f817b49f22d5fd82eb2:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjMTFjZGNlMTU1NTQ1ZmNkNjE1NWMwNmZiN2I2NTk5ZDkxODk1M2E1MTZlYTRhNzM2ZWFhNzg4ZmRhNmE1YjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhNzEwZmE5NDA5ZjQzOTY4YzA1OTA4ZGY3M2Y0ZjZiZjE1ZGE3OGZlMTIxMzk2MmI5Y2NiM2Q1ZmIyMWQ0YjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBjMTRjMzYzNjkyOThkNzA1YjJkMjE3NjQ5NGMzODg3NjYxMmI2MjY0MzUzYjU2MGU2NjVmMjY5YzQwYjgxOGIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0d00d75574784bae8e682e88ea6dcbd3",
+      "statement": "scripts/test-rehearsal.sh hardcodes the expected migration count as exactly 10 and contains no call-related checks, so on a correctly migrated V7.0 database (16 records) it reports a false failure '迁移记录 期望 10，实际 16' and its verdict never covers the calls table, /calls/turn-credentials or call signaling logs.",
+      "evidence": [
+        {
+          "resource": "repo://docs/TEST_REHEARSAL.md#L103-L107",
+          "version": "repo-lines-v1:sha256:77b2a4d91ceac245108ee81b5d8022df77e43b8ae23b1c8d61eed8cb6a6aa8fe:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWE0MjY0OTM5ZDVkZjIzYmJhZDUyNGFhYzc2YWViMjE1YTIxNjU4ODFiNWM2MTNiMWVhNWEyMDA3MmE3MDVmZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDY3NDQ1ZDMzMmE2MDk3MzQyZGFlZjcxOWU3MzdkOTMwY2NiOTIyY2IwZjhjOGJmMzgxZGMxODc0NDZmYjJiNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDNhODhlMTQ4NGJjMGFmOGEwMWRiMzc4MGMxYWJjZDY1YTc5MTZlZDNiYjY2NDExMDg5YTAxZTc3NDg1OGIwNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDAxZjJlYzE3NTkzYzEwNTRlYjQ2MzY3ZDg0NTNlZjI0YTE3M2NlOTZiNzExN2Q5MWY5YTY4ZDQ0ZmVmOGIwMSJ9"
+        },
+        {
+          "resource": "repo://scripts/test-rehearsal.sh#L200-L215",
+          "version": "repo-lines-v1:sha256:34cc8638a59b8e0003568553917738cee142f355846869d9c8c0dab78b89c0cf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4NDEwZTFmYjUyODIxMDI0ZjkxY2U3ZjNiZDFlOTI4ZmIxY2ZjOTc3ZWQ5ZDdhYWU3N2I5OGFkNWI5ODQ2YTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkNDZmOTdmZDEyMzU2YTc0NjcwMDU2YTQ4NTc2NmQ4N2RiNWFhNjdiM2JjODAxMTJkZWNjMDI1ZWM1OTQ5MjEifQ"
+        },
+        {
+          "resource": "repo://scripts/test-rehearsal.sh#L60-L200",
+          "version": "repo-lines-v1:sha256:fe57142a4598bf03e6cd91c7a74522477252b95294661280d5941004334cf6fa:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI5Nzg4NTRhYTY2ZDA5M2I2NTE1MThlMTQwZDcyNWRhNjk2ZWE4MjU3YjcyZmM1NTRjYjg1MTA5ZWMwNjc0MzU2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlYTMyY2RiODM5OWM3MGI2NzU0ODU2NzI4OTZjNjUxMzZkYThmNTVmZGMxNzkxMmNjY2NlZDZjNDlhODc0OTY0IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI1ZGY4NzI5NGNlNjQ3ODQzM2MxNWQ0NDJjZjk5NjU2ZTNjODIwMDc0YTZjNGQyMGI0YTcwNGJjZTY3YWIxZDg1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_5a8475f8ea02421188f8411828839159",
+      "statement": "Verifying a V7.0 deployment requires checks the handoff's V6 queries do not cover: `typeorm_migrations` = 16, the `calls` table exists, `device_keys` and `typeorm_metadata` exist, and `user_keys` is gone. `typeorm_metadata` is created by migration 1768200003000 because `conversations.e2e_pair_key` is a STORED generated column that made `DB_SYNC=true` crash on startup with 'typeorm_metadata doesn't exist'; having the table now only prevents that crash — synchronize still drops migration-created indexes and generated columns, so DB_SYNC stays false.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L120-L145",
+          "version": "repo-lines-v1:sha256:6d291deaf009675dd9ed8fc513b96357f1a7d53f3c2b86f4a707345bcc9c237d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNkOWVjMGE0ZTY2MjMzNzA3Y2MwZjNmZjI0MjYyOWQ0ZjhkZTRjZTJjNjg2Y2Q5OWFmYWY0YTU5ZDExMzJmMzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiOTk3Y2JmYjE2YTc3Yzk0ZGJlNTUxYTI3ZTU4ZWRhYjBiODMzMGM0MGQ4MzE5YTIzMzAyNDdkZTM1NDRiNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc0M2E1ODg5YjE3Mjk3ODc1ODZjY2FhM2NkMDk5NDdhM2YwMDQ4N2NjMTVmNzIzODhhMjJmODdkMDNiNzZiNWYifQ"
+        },
+        {
+          "resource": "repo://docs/DEPLOY_HANDOFF.md#L140-L165",
+          "version": "repo-lines-v1:sha256:7537a10dcb1185be5dccfc8673231ba6f6a267e8f845a9c9258a069814d452d6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyOWIzMzc0MzJmMGE4NmU1YjRhMDVhMjlhZjAxMGRhNTYxN2NmYjQ2MWMyOGE1OGY3ZmY3MTg1ZmJiNGZhZmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0NDIwMDUxNWY5ZmU2ZjJmZWQ3NTcxYzc3NmQwZDE5Y2MxZjkxNDRlODZlZDhlZjk4NzUyZjc4ZjZjN2M4YjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0MGI0ODBmNmQyOTJkZDQyMmI4OTBiMDdhMTcxNWQ0Y2RjNjU2Y2I1M2EyYjFiZDcwOGMzNjQ4MTcyZWVkM2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkYzc3ZDAyNjU3MWJjOGM3OGZmZWI2NzUwZTdkYWZhNzIxYzRhYzZkNjE4YjFmNzI5ODNkMTg5NjQxMzViMWMifQ"
+        },
+        {
+          "resource": "repo://src/database/migrations/1768200003000-AddTypeormMetadata.ts#L1-L97",
+          "version": "repo-lines-v1:sha256:145502e90a40151a7458488125fb04f300394df4349870f422825ed619269c98:eyJzZWxlY3RlZExpbmVDb3VudCI6OTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1NTE2YjcxY2M5OTcxNTc2Nzg5YTdlZGQ0NjYwOTUzZmRiNDkwMGYxOGFhYjZmMzhjODU1N2FkMzA2ZTc2ODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_909018453fa94759a5bb6436ce4c96d8",
+      "statement": "GET /api/v1/calls/turn-credentials is rate-limited to 6 requests per minute per IP (unlike the 30s health probe), so it is unsuitable as an uptime probe: extra polling can push real clients into 429. The call timeout sweeper runs every minute but only logs 'call sweep: missed=… overlong=…' when it actually expires something, so the absence of that line does not prove the scheduler loaded.",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/call/call.controller.ts#L96-L108",
+          "version": "repo-lines-v1:sha256:301d7d6034c8632987aff9e680059ed70892e4ee4dd7d2c8c47302503279ed69:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiOWI2NWUzMzE3NTdjMjM1ZmRhZGJiNDFkMzIyOGJmZTAyZGE0ZTVmMDNiNjg2MzM5MjhhNjNmODRjZTI0YjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMjQ3MDQ2NWQ1ZTE4YmMxYzAxZmZlNTMwNDFhNzZkNmNjZDJiZWY5M2IzNDM0Yzc4ZTAyN2M2MjdkMjI1ZWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkYWRmZWY1MTVlZjc2MzM2MmQ2MmFlYTc1NzUxMTEwNmJiMWNlZmU2NTNlNGVhNDY3YWE5ZWE5Njc4MGVjNGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmNzM5YTA2YzFjYmIxMjQ0ZTMzNjNkMzhiY2Y5ZmE1MGNlODRmZWQzOTljMjE5M2EzYzdmMDhkNTk5MThiMmEifQ"
+        },
+        {
+          "resource": "repo://src/modules/call/call.service.ts#L396-L432",
+          "version": "repo-lines-v1:sha256:2b1678dd312bfd9ba654ddd0df9aca730366227c4c75350fef35f2490b1f6295:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1NGE2MTFkYzI4ZjdmYWFhYWVlNThjZDcyNTEyMWNiMDQ5MjhjMGMzNDYxYjA1ODk4ZGEzOWMyMWYzM2YzYjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2YjU3ZTc3OWUyMzM4NWJhNDBkZjJhZmZmNDEwY2Q4ZjgxOWU4ZThmN2IzNTMwMmUwMjEwMDNmODY3NzAyYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4NDkwMjY4ZDI0OGQwNmQyZmY4OGRkOTRiODhhYmFhY2ViYTI1NzVlY2Y5MDRjNDUyYWQ2ZGRmMTZkYmVmNjgifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-10T06:51:51.918Z"
+    "at": "2026-12-02T05:22:49.699Z"
   }
 }
