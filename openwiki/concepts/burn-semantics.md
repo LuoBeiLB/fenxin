@@ -1,12 +1,14 @@
 ---
 type: concept
-title: 焚毁语义 — 「点开才焚」计时模型与按人设置
-description: 解释阅后即焚的领域语义：时长归属发送方、按人/按会话设置的解析优先级、ttl 快照到 messages.burn_ttl_seconds、绝对上限 destroy_at、按回执各自计时的 burn_at，以及音视频消费窗口公式与相关环境变量。
-tags: [burn-on-read, ephemeral-messaging, ttl-resolution, receipt-timing, media-window, privacy]
+title: 焚毁语义 — 点开才焚、ttl 优先级与消费窗口
+description: 阅后即焚的时间模型：时长归属发送方、按人/按会话设置的解析优先级与快照、绝对上限 destroy_at、按回执各自计时的 burn_at、音视频消费窗口，以及服务端生成的通话记录为何没有焚毁时钟、在 E2E 会话中为何是明文摘要例外。
+tags: [burn-on-read, ephemeral-messaging, ttl-resolution, receipt-timing, media-window, call-records, e2e-exception, privacy]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-10T06:51:51.918Z
+    at: 2026-12-02T05:22:49.699Z
 sources:
+  - id: openwiki-source-cc0b101db5f3a323263f5adc
+    resource: repo://docs/CALL_ENCRYPTION.md
   - id: openwiki-source-26df33a71582f67dbb661f25
     resource: repo://src/database/migrations/1767800000000-BurnV6SoftDelete.ts
   - id: openwiki-source-4a8945b3ae6154ab6848ff7b
@@ -17,28 +19,44 @@ sources:
     resource: repo://src/entities/message-receipt.entity.ts
   - id: openwiki-source-a3c579f281152974eebeb291
     resource: repo://src/entities/message.entity.ts
+  - id: openwiki-source-0b8174028dbe5d5c051e8686
+    resource: repo://src/modules/admin/admin-message.service.ts
   - id: openwiki-source-b1765e6e34e333df231270c3
     resource: repo://src/modules/burn-setting/burn-setting.service.ts
   - id: openwiki-source-52e9a05880a54fa3f800c9d2
     resource: repo://src/modules/burn-setting/dto/index.ts
   - id: openwiki-source-f6c23fa784a198a23a016dd1
     resource: repo://src/modules/burn-setting/dto/response.ts
+  - id: openwiki-source-b7f2c8b0f746f9715c6b752e
+    resource: repo://src/modules/call/call.service.ts
+  - id: openwiki-source-3c8f1a9f2ef40d8edbec1e87
+    resource: repo://src/modules/e2e/e2e.service.ts
+  - id: openwiki-source-bb4012f260543f261bd37552
+    resource: repo://src/modules/group/group.service.ts
+  - id: openwiki-source-287e86deb9630ba278195d56
+    resource: repo://src/modules/message/burn.scheduler.ts
+  - id: openwiki-source-7cd0ae86db11d0b3c3dd8376
+    resource: repo://src/modules/message/destroy.service.ts
   - id: openwiki-source-bdeb678b9597ba2e24f3f85d
     resource: repo://src/modules/message/dto/index.ts
   - id: openwiki-source-84b4e934c1875b5c6425f125
     resource: repo://src/modules/message/message.controller.ts
   - id: openwiki-source-1472414fc0b326cfe44482d9
     resource: repo://src/modules/message/message.service.ts
+  - id: openwiki-source-487cd2a78830f7701ca3e29f
+    resource: repo://src/modules/push/push.service.ts
   - id: openwiki-source-41085e7cb4534ff73a1ebd3d
     resource: repo://test/modules/burn-setting/burn-setting.service.spec.ts
   - id: openwiki-source-9a223c758904d05216fae429
     resource: repo://test/modules/message/media-burn-consume.spec.ts
-generated: { by: "openwiki/0.9.0", at: "2026-11-10T06:51:51.918Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
 ---
 
-# 焚毁语义 — 「点开才焚」计时模型与按人设置
+# 焚毁语义 — 点开才焚、ttl 优先级与消费窗口
 
 「焚毁」在本项目里不是一个开关，而是一组**相互约束的时间量**：谁设定的时长、哪条消息用了这个时长、每个人从何时开始倒计时、以及消息最迟什么时候必须消失。这一页只讨论这些语义本身；标记→确认真删的完整链路见 [焚毁销毁生命周期](../workflows/burn-destruction-lifecycle.md)，发送链路的端到端流程见 [消息发送与焚毁](../workflows/message-send-and-burn.md)。
+
+先给一个方向性结论，后文展开：焚毁的唯一入口是 `messages.burn_ttl_seconds` 非空。**服务端自己生成的通话记录 `type='call'` 正是 `burn_ttl_seconds = NULL` 的那一类**，因此它没有倒计时、没有马赛克、也不会被「点开」——它的消失完全由会话级动作决定（见「服务端生成的通话记录」一节）。
 
 ## 四条时间轴
 
@@ -51,6 +69,8 @@ generated: { by: "openwiki/0.9.0", at: "2026-11-10T06:51:51.918Z" }
 | 绝对销毁上限 | `messages.destroy_at` | 整条消息的硬截止，见下文公式 |
 
 核心时序是 **「先有人点开，才开始计时」**：消息刚发出时任何人的 `burn_at` 都是 `NULL`，倒计时并未开始；`destroy_at` 只是兜底天花板。计时落在回执而不是消息上，因此同一条消息对不同接收方可以有不同的到期时刻——这正是群聊「各看各的」的实现基础。
+
+`destroy_at` 只在 `burn_ttl_seconds` 非空时才会被写入（`burnTtl ? now + max(兜底, ttl) : null`），所以「`burn_ttl_seconds` 与 `destroy_at` 同时为 `NULL`」= 这条消息没有任何焚毁时刻，这才是判断「是不是焚毁消息」的唯一依据。
 
 ## 时长归属：设置属于发送方
 
@@ -91,6 +111,7 @@ flowchart TD
 几个值得记住的细节：
 
 - **短路发生在 controller**：只有 `burn_ttl_seconds` 与旧字段 `destroy_at` **都**未传时才调用 `resolveTtlForSend`，否则保留旧客户端「这一条临时指定」的语义。
+- **解析只属于 HTTP 入口**：`resolveTtlForSend` 的唯一调用点是 `MessageController.send`。任何**服务端内部**直接调 `MessageService.sendMessage` 的路径（目前就是 `CallService.writeRecord` 写通话记录）都不会解析设置，也就不可能继承任何人的焚毁偏好。
 - **群/频道只看会话级设置**，`counterpart` 返回 `null`；私聊只查 `scope_type='user'`。因此私聊用会话级设置会被 `setForConversation` 以 400 拒绝。
 - **`source` 只有四种取值**：`contact_setting` / `conversation_setting` / `global_default` / `none`，前端据此渲染「焚毁 · 1 小时」这类标签。
 - **全局默认是用户偏好而非判定依据**：`app_users.default_burn_ttl_seconds` 只读，值为 `null` 或非正数时视作「没有默认」。
@@ -104,7 +125,7 @@ flowchart TD
 - 已发出的消息的 `burn_at` 由当时快照的 `burn_ttl_seconds` 计算，不受任何后续改动影响；
 - 这也意味着历史是可解释、可审计的——「这条为什么 5 秒焚」永远能在消息行上找到答案。
 
-`message.service.ts` 的 `normalizeBurnTtl` 在落库前做归一化：优先 `burn_ttl_seconds`，缺失时用旧客户端的 `destroy_at` 反算剩余秒数（避免 `whitelist:true` 丢弃字段后老 APK 的焚毁消息变成永久消息），最后 clamp 到 `[1, 30 天]`；两者都无法解析则视为非焚毁消息。
+`message.service.ts` 的 `normalizeBurnTtl` 在落库前做归一化：优先 `burn_ttl_seconds`，缺失时用旧客户端的 `destroy_at` 反算剩余秒数（避免 `whitelist:true` 丢弃字段后老 APK 的焚毁消息变成永久消息），最后 clamp 到 `[1, 30 天]`；两者都无法解析则返回 `null` = 非焚毁消息。`SendMessageDto` 至今同时保留这两个字段（`burn_ttl_seconds` 为新区间协议，`destroy_at` 标注 `deprecated` 的旧客户端兼容），而**两个都不传时返回 `null` 的分支，正是通话记录走到的分支**。
 
 ## destroy_at：绝对上限及其延长
 
@@ -165,6 +186,71 @@ burn_at    = revealed_at + max(burn_ttl_seconds, windowSec)
 - **`consume` 是提前收尾，不是新机制**：`POST /messages/:id/consume` 把该用户回执的 `burn_at` 直接拨到当下，之后他再 `reveal` 即得「已焚毁」；物理删除仍由调度器按统一规则执行，群聊里未消费的成员不受影响。接口幂等：已到期、或消息行已被真删除（竞态）都返回 `already=true`。未 `reveal` 就 `consume` → 400，非音视频焚毁消息 → 400。
 - reveal 响应用 `media_burn_pending` + `consume_deadline`（ISO8601）提示前端播放完成后回调；`consume` 成功后广播 `message:consumed`，让对端与本人其他设备就地切到「已焚毁」态，返回体带 `burned=true`。
 
+## 服务端生成的通话记录：没有焚毁时钟的消息
+
+`CallService.writeRecord` 在挂断 / 拒接 / 振铃超时后写一条 `type='call'` 的摘要消息：`语音通话 · 01:23`、`视频通话 · 未接听`、`视频通话 · 已拒接`。它直接调
+
+```ts
+this.messageService.sendMessage({
+  conversationId: call.conversation_id,
+  senderId: call.caller_user_id,
+  deviceId: call.caller_device_id,
+  type: 'call',
+  content: text,
+});
+```
+
+**既没有 `burnTtlSeconds` 也没有 `destroyAt`**。这条调用带来三个确定的后果：
+
+1. `normalizeBurnTtl(undefined, undefined)` 返回 `null` → 落库行 `burn_ttl_seconds = NULL`，且因为 `destroy_at` 只在 `burnTtl` 非空时写值，`destroy_at` 也是 `NULL`。它是一条**普通消息**，不是焚毁消息。
+2. 它**绕过按人设置**：设置解析只发生在 `MessageController.send`，服务端内部调用 `sendMessage` 不做解析。主叫哪怕给自己设了 5 秒焚毁，通话摘要也永远不会烧。
+3. 读时**没有马赛克、没有倒计时**：`applyBurnView` 只对 `burn_ttl_seconds != null` 的消息查回执、判到期、补 `burn_at` / `remain_seconds`，其余原样返回，所以摘要一直以完整一行文字下发（WS `message:new` 的脱敏分支 `savedMsg.burn_ttl_seconds ? mask : savedMsg` 同样不命中）。`revealMessage` 与 `consumeMessage` 对 `burn_ttl_seconds` 为空的消息直接 400「该消息不是焚毁消息」，连「点开」这一步都不存在。
+
+写记录是**尽力而为**的：整个 `sendMessage` 调用包在 try/catch 里，失败只记一条 `warn`（例如会话正被并发关闭），绝不影响信令主流程。
+
+### 它靠「会话级删除」消失
+
+`destroy_at = NULL` 意味着调度器的两条规则都命中不了它：R1 要求 `destroy_at IS NOT NULL AND destroy_at <= now`，R2 显式要求 `burn_ttl_seconds IS NOT NULL`。所以通话记录的生命周期由会话而不是消息决定：
+
+| 会话级动作 | 对通话记录的影响 |
+|---|---|
+| 群主解散群（`dissolveGroupByOwner`） | 事务里把该会话所有未焚毁消息的 `destroy_at` 置为解散时刻 → 下一分钟 R1 标记 `is_destroyed=1`、`reason=fallback_expired` → 仍走 `DestroyService.purge` 真删 |
+| 管理员强制解散群（`dissolveGroup`） | 只置 `dissolved_at`，消息保留供审计 → 通话记录同样保留 |
+| 私密会话关闭 / 撤回 / 设备清理（`closeSecretChat` → `hardDelete`） | 会话级硬删：先 `endByConversation('session_closed')` 结束进行中通话（那一步顺带写出的记录随即一起删），再按 OSS 附件 → 回执 → 墓碑 → 消息行 → 会话级设置 → 成员 → 会话的顺序清空 |
+| 管理员手动焚毁（`AdminMessageService.manualDestroy`） | 任意消息（含通话记录）标记 `is_destroyed=1`、`reason=manual`，之后仍由 purge 真删 |
+
+```mermaid
+flowchart TD
+    A["CallService.writeRecord"] --> B["sendMessage type='call'，无 burnTtlSeconds / destroyAt"]
+    B --> C["normalizeBurnTtl 返回 null"]
+    C --> D["burn_ttl_seconds=NULL 且 destroy_at=NULL"]
+    D --> E["列表原样返回：无马赛克、无 burn_at、无 remain_seconds"]
+    D --> F["reveal / consume → 400 该消息不是焚毁消息"]
+    D --> G{"会话级结局"}
+    G -- "群主解散" --> H["全部消息 destroy_at=解散时刻"]
+    H --> I["R1 标记 is_destroyed，reason=fallback_expired"]
+    I --> J["DestroyService.purge 真删"]
+    G -- "管理员手动焚毁" --> K["标记 is_destroyed，reason=manual"]
+    K --> J
+    G -- "私密会话关闭" --> L["E2eService.hardDelete 会话级硬删"]
+    G -- "管理员强制解散群" --> M["只置 dissolved_at，消息保留供审计"]
+```
+
+图：通话记录的写入、读取与四条会话级消亡路径。
+
+因此「记录随会话焚毁 / 关闭一起物理删除」的机制要分开看：**焚毁链路里物理删除的唯一入口仍是 `DestroyService.purge()`**（阶段①只标记 `is_destroyed`，确认或超期后才写墓碑 → 删行），群主解散只是替它把 `destroy_at` 提前到解散时刻；私密会话关闭则是另一条**会话级**拆卸路径，整体删除该会话的行，不经过单条消息的两阶段流程。
+
+### 私密会话里的明文例外（E2E）
+
+`sendMessage` 在 `e2e_mode=1` 的会话里强制加密，唯一的豁免写在那一行判断上：`if (conv.e2e_mode === 1 && !isEncrypted && params.type !== 'call')` 才抛 `E2E_ENCRYPTION_REQUIRED`。通话摘要因此以**明文 `content`** 落库（`is_encrypted=false`）。这是 `docs/CALL_ENCRYPTION.md` §8 记录的设计决定：内容只有通话类型与时长/状态，服务端本来就从 `calls` 表知道这些元数据，为此引入客户端密钥依赖不划算。
+
+这个例外可接受的前提是它**不能被客户端利用**：
+
+- `SendMessageDto.type` 的 `@IsIn(['text', 'image', 'voice', 'video', 'file'])` **不含 `call`**，所以 `POST /messages` 永远发不出 `type='call'` 的明文消息，`call` 只能由 `CallService` 在服务端内部构造；
+- 例外只放开「不加密」一条，其他 E2E 约束照旧：记录以主叫的**绑定设备**为 `deviceId` 通过设备校验，WS 推送走 `emitConversationEvent` 的私密会话分支（只推两台绑定设备），离线推送在 `e2e_mode=1` 时整体跳过。
+
+配套的可见性规则也一致：普通会话里通话摘要可以被全局搜索命中（`searchGlobal` 排除 `is_encrypted`、已焚毁、`burn_ttl_seconds` 非空的消息，摘要把这三个条件都躲过了），私密会话则整体不进入全局搜索；普通会话的离线推送走 `buildContent` 的 `default` 分支（正文是「发送者昵称 + 摘要原文」），因为焚毁 / 加密两条脱敏分支都不命中。
+
 ## 配置与运维旋钮
 
 | 变量 | 默认 | 作用 |
@@ -179,17 +265,20 @@ burn_at    = revealed_at + max(burn_ttl_seconds, windowSec)
 
 ## 扩展与修改时的不变量
 
-1. **设置只影响未来**：任何改动都不允许回写已发送消息的 `burn_ttl_seconds`/`destroy_at`（除「抬到不早于 `burn_at`」这一个单向延长）。
+1. **设置只影响未来**：任何改动都不允许回写已发送消息的 `burn_ttl_seconds`/`destroy_at`（除「抬到不早于 `burn_at`」这一个单向延长，以及群主解散时整会话批量置为解散时刻）。
 2. **`destroy_at` 只能被延长**：`max(destroy_at, burn_at)` 是揭示路径唯一允许的写入方式。
 3. **计时属于接收方**：判断「是否已焚毁」永远用**当前用户自己的**回执 `burn_at`，不要拿消息级字段替全体用户预判（只有调度器的 `all_read` 规则是明确的 n-1 聚合语义）。
 4. **显示与实际一致**：任何倒计时字段都取 `min(burn_at, destroy_at)`。
 5. **消息级覆盖永远最高**：新增任何默认值来源都应插在「消息级显式参数」之后，而不是置于其上。
+6. **系统消息不带焚毁时钟**：`type='call'` 这类服务端生成的摘要必须保持 `burn_ttl_seconds` / `destroy_at` 为空。要给它加焚毁，必须显式传值并同时重审 E2E 例外与「随会话删除」的模型，不能靠让 `sendMessage` 去解析设置来「顺便」实现。
+7. **`type='call'` 不进 DTO 枚举**：这条豁免一旦对客户端开放，私密会话里就能凭空造明文消息，E2E 的「全密文或全明文」契约会被绕开。
 
 ## 聚焦测试
 
 - `test/modules/burn-setting/burn-setting.service.spec.ts`：按人解析的优先级矩阵——私聊 `contact_setting` / 对方设置不干扰 / 双方都设不取 min / 回落全局默认 / `none`，群聊会话级优先，以及写入校验（给自己 400、目标不存在 404、越界 400、私聊会话级 400、非成员 403、清除幂等）。
-- `test/modules/message/media-burn-consume.spec.ts`：消费窗口公式的三种情况（带 duration、缺 duration、ttl 更大）、`file` + 视频扩展名的判定、`media_duration` 优先级、consume 的正常流/幂等/竞态/400 分支。
+- `test/modules/message/media-burn-consume.spec.ts`：消费窗口公式的三种情况（带 duration、缺 duration、ttl 更大）、`file` + 视频扩展名的判定、`media_duration` 优先级、consume 的正常流/幂等/竞态/400 分支（含「非焚毁消息 → 400」，即通话记录所在的分类）。
 - `test/modules/auth/burn-preference.spec.ts`：全局默认 `default_burn_ttl_seconds` 的校验与登录返回。
+- `test/modules/call/call.service.spec.ts`：写记录的触发点与文案（拒接 → `语音通话 · 已拒接`、挂断 → 带时长、振铃超时 → `视频通话 · 未接听`）、已结束再挂断幂等不重复写记录、`endByDevice` / `endByConversation` 收尾时同样写记录（只断言 `type: 'call'`，没有焚毁字段）。
 - `src/modules/message/burn.scheduler.spec.ts`：R1/R2 标记 SQL 与广播（与焚毁判定强相关，细节见 [焚毁销毁生命周期](../workflows/burn-destruction-lifecycle.md)）。
 
-相关页面：[持久化模型](../architecture/persistence-model.md) · [焚毁销毁生命周期](../workflows/burn-destruction-lifecycle.md) · [消息发送与焚毁](../workflows/message-send-and-burn.md) · [测试策略](../testing/test-strategy.md)
+相关页面：[持久化模型](../architecture/persistence-model.md) · [焚毁销毁生命周期](../workflows/burn-destruction-lifecycle.md) · [消息发送与焚毁](../workflows/message-send-and-burn.md) · [通话信令](../workflows/call-signaling.md) · [测试策略](../testing/test-strategy.md)

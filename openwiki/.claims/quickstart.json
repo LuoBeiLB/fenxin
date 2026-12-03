@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0d7c3233f5bf94c6cbf3de0a6681ac672f9a132110a8414ff5616ada0480ffe7",
+  "pageVersion": "sha256:bf47b5411acd3f50982197ab55709eb2c9e4be14217323239da0d598421f583f",
   "claims": [
     {
       "id": "claim_c72bdfd53acf445f84c8f1494b30ceac",
@@ -53,7 +53,7 @@
           "version": "repo-lines-v1:sha256:f70381f5d4a008050e8e98fbc2f7a588c0be2ba329cbe33b89444121a63cb3e6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiOTk3Y2JmYjE2YTc3Yzk0ZGJlNTUxYTI3ZTU4ZWRhYjBiODMzMGM0MGQ4MzE5YTIzMzAyNDdkZTM1NDRiNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0OTI5NzliMjUzMWU1MmQyZjk3OGFkNmUyYWYwYzBiNDQyMGUyODViYzExNzIxOGU2ZjM5MzEyZGVkODNkZmIifQ"
         },
         {
-          "resource": "repo://src/app.module.ts#L106-L115",
+          "resource": "repo://src/app.module.ts#L107-L116",
           "version": "repo-lines-v1:sha256:21c9a45309515ba5cdf860bc330ad50978ef095f37e77888f40a4bce71997527:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyMGI5NzIxNjY1YTIzOWY5ZjVkNTNjNzc2YzFkNjUwZDEzM2NlMWE1YTBjMjA2ODQ4ODQ5ZjNjODY2MGE0YTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyYjA5Y2UwZjAzMjEyOWE4OTI0ZmRjY2U3YzA3OGQyZjljNzY4N2IzMDYxMDk0MGVlMTFlMGQ2NTgwZmViMTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxNGQ5Y2JkZWY0MGIyYzFjNDA2MWJhY2IyNmM0Mjk2YTY5ZTc1MjE4NTAwZWFkZjkxYTEyNmQzN2UwYWUyM2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhYTZjNzg5ZDBmYzMzMTNhZDcxOTEyNDZhMzI5NmJlODQ0OTJhZTVmOGI5MjcwYmY1MWQzMDljYzFlNTRmMjUifQ"
         },
         {
@@ -67,7 +67,7 @@
       "statement": "全局 HTTP 横切链在 AppModule 的 providers 里以 APP_GUARD / APP_INTERCEPTOR / APP_FILTER 令牌注册（ThrottlerGuard → JwtAuthGuard → RolesGuard → TransformInterceptor → HttpExceptionFilter），而 main.ts 只负责 HTTP 服务器层面（/api/v1 全局前缀、ValidationPipe、CORS、Swagger、listen）；因此改动这一层会同时影响全部接口行为。",
       "evidence": [
         {
-          "resource": "repo://src/app.module.ts#L146-L155",
+          "resource": "repo://src/app.module.ts#L148-L157",
           "version": "repo-lines-v1:sha256:5486bdaf29abfee4c8364814767907072b5397db4e338350a3536483bb7b1054:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1YmNkMWE4Y2M0Mjg3NzU4Mjc2M2YyODhjMTllMjU2OTBlZDgxYjJmYWY0OGM0MzAxMDQyMzdkN2VhODkwMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1ODBiNzY1MThkYWU5NzlmYWViZDAyMzY3YTI5MjkyYTUwZDk3NjA5MjI1MWEzOGE2Y2UzMDg4MGJhNDI4MjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNkZTY0ZGFlNzVhMWRlMDMxMjBmMmI0YjU2ZjY2ODhhNmJhMWI2ZGRhNjFjNmM4ZDQ4ZTFjMGU4ODlhMzgyODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzZDkwODk2NTA2Zjk3NzNlZGUxN2ZlMWUzN2Y0NDk0MzgxYzEwNzA5Y2MyMzhiN2NiY2QyMmIyNDhjOTY1NDUifQ"
         },
         {
@@ -81,7 +81,7 @@
       "statement": "运行时 TypeOrmModule.forRoot 只挂 entities 不挂 migrations，所以应用进程永远不会自行执行迁移；表结构变更必须先由 CLI DataSource（src/database/data-source.ts，硬编码 synchronize:false）跑完再启动新进程。",
       "evidence": [
         {
-          "resource": "repo://src/app.module.ts#L106-L116",
+          "resource": "repo://src/app.module.ts#L107-L117",
           "version": "repo-lines-v1:sha256:583420b99a1cb7d9a399db75e79d81b059dac47a10d48097215b3d9bdc5dc743:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyMGI5NzIxNjY1YTIzOWY5ZjVkNTNjNzc2YzFkNjUwZDEzM2NlMWE1YTBjMjA2ODQ4ODQ5ZjNjODY2MGE0YTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2MWJlNDc3MzYxZjAxOTQzM2FhMDAyZDIxMTI1ZDI5NDI3ZDBhNzBmYjY4NTdmNDJlYjAyZGYwMDhkYmFjYWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxNGQ5Y2JkZWY0MGIyYzFjNDA2MWJhY2IyNmM0Mjk2YTY5ZTc1MjE4NTAwZWFkZjkxYTEyNmQzN2UwYWUyM2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzOGE2YTE0NThmY2RjNjM0NDRkMWNhMDkwZjdlNGRkNGE0MGRmYTkxOGI2NTViOTMwNmViNWFhY2EwYzU5MjYifQ"
         },
         {
@@ -96,7 +96,7 @@
       "evidence": [
         {
           "resource": "repo://docs/websocket-events.md",
-          "version": "repo-file-v1:sha256:0196d0230dd61359fb3a3b58152a486c12d92b801814ee7aa4f4167e5720af1e"
+          "version": "repo-file-v1:sha256:35a2171928db23cdfccee0228f776401a56c5e0116798edde577b1a53cc96ede"
         },
         {
           "resource": "repo://src/modules/events/events.gateway.ts",
@@ -142,7 +142,7 @@
       "evidence": [
         {
           "resource": "repo://.env.example",
-          "version": "repo-file-v1:sha256:68f1eb3023d6629109a1596bba1d1fa585771b411cddb8fb3c5545938093dfac"
+          "version": "repo-file-v1:sha256:da65dbcf08e4ae8c4952288738e38edabbbcd174055d8a7edbb8629c37fe695d"
         },
         {
           "resource": "repo://src/main.ts#L1-L3",
@@ -227,10 +227,106 @@
           "version": "repo-lines-v1:sha256:db60459bb1c0da90bb3a4ab4d34ebf9ae577d3e6d319848f14630056522773d2:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDNkZmE3ODY2OTcxY2ZiNzUwYjU3NmRiMTE5ZmIyODVmMTczMjY2NjRkYTI0ODBlZmZmMzhlZTJjYzFjYWUyZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTkyN2RhOTkwZTE0YjkyMGMwNDQxNzI0MzI0ZDQyNGJjNTUwOGM5ZGMwZGEzYWE5OTNhOTU2ODk5ODlmZmMwNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDg5OWZiMWJhN2ZjNDg4M2U1YmVmMDc3MWU3NzJmMzgxN2FhZTY4YTY5NDI2NTRkOTUyODMzMTNlYzc0MTJmMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWM3NTk3YmI2OTQ1ZmQ0ZmJiMTU1OWIwN2M1Y2RjZjAyMTA1YzIwY2RiNTg0NTgyOGYxMThlNjk2MWMxYzY1YSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_d0b0be138afb4ddcb6f03c80d4ec2a2f",
+      "statement": "V7 通话信令是「HTTP 进、WS 出、媒体不过服务端」：客户端通过 CallController 的 /calls REST 端点发起/接听/拒接/转发 ICE/挂断（设备 ID 一律取自 JWT，按路由配置 @Throttle），服务端经 EventsGateway.emitToDevices 把 call:incoming/accepted/rejected/ice/ended 精准投递到目标设备房间；SDP/ICE 是加密 blob，服务端不解析。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/call/call.controller.ts#L24-L110",
+          "version": "repo-lines-v1:sha256:8e67a634f030d5caeec648b8e41ece7134c0305a0c9b7506bb221b628707e303:eyJzZWxlY3RlZExpbmVDb3VudCI6ODcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhMzY4OTRiNzAwM2IwNjk4NDA2ZDRhN2JmZGEwYTNhOWRiZjc0MjYyYjUxN2NlNzFmOTNhNzQ0Y2RmNTg2ZTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllNzIwNTlmZGEyZDFmODVkOGIxMjJiYTAxMmIzOWZlNTQ5MmRlM2ExMGNjYzliOWIxM2ZlODM2MDU3Yzc2ZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/modules/call/call.service.ts#L72-L140",
+          "version": "repo-lines-v1:sha256:9bf50596d4e761fedf9fc31be8c64a1d278f1ed87d82dde9dd2a5c6f1f032ff5:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhMGRiNTk3NjVmNGZiN2IzZTk2ZTNlY2Q3YTc2OWE2YTFhNDQ4NzQ3Y2E5ODEwODQzOTgzNjY0N2Y5MzFmNTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkNTcyYjRlZTZmODc0NTE5OGVjZmZiOTkwMDY1OWNkMjEyNzM5NWNmMzU0Y2QyNTgwZDQ1NjdkOWJmYzFhYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFjZWZlOWJjNWEyZTkwYmNkYjkxNWI1NmMxNTQ4ZjkzMDgzYjcwNTRiMzA4Y2UwYzA5ODY3MTNkZDQ3NDE4NjMifQ"
+        },
+        {
+          "resource": "repo://src/modules/events/events.gateway.ts#L170-L190",
+          "version": "repo-lines-v1:sha256:dd8b7d0973ed5b213eaf4bd08840ab613d034fe948b7fb75237879f9b3629649:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyNGE0ZmQyNDhhM2RmMDFkN2ZkNjM1YjkwMmJhOTBkYzc5ZThiMTllMGEzYjRiMTQzZjA3NWMxZDQzMGExZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxNGYzNGVjZTE5MzAzNWJmY2RlNmYyNjc5NTY2MTk5YThiMWQyYmNkOTc5NzE0OGM3YzE1NmRlNmU4NmYxNjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNiZTFkM2FmMjY3MjU1YmNmYTc4MGRkMTk3YjQ1MTQzMjgxOTYwZGQ4MDM0MDY1MDU3ZGQ2MzEzZDU1NjI4NTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5839a8ea9b0542bbb5271f0c1426f015",
+      "statement": "通话记录是一条普通消息：CallService.writeRecord 调用 MessageService.sendMessage({ type: 'call', content }) 落库，因此继承回执扇出、message:new 广播（私密会话仍只推绑定设备）与离线推送；sendMessage 里 type='call' 享受两个例外（不需要 file_url、绕过私密会话强制加密），且调用方不传 burn_ttl_seconds，故 destroy_at 为 null、不进入焚毁计时。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/call/call.service.ts#L503-L527",
+          "version": "repo-lines-v1:sha256:ac781b98716edb104d7e25debf139f72793bd4791fcb828adfad0d2e3a848f0b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5MjZhYmI4ZGE0MTk1NTRjNGQ3MTRhZGNjYWI2YTJiZTAxZGNhNTY3OGZhMzVhMjc1NjJhOTJiMjYzNTRiMzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2NDBmYWE2OTJkNzZkOGIzMTg2MmI0NjdkODM2NGMwN2NkMGFiYjA1NGQ1NjQ2ZGZlZTgwMTkxYzVhNGQxOGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkZjc1OTU2ZGYyMWY4MGE5NzZiNDQyNTU0OWI4M2IwZTdmMTYzZTNjNmMyYzhjNjQzNGE0MTVhNzUwZjg2ZmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzMGNkZjhkMTcxODgyNThhMmQ0MjNhYzhiYTU1MDFiNzg5NDVmZGUxZWFlMjBkMGIzOGU1NGJmNzBlNDBkNGUifQ"
+        },
+        {
+          "resource": "repo://src/modules/message/message.service.ts#L288-L300",
+          "version": "repo-lines-v1:sha256:30da48604da2269851e8a35a8282b28df8e1d5890f2a757c1fc1a7fa546359bc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwZGUwMzM5OWVhMWVjZGEzMWE4OWQxOTJiNDkwZmVlZWUwNmFlYWYwOWVhM2I0MGI3ZGVjNGI1NTNhNTEzYjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMyNTI5YjY2MmJlYjFhNmNlZmI4ZDRiNWJiMzQ3YjA5NzJiNmRkODMxNjdlZGI3YjYxM2NmMzZmNzNmODJlZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiOWIyMDI3MDIxMGNjZTc2OGUxZTk2NjgxYTIwNjZhMzA4NzljNzg0NDg5MzhiYTYxYjI5NGJjNTRkNGQ4YTQifQ"
+        },
+        {
+          "resource": "repo://src/modules/message/message.service.ts#L314-L330",
+          "version": "repo-lines-v1:sha256:88b0ce118c8b51e2622ea2a027edee0cc9907ee9b55abf5a26409088a627ccc0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYWNkNjZlYTdhMDEwODM5NmQ4Mjk0MTgwOWNhNmI4ZDBkYmIzNzU4MDc1ZTdjNjNmZWM1OWJiMGIxYThkNzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlZWM2ZWRhOTViZjQ5NDI4ZWEyNDQxODRjZWFhZjlkNWEzYWJjZTYxMDlmZDhkOWU0MDM2MjQ4MThiNmNhMDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMyZjVhZWY4ZTgxOGZjNjk4MGFlNWNlNTU3MTYyOWFjODgzZWY3NmRmMDQyYjM4NGQwZTRjYTAyZTU3YjMxNTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3OTNjMGNkMzFhN2RmOTNkZTAyYzYyOTE5N2RlZTU0MzBhNmMwZTZiYWE1ZDBmYTA2NDlkZDUzMDZmYjcwZTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c31937d5a2134d6dacd792b36351853d",
+      "statement": "TurnService 在缺少 TURN_SECRET 或 TURN_URLS 时把 GET /calls/turn-credentials 降级为 200 + turn_enabled=false，只下发自建 STUN（默认不含任何第三方公共 STUN）；配置齐全时按 coturn use-auth-secret 约定签发 username=<过期秒级时间戳>:<userId> 与 HMAC-SHA1(TURN_SECRET) 的 base64 credential，TURN_SECRET 从不出现在响应或日志里。",
+      "evidence": [
+        {
+          "resource": "repo://.env.example#L124-L145",
+          "version": "repo-lines-v1:sha256:708f8f1f8f87405ccbf918ea787a56a0f88649e6a904c2c8afa75d768190498b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkNjY1Yzc2MThjNmM4NjE2NGZhZDE2M2U2ODI1MDFjMjczOGRmOTM4ZmU4MWNhYTc4YTczOGQ0MjZmNTZlMmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkN2M3YTU3ODFjZWJmMzZiZjJhMmQyODJiNzU1NTk2ZGNmODk5ZWYyMzU2YjdlOWIwYTA4MTNjYzZiZTk0MzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJmZWIwMjgyNzVlZjEyOGI5ZTE3YmI5MzExMTNhYjRkYzY0ZWE1NTE1NzZlNzk1N2FmNDA0ZGQxNGQ2YThmYjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjNjAzMTcyNDJkODQ1NzNjM2EyOTJmYmU1YzUwMjM3OWFhY2JkZmJiNDcyZjk2NDczYzhjOTU0YWEwZDZiZmQifQ"
+        },
+        {
+          "resource": "repo://src/modules/call/turn.service.ts#L14-L96",
+          "version": "repo-lines-v1:sha256:dfc669498826f7703f13d89e790f42e3d5a3943f250739019bd8eecd75b3a45c:eyJzZWxlY3RlZExpbmVDb3VudCI6ODMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzNDhlNzQ2YjZlODRmMzFhOTdhNDM4NGVhNTNmZDNlMzBkMWMzOTI3MGViNjMxMmNiMWJjYTVmMzM1OGE2MjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlZTZiMjBkNzQ2Y2UzYTdiNThhMmM5ZmFiMWM5OGVmOTQwZWVkMWNhZmM2NWFlOTc5ZDVmNjYzOTFhZWJjYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_39874d8550394b33a7dd06077b982f1e",
+      "statement": "进行中的通话会被跨模块强制拆线：AuthService 设备下线/退出登录调用 CallService.endByDevice（reason=peer_offline），E2eService.hardDelete 在物理删除私密会话前调用 endByConversation（reason=session_closed），CallService 另有每分钟 @Cron sweepTimeouts 把超时振铃判 missed、超时通话判 ended/timeout 兜底，并由私有的 sweeping 标志防单进程重入。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/auth/auth.service.ts#L280-L292",
+          "version": "repo-lines-v1:sha256:0c75dbb3adb11225f2b7b84ca25de29f71d9fa2a5661df2c4b0c5d2d6ec3f3d8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1ZTQyNDBhODBlNmUzY2ZkZTc2YjQ0NDMyODljNTE3NTFjMzJiOTRmNzhiYTA1NDljZWVhNmUwNGUyZDZjMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE2YTQ5YWNkM2ZiNDhkM2FkMDNhOGNkMmM2OWQzMWRiYmVlZGU2NGJlMGVhOWQzMTljZmY2NzFmZGUwN2ExZmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU4ODM2ZTRhYTdhMDhlN2Y5ZTI2NGM2NjFmYjBmMjQzN2MyNzgyMmU0YmY0NTU1ODQ1ZWE5ZmY1OTM2NWJiNDIifQ"
+        },
+        {
+          "resource": "repo://src/modules/call/call.service.ts#L360-L440",
+          "version": "repo-lines-v1:sha256:bfd3e2910d6befe65234e8aec9f45d0d2302c7678e514b6a360fbec4d63581a7:eyJzZWxlY3RlZExpbmVDb3VudCI6ODEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViYjRiOTRkNjUyZGFmMWJhOGQ1NzBhZGQ0OWFiODBjYWNhMmRiZTY5NTczZDRmZjAzN2NkYjhhMTI3YmM2MTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmY2JmMmY0MWM4NzgzNGQ3NTBlNDVmYjY1NjIzZTM2NjFjOGJiOTRmYmU0MWU3NWMzOTMyYmE2YjU5MDYzOTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5OTdlYTM0NmRlOTIyYmYwYWRjMTVmOWFkM2YwYjBjNDExNGNkY2Y1YTRiNDQ0NzUzZDVlMWZlODczNjcyYjIifQ"
+        },
+        {
+          "resource": "repo://src/modules/e2e/e2e.service.ts#L620-L635",
+          "version": "repo-lines-v1:sha256:f5c2554b3435d422c4c160b60de4740f9210e2f068ef01b2687ad7423f0e824a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjN2I2YTcwYzkyMGY2YTlkYjZkMjAwNzUxYzhkMGZjOTFkNTYwNWY4ZTUyZDViYjgyYzRjNGUxYjdjMDEzZWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjMDg1YzBlYzE4MjRmMTViYWUwMDNkNjlhM2EyYWQ1ZTg4YjVmOGY1NWEwMWI2MTUwMGVhYmEwZDk5ZmY0NDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ5N2QxZGNhODIxNDZlOTc4MGQwMzVkNGZkMjdhOWYxODM4Yjk2NTA2ZTlmODYwNTgxZGI2ODFkOGY3NTg2YTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2MTQ4NTcxOGM4YTliZmU0NWQzZDM5MmRhZmMxMmQ1OWFhZTM0Y2Y4ODg1NWM3Y2E1Mjg4MzVkYWVjMzY4ZDgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e9f85419a645451fb8396f671ba281ce",
+      "statement": "通话准入是五道闸门而非单一校验：会话成员 → 必须是 private 会话（群/频道回 CALL_NOT_SUPPORTED，已解散回 CALL_SESSION_CLOSED）→ 私密会话须 e2e_state=2 且发起/接听设备必须是 e2e_device_a/b 之一 → 被叫设备在私密会话中恒为「不是主叫那一台」，普通会话按 to_device_id 或最近活跃在线设备选取（离线即 CALL_PEER_OFFLINE）→ 双方与同一会话都不能已有进行中通话（CALL_BUSY）。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/call/call.constants.ts#L12-L26",
+          "version": "repo-lines-v1:sha256:2acc72dcc3fda6a3d5bd32fa814fffdb54a1f079f70411214fbbfbfc2b7a74fe:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNjYzMjM3MDY3ZTkyMmIzM2I1Y2Y0NjYzNjlkMTQ2NjBjNTMyNzQ4ZGUzNDY3Mzk3MzcwYTlmNTk3NDdkM2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjMTgzNjVlMzE1Njg3OWNhMTQxMjUzNDIwZTc3MThjODgzMWUxZDhhM2U1N2EzZjVlZDY4YzhjMWE3MGU4MjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjOTExM2Y5ZjA0MjBiMDQyY2Q2MWFjMGY3ZGI4NzljNzk5NzQxNjBiYjY4YjFlNDgwZDI4YTEzNTAxNDhjOTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM1ODE2NTQ5ZWUyOGFmYWU4ZmIzYjRhMWI1Mjc2ODUwMmZlNmMzMThiYjAxN2E0NmFlZWYwOTBhZjJkMmU4ODkifQ"
+        },
+        {
+          "resource": "repo://src/modules/call/call.service.ts#L146-L262",
+          "version": "repo-lines-v1:sha256:9edeb13faf87ca29b2d4bcb672da5edbdd9302e1c31388021ab755dd46e2b1b7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI2YjEwYjk3NmMyMjA1ODc0M2RiYWUyY2E3NjkzYjgyMDJhOTI1YjRhYTcyYmEyYjliZjFhNDU3NDZkMzUzZGM5IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJhMmZlNjI3Nzg2Mzg5OTFkYjAwZDNjMTcyNGI2ZmQ0NzE0NzdjZDg3ZjU4MjYxYjdiZjllY2Q5ZTEzZjZhY2Y1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIyYjEyNDJjYjhjNDNhYzI2ZGI4MzJjNjE3MzM4NDAwNDdlYWUxOWIyNWQwYWNlNzk2M2JkMWRkNWIyNjZiMGVhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIxZTEwZDI2ZDE5ZWFlZTNmY2IzNDFmOGE1Njg2NzdhYzFiYjZhYjdiNzIwYzAwMGMyODkxYTM3Nzg3NDhkMDE1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_288dbf54050449939a81111ee5623cf0",
+      "statement": "通话的媒体中继不在本仓库内：docker-compose.yml 只有 mysql 与 app 两个服务，且 app 服务未透传 STUN_URLS/TURN_URLS/TURN_SECRET，因此 coturn 与 ICE 配置属于仓库外的部署前提。",
+      "evidence": [
+        {
+          "resource": "repo://docker-compose.yml#L1-L60",
+          "version": "repo-lines-v1:sha256:a343c5e76e21e71ed88c32afdbbcad34020474f445cea42dd26860e00e08e4e7:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwZGMyNDJiZDMyZTI0NmVlMjE4OTc0YjVlODc3MjcwZjk1ZTFmMjM0MDkyMzQyYWIwZmJlYzFhZGZlZjAyMTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiNjY4NWZhOTU2OWUwZjdjNDRiYjg5MTdmNjM3ZGVlNjBhNjI2YWE0ODIxNzk5ZmQ2YjhhNjc5NzAzZWJkYmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwY2E0MDUyMGFkY2UyMWQ1ZjI3NzE3OGNjNTllZDcyZjBmMDg3YmJhYjMwZmNlYzk0YjM2NzMyODQzNGJmNmEifQ"
+        },
+        {
+          "resource": "repo://src/modules/call/turn.service.ts#L9-L20",
+          "version": "repo-lines-v1:sha256:f522d99740053099127a9148e60989b470fa1e1ea7322f48adc52fa75aaf7993:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyNzJkMmRhYzFkODQ3MDFmMjI4MjZmYTM2YjhmYTY5YmZjOGUxNzE5MWIyYTQwZmZiOGUyYWUyZWQ5YWNiYWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyNWI1ZDdmNjU1YzU5MGQyNGVmODc3ZTgyYmUxZjY3YzQ2MjAxOGM1ZjQ5ZDI2NTk1YTFmZjAwNGNjYTZmMjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4MmJjM2NhOWVmNjlmYWYxOWFkMTU3MzUxNDhjYWZiMzBmMjVjYTIyNDc1ODVjOTM4OTQwYzVjMTUzMmQxYzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM0MTE5NGIwNjVkMjNkZTY2MDhiMjhlNGY4NGQ0MTY1NzA3MWZmNmRmYzhjYTJkN2EwN2YxNGI4OGMwMWFmMTQifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-10T06:51:51.918Z"
+    "at": "2026-12-02T05:22:49.699Z"
   }
 }

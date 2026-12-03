@@ -5,7 +5,7 @@ description: 运维视角的启动与管理端手册：SeedService 如何在首�
 tags: [operations, bootstrap, admin, seed, account-management, audit, presence, destroy-records, retention, release]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-10T06:51:51.918Z
+    at: 2026-12-02T05:22:49.699Z
 sources:
   - id: openwiki-source-f097fd380ba6c2581517a6a9
     resource: repo://docs/ENGINEERING_ADMIN.md
@@ -67,7 +67,7 @@ sources:
     resource: repo://test/common/roles.guard.spec.ts
   - id: openwiki-source-4d0601de0271784ae3346bd4
     resource: repo://test/modules/app-version/app-version.service.spec.ts
-generated: { by: "openwiki/0.9.0", at: "2026-11-10T06:51:51.918Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
 ---
 
 # 首次启动与管理端能力
@@ -137,7 +137,7 @@ sequenceDiagram
 - `RolesGuard` 用 `getAllAndOverride([handler, class])` 读 `@Roles`，**没有装饰器或装饰器为空数组即放行**（测试里有对应用例）。所以「管理端不泄露」完全依赖每个 controller/method 上真的写了 `@Roles('admin')` —— 新增管理接口时漏写不会有任何告警。
 - `AdminModule` 的三个 controller 把 `@Roles('admin')` 写在**类**上，因此整类接口一次性受保护；账号、群组 admin、公告 manage 等则写在**方法**上（同一个 controller 里混着用户端接口，例如 `announcements` 的 `POST /:id/read` 是用户端）。
 - **强制改密门**：`JwtAuthGuard` 在缓存/DB 里拿到 `force_change_pwd === true` 时，只放行 `POST /auth/change-password`、`GET/PUT /auth/profile`、`GET /auth/devices`、`POST /auth/devices/:id/offline`、`GET /`。**新管理员改密前调不了任何管理接口**，管理台应把 `FORCE_CHANGE_PASSWORD` 错误码引导到改密页。
-- 鉴权缓存只缓存判权最小集（`id/phone/role/status/force_change_pwd/deleted_at` + 设备主键），TTL 30s。因此所有「让权限立刻生效」的管理操作都必须在写库后**主动 `authCache.invalidate()`**，仓库里重置密码、停用/启用、软删除三处都这么做了；绕过 `AuthCacheService` 直接改库会留下完整的 30s 盲区。细节见 [认证与设备会话](../workflows/auth-and-device-sessions.md) 与 [请求管道](../architecture/request-pipeline.md)。
+- 鉴权缓存只缓存判权最小集（`id/phone/role/status/force_change_pwd/deleted_at` + 设备主键），TTL 30s。因此所有「让权限立刻生效」的管理操作都必须在写库后**主动 `authCache.invalidate()`**，仓库里重置密码、停用/启用、软删除三处都这么做了；绕过 `AuthCacheService` 直接改库（或像管理端强制下线那样只删 `devices` 行）会留下完整的 30s 盲区。细节见 [认证与设备会话](../workflows/auth-and-device-sessions.md) 与 [请求管道](../architecture/request-pipeline.md)。
 
 ## 按意图一：开通与治理账号
 
@@ -222,6 +222,8 @@ await repo.update(id, { is_destroyed: true, destroyed_at: now, destroy_reason: '
 | `purged` | `message_tombstones` | 已物理删除，只剩元数据；`acked_count`/`members_need`/`will_purge_at` 恒为 null |
 | `all` | 两者合并 | 按 `destroyed_at` 倒序，分页 |
 
+两种 stage 的行结构刻意对齐（`stage` / `message_id` / `conversation_id` / `conversation_name` / `conversation_type` / `sender_id` / `sender_name` / `type` / `created_at` / `destroyed_at` / `destroy_reason` / `alive_seconds` 加那三个 pending 专属列），因此前端可以用一套列表渲染两个阶段。`conversation_name`、`sender_name` 由 `LEFT JOIN` 取，会话已解散或发送者已软删除时为 null；`alive_seconds` 是 `destroyed_at - created_at` 的取整秒数，缺失或在未来则为 null。`reason` / `conversation_id` / `start_time` / `end_time` 四个筛选对两个来源分别生效（都按 `destroyed_at` 比较），注意 `reason` 枚举里的 `owner_dissolve` / `admin_dissolve` 在源码中没有任何写入方，按它们筛选恒为空。
+
 `pending_purge` 是排障的核心视图：它回答「消息已经‘焚毁’了，为什么库里/磁盘上还有」。其中 `members_need` 的计算是 **`conversation.type === 'private' ? 1 : max(1, member_count - 1)`**（群聊排除发送方），`will_purge_at = destroyed_at + ACK_FALLBACK_DAYS`（days 为 0 时为 null，即永不自动真删）。
 
 **分页是内存分页**：两个来源各 `LIMIT 500`，合并排序后再切片，`total` 是合并后的长度而非数据库总数。数据量变大时这会先截断再分页 —— 真实命中超过 500 条的旧记录看不见。这是已知的实现取舍（`ENGINEERING_ADMIN.md` §0 记录了「后续可改为 `UNION ALL` 数据库侧分页」）。
@@ -237,7 +239,8 @@ await repo.update(id, { is_destroyed: true, destroyed_at: now, destroy_reason: '
 
 - `GET /admin/presence/overview`：`online_users`（`COUNT(DISTINCT user_id)`）、`online_devices`、`total_devices`、按 `device_type` 分组、`online_ttl_seconds`，以及 `stale_online_devices` —— 后者统计「标着在线但 `socket_count <= 0` 且心跳已过期」的设备数，**正常情况下必须是 0**，非 0 说明清扫任务没跑（或 `ONLINE_TTL_SECONDS` 与心跳周期不匹配）。
 - `GET /admin/presence/devices`：分页的设备明细，暴露 `device_fingerprint`（`devices.device_id`）、`socket_count`、`online_at` / `offline_at` / `last_active_at`、所属人姓名与手机号。这正是用户端 `GET /presence/*` **刻意不暴露**的字段集合。
-- `POST /admin/devices/:deviceId/offline`：**删除整行设备记录**，而不是置 `is_online = false`。因为 `JwtAuthGuard` 每请求校验 `devices.id + user_id` 存在性，删行等于让该设备所有已签发 token 立即 401；同时推 `device:removed` 给该用户，并写审计 `admin_force_offline_device`。
+- `POST /admin/devices/:deviceId/offline`：**删除整行设备记录**，而不是置 `is_online = false`。`JwtAuthGuard` 在缓存 miss 时会校验 `devices.id + user_id` 是否存在，删行后该设备的下一次 DB 校验必然 401；同时推 `device:removed` 给该用户，并写审计 `admin_force_offline_device`。
+  **但「立即」有上限：`forceOfflineDevice` 删行后并没有调用 `authCache.invalidate()`**（`AuthCacheService` 的注释与停用/软删除路径都这么要求）。缓存命中时守卫直接使用缓存的 `device` 对象、不再查库，因此一台刚被踢的设备最长还能用旧 token 继续请求 `AUTH_CACHE_TTL_MS`（默认 30s），直到条目过期。要压到 0 延迟就必须在删行后补 `invalidate(userId, deviceId)`；在此之前，排障时看到「已踢下线但仍有一个请求成功」属于预期窗口，而不是审计或鉴权失效。
 
 > 注意 `:deviceId` 是**设备表主键**（`devices.id`，UUID），不是客户端上报的 `device_id` 指纹。列表接口里前者叫 `id`、后者叫 `device_fingerprint`，管理台取值时不要混。
 
@@ -341,7 +344,7 @@ async log(params): Promise<void> {
 | `GET /admin/messages/:id` 返回 `receipts: {total, read, revealed, burned}` + `destroy_record` (§3.1) | 实际返回 `receipts[]` 数组 + `acked_count` + `tombstone`；聚合计数在 `read-stats/messages/:id` |
 | `conversation_name` 等"列表批量补名" | 通过 `LEFT JOIN` 在查询里取，非空字符串兜底为 null |
 | 焚毁原因含 `admin_dissolve` | 该值无任何写入路径 |
-| 强制下线 | 删 `devices` 行（而非置 `is_online=false`），借 JWT 设备存在性校验实现立即 401 |
+| 强制下线 | 删 `devices` 行（而非置 `is_online=false`），靠 JWT 设备存在性校验生效；但该路径未调用 `authCache.invalidate()`，实际最长有 `AUTH_CACHE_TTL_MS`（默认 30s）的延迟 |
 
 ## 运维检查清单
 
@@ -352,6 +355,7 @@ async log(params): Promise<void> {
 5. **删群主账号前确认级联影响**：会解散其为群主的全部群，且按"解散即焚"焚毁这些群的消息，不是保留审计的软解散。
 6. **审计查不到记录**：先核对 action 名称（见上表），再确认那段时间没有 `Failed to create audit log` —— 审计失败不阻断业务，所以业务成功不代表审计存在。
 7. **发版被拒绝**：检查 `version_code` 是否大于该平台历史最大值（含撤回记录）、扩展名是否 `.apk`、体积是否 ≤ 50MB。
+8. **踢下线不是 0 延迟**：`POST /admin/devices/:deviceId/offline` 删行后没有失效鉴权缓存，旧 token 最多还能用 30s（`AUTH_CACHE_TTL_MS`）。应急处置时若必须立刻断开，可临时把 `AUTH_CACHE_TTL_MS` 设为 0 重启，或直接按 `userId` 清缓存；同时核对返回的 `device_id` 是设备表主键。
 
 ## 聚焦测试
 
