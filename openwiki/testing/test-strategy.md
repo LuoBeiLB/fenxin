@@ -1,11 +1,11 @@
 ---
 type: testing-strategy
-title: 测试策略 — Jest 布局、DB-free 单元测试与验证命令
-description: 本仓 Jest + ts-jest 的组织方式、以替身 repository 与顺序 QueryBuilder 结果为核心的 DB-free 范式、通话信令与 TURN 降级用例的具体写法、构造函数位置参数引发的连锁修改，以及必须 --runInBand 的验证命令与明确的未覆盖边界。
-tags: [testing, jest, unit-tests, call-signaling, load-testing]
+title: 测试策略 — 单测分层、替换与新增的回归锚点
+description: 本仓 Jest + ts-jest 的组织方式、以替身 repository 与按调用序号发牌的 QueryBuilder 为核心的 DB-free 范式、构造函数位置参数变化带来的连锁维护成本，以及设备删除回收、会话策略踢人、会话列表批量化三组回归锚点分别由哪些用例锁定。
+tags: [testing, jest, unit-tests, regression-tests, device-lifecycle]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T05:22:49.699Z
+    at: 2026-12-05T16:47:42.423Z
 sources:
   - id: openwiki-source-6d4b4e707b8d60b6ccfa3425
     resource: repo://.github/workflows/openwiki-update.yml
@@ -25,6 +25,10 @@ sources:
     resource: repo://package.json
   - id: openwiki-source-cae0868f8b7258675a4a2ca7
     resource: repo://src/common/cache/auth-cache.service.ts
+  - id: openwiki-source-642fa756087803386d459712
+    resource: repo://src/modules/account/account.service.ts
+  - id: openwiki-source-0b8174028dbe5d5c051e8686
+    resource: repo://src/modules/admin/admin-message.service.ts
   - id: openwiki-source-2158d263fb4ad3ca9a43283e
     resource: repo://src/modules/auth/auth.service.ts
   - id: openwiki-source-e4cde3030979011109e061e9
@@ -35,6 +39,10 @@ sources:
     resource: repo://src/modules/call/call.service.ts
   - id: openwiki-source-c34a6d1fbba74a443ee6112f
     resource: repo://src/modules/call/turn.service.ts
+  - id: openwiki-source-a7de1fad895495e358b88462
+    resource: repo://src/modules/conversation/conversation.service.ts
+  - id: openwiki-source-3c8f1a9f2ef40d8edbec1e87
+    resource: repo://src/modules/e2e/e2e.service.ts
   - id: openwiki-source-85fc669a34afd02abda3c40c
     resource: repo://src/modules/message/burn.scheduler.spec.ts
   - id: openwiki-source-06d5b389064f738e08610da3
@@ -71,18 +79,22 @@ sources:
     resource: repo://test/modules/presence/presence.service.spec.ts
   - id: openwiki-source-a3cd4796809f2b6b54a28510
     resource: repo://test/modules/secret-chat/conversation-list.spec.ts
+  - id: openwiki-source-edf6bb1282a7491be8dce4cc
+    resource: repo://test/modules/secret-chat/device-cleanup.spec.ts
   - id: openwiki-source-9650c0c37ad5cdcf1438bc12
     resource: repo://test/modules/secret-chat/e2e.service.spec.ts
   - id: openwiki-source-943ccaa36af05df4df72b28c
     resource: repo://test/modules/secret-chat/logout.spec.ts
   - id: openwiki-source-98d5ddb014a0fd4d678f6f2a
     resource: repo://tsconfig.json
-generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-05T16:47:42.423Z" }
 ---
 
 # 测试策略
 
-本仓库只有一层自动化测试：**Jest + ts-jest 的单元测试**，全部不连 MySQL / Redis，靠替身 repository 与替身 `DataSource` 撑起业务分支。当前 33 个 spec 文件——`test/` 下 29 个按域分目录，`src/` 下 4 个与被测文件同目录。端到端与性能验证不落在 Jest 里，而是放在 `loadtest/` 下的 k6 脚本由人工执行。理解这条分工，是判断"某个改动应该用什么证明它没坏"的前提。
+本仓库只有一层自动化测试：**Jest + ts-jest 的单元测试**，全部不连 MySQL / Redis，靠替身 repository 与替身 `DataSource` 撑起业务分支。按 `**/*.spec.ts` 实际清点是 34 个文件——`test/` 下 30 个按域分目录，`src/` 下 4 个与被测文件同目录；其中 `test/modules/secret-chat/` 这一组（`device-cleanup` / `session-policy` / `conversation-list` / `e2e.service` / `logout`）承载了设备与加密会话生命周期的大部分回归。端到端与性能验证不落在 Jest 里，而是放在 `loadtest/` 下的 k6 脚本由人工执行。理解这条分工，是判断"某个改动应该用什么证明它没坏"的前提。
+
+文件数与用例数都会漂移：补一组回归用例就会变。凡是要引用"多少个 spec / 多少条用例"，以本次实际运行输出为准——不要照抄本页的数字，也不要照抄提交信息 `## 验证` 一栏里的计数（`AGENTS.md` §7 只要求写清"怎么验证的"，并不校验数字）。
 
 ## 分层与职责分工
 
@@ -125,7 +137,7 @@ testPathIgnorePatterns: ['/node_modules/', '/dist/', '/e2e/'],
 
 这是本仓测试的主体模式，几乎所有 `test/modules/**` 与 `test/common/**` 的 spec 都遵循它。核心手法：
 
-1. **替身 repository**：手写 `{ create, save, findOne, find, update, delete, createQueryBuilder }` 的对象，用 `jest.fn` 记录调用、用局部数组记录写入。`createQueryBuilder` 通常返回一个可链式的自引用对象，链上每个方法都是返回自身的 `jest.fn`，末尾方法（`getMany` / `getRawMany` / `getOne` / `execute`）返回预设结果。
+1. **替身 repository**：手写 `{ create, save, findOne, find, update, delete, createQueryBuilder }` 的对象，用 `jest.fn` 记录调用、用局部数组记录写入。`createQueryBuilder` 通常返回一个可链式的自引用对象，链上每个方法都是返回自身的 `jest.fn`，末尾方法（`getMany` / `getRawMany` / `getOne` / `execute`）返回预设结果。**同一次业务调用里出现多次 `createQueryBuilder` 时，替身必须按调用序号发牌**（闭包计数器或 `qbResults` 数组），否则新增的查询会静默复用上一次的结果——会话列表 + 「对端在我其他设备上的加密会话」角标正是这种场景，查询次数断言全靠它成立。
 2. **替身 DataSource**：`getRepository: (entity) => ...` 按实体类分派到对应替身，`transaction: async (cb) => cb({ getRepository })` 让事务回调直接跑（不模拟回滚）。
 3. **直接 new 被测类**：不搭 `@nestjs/testing` 的 `Test.createTestingModule`，而是在 `new CallService(dataSource, events, messageService)` 里按构造函数位置塞替身。代价是构造函数参数顺序变化会让一批 spec 失效——见后文「位置参数构造带来的连锁修改」。
 4. **断言落库实体而非 SQL**：例如加密发送用例断言 `savedMessages[0].is_encrypted` / `content` / `cipher_text`，而不是断言生成的 SQL 字符串。
@@ -225,7 +237,7 @@ stateDiagram-v2
 
 原生模块与外部 SDK 不能用 `jest.spyOn`，必须整模块替换，且 **`jest.mock` 调用必须在所有 import 之前**（TS 5 下 `import * as argon2` 得到的是 non-configurable getter，`spyOn` 会报 `Cannot redefine property`）：
 
-- `jest.mock('argon2')` —— 用于密码校验、会话策略、缓存失效链路。`test/common/auth-cache-invalidation.spec.ts`、`test/modules/auth/auth.service.spec.ts`、`test/modules/auth/session-policy.spec.ts` 三个文件顶部都重复了同一段说明注释，改一处别忘了另两处。
+- `jest.mock('argon2')` —— 用于密码校验、会话策略、缓存失效链路。`test/common/auth-cache-invalidation.spec.ts`、`test/modules/auth/auth.service.spec.ts`、`test/modules/auth/burn-preference.spec.ts`、`test/modules/auth/session-policy.spec.ts` 四个文件顶部都重复了同一段说明注释（"TS5 下 `import * as argon2` 的属性是 non-configurable getter"），改这段解释时四处要一起改。
 - `jest.mock('ali-oss', () => jest.fn().mockImplementation(...))` —— `OssService` 的全部用例，避免真实网络与费用。
 - `jest.mock('fs')` + `jest.mock('sharp', ...)` —— 上传控制器的缩略图与降级路径；sharp 的 mock 工厂里对 `mockSharpToFile` 必须惰性引用，否则会被提升到变量初始化之前而抛 `ReferenceError`。
 
@@ -246,6 +258,81 @@ stateDiagram-v2
 
 也有若干**回归型**用例，直接对应历史上出过的问题：FULLTEXT 索引缺失（MySQL 1191）时降级 `LIKE` 而不是 500；pending 私密会话必须返回 `e2e_expires_at`；WS 断连时 `socket_count` 归 0 立即置离线（用 `GREATEST` 防负数，并以 `socket_count = 0 AND is_online = 1` 双守卫避免多标签页误判）；私密会话反向呼叫必须由"另一台绑定设备"接听。这类用例的注释通常会写明"为什么需要这条"。
 
+设备删除回收、会话策略踢人、会话列表批量化属于同一类，但断言粒度更细——它们锁的是调用顺序、调用次数和缺省分支，而不是返回值。这三组单独在下一节记账，因为它们最容易在"看起来等价"的重构里悄悄失效。
+
+## 回归锚点：设备回收、会话策略踢人、会话列表批量化
+
+这三组用例锁定的是"顺序 / 次数 / 缺省分支"——普通功能用例断言看不出来的性质，也是最容易在重构里悄悄坏掉的部分。它们各自对应一组实现决策：删设备必须先回收加密会话、踢设备必须逐台回收、会话列表必须批量查询。
+
+```mermaid
+sequenceDiagram
+    participant Admin as AdminMessageService
+    participant Acct as AccountService
+    participant Auth as AuthService
+    participant E2e as E2eService
+    participant Dev as Device repository
+
+    Admin->>Dev: findOne device
+    Admin->>E2e: closeSecretChatsBoundTo device_removed
+    E2e-->>Admin: closed count
+    Admin->>Dev: delete by device id
+    Acct->>Dev: find device ids of user
+    loop 每台设备
+        Acct->>E2e: closeSecretChatsBoundTo device_removed
+    end
+    Acct->>Dev: delete by user_id
+    Auth->>E2e: closeSecretChatsOf each evicted device
+    Auth->>Dev: delete evicted device row
+```
+
+图：三条删设备路径共享"先回收加密会话、再删设备记录"的不变量，`device-cleanup.spec.ts` 用 `invocationCallOrder` 断言这个顺序。
+
+### ① 设备删除回收 —— [`test/modules/secret-chat/device-cleanup.spec.ts`](../../test/modules/secret-chat/device-cleanup.spec.ts)
+
+文件头把动机写得很直白：私密会话只对绑定设备可见，设备记录一旦删除，会话在客户端永远不可见，但只要会话行还在，同一对用户就再也发不起新的加密会话（撞 `E2E_PAIR_EXISTS`）。四条用例覆盖三条管理路径加一条反例：
+
+| 用例 | 入口 | 断言 |
+|---|---|---|
+| 管理员强制下线 | `AdminMessageService.forceOfflineDevice` | `closeSecretChatsBoundTo('dev-1', 'device_removed')` 与 `deviceRepo.delete({ id: 'dev-1' })` 都被调用，且用 `mock.invocationCallOrder[0]` 比较确认先关会话、再删设备 |
+| 停用账号 | `AccountService.toggleAccountStatus(user, 'disabled')` | 按 `Device.find` 结果逐台回收：两台设备 → `toHaveBeenCalledTimes(2)`，参数分别是 `('dev-1','device_removed')` 与 `('dev-2','device_removed')`，随后 `delete({ user_id })` |
+| 注销账号 | `AccountService.softDeleteAccount` | 同样先回收再删设备（实现按 `user_id` 删），并用 `invocationCallOrder` 钉住顺序 |
+| 启用账号（反例） | `toggleAccountStatus(user, 'active')` | `closeSecretChatsBoundTo` 与 `deviceRepo.delete` 都 `not.toHaveBeenCalled()` |
+
+`invocationCallOrder` 是这组用例的关键手法：`toHaveBeenCalledWith` 只能证明"调过"，证明不了"谁先"。而顺序反了不会让任何返回值变化——回收查询只读 `Conversation` 表的 `e2e_device_a` / `e2e_device_b` 字段，不依赖 `device` 行是否还在——所以"先删后回收"只能靠显式顺序断言才拦得住。替身同样极简：`deviceRepoMock` 的 `findOne` 只按 `id` 匹配（管理员路径不需要 `user_id`）、`find` 返回 `{ id }[]`（停用/注销的逐台回收靠它）、`e2eMock().closeSecretChatsBoundTo` 固定返回 `1`。
+
+实现侧是三个各自 `try/catch` 包住回收的调用点：`AdminMessageService.forceOfflineDevice` 直接调一次；`AccountService.closeSecretChatsOfUser` 先 `Device.find` 再逐台调，单台失败只 `warn` 继续；`AuthService.applySessionPolicy` 走 `closeSecretChatsOf`，而登出 `logout` 直接调 `closeSecretChatsBoundTo(deviceId, 'logout')`——同一回收能力，trigger 不同。另一侧的 `E2eService.closeSecretChatsBoundTo('device_removed')` 在 `test/modules/secret-chat/e2e.service.spec.ts` 里被断言成"每条绑定会话各开一个事务、返回关闭数量"（两条会话 → 返回 `2`、`transaction` 调用 2 次），这条是同一不变量的下半截。
+
+### ② 会话策略踢人 —— `test/modules/auth/session-policy.spec.ts`
+
+[`test/modules/auth/session-policy.spec.ts`](../../test/modules/auth/session-policy.spec.ts) 七条用例全部通过 `process.env` 驱动 `AuthService.login`（`buildService()` 里以 8 个位置参数构造被测类，`e2eService` 替身只有 `closeSecretChatsBoundTo` 与 `listMine` 两个方法）。断言的具体行为：
+
+- **`SESSION_POLICY=notify`（默认）**：`emitToDevices('session:conflict', ['d-old-1','d-old-2'], { reason: 'new_device_login', new_device: { id:'d-new', name:'新手机', ip:'1.2.3.4' } })`，同时 `deviceRepo.delete` 与 `authCache.invalidate` 都**未**被调用。
+- **`SESSION_POLICY=single`**：`deviceRepo.delete` 两次（逐台 `{ id: 'd-old-N' }`）；**每台被踢设备各调一次 `closeSecretChatsBoundTo('d-old-N', 'device_removed')`**（既有 `toHaveBeenCalledTimes(2)`，也逐台断言参数）——回收与删设备在同一个循环里逐台发生，不是批量收尾；此外 `authCache.invalidate('u-1','d-old-1')`、`emitToDevices('session:conflict', ['d-old-1'], { reason: 'kicked_by_new_login' })`、`audit.log({ action: 'session_kicked_by_new_login' })` 逐项断言。
+- **`SESSION_POLICY=allow`**：不推 `session:conflict`、不删设备；**只有一台设备**（`others` 为空）时同样不推冲突事件。
+- **`MAX_DEVICES_PER_USER=2` 超限淘汰**：保留较新的 `d-old-1`、淘汰最久未活跃的 `d-old-2`（`delete({ id: 'd-old-2' })` 且 `not.toHaveBeenCalledWith({ id: 'd-old-1' })`）；`closeSecretChatsBoundTo` **恰好一次**，参数是 `('d-old-2','device_removed')`；审计写 `device_limit_exceeded`。（实现里淘汰分支发出的 WS 事件是 `device:removed`，与 `single` 的 `session:conflict` 不同，这一点 spec 未断言。）
+- **`MAX_DEVICES_PER_USER=0`**：视为不限制，`deviceRepo.delete` 不被调用；**非法 `SESSION_POLICY` 值**（如 `whatever`）按 `notify` 兜底，不能静默退化成 `allow`。
+
+隔离单位是环境变量而不是 repository：`beforeEach` 里 `delete process.env.SESSION_POLICY` / `MAX_DEVICES_PER_USER`，`afterEach` 用 `describe` 体里备份的 `const env = { ...process.env }` 整体还原 `process.env`。
+
+### ③ 会话列表批量化与 `e2e_other_device` —— `conversation-list.spec.ts`
+
+[`test/modules/secret-chat/conversation-list.spec.ts`](../../test/modules/secret-chat/conversation-list.spec.ts) 共七条，分两个 `describe`：B2 字段回归三条、V7.2 的 `e2e_other_device` 与批量查询四条。它的替身专门为"查询次数"服务：
+
+- `convRepo.createQueryBuilder` 用闭包计数器 `call` 发牌——第 1 次返回会话列表行，第 2 次返回「我其他设备上的加密会话」（角标查询）。任何新增的 `Conversation` 查询都会打乱这个顺序，从而让次数断言失败。
+- `memberRepo.find` 按入参形状分辨用途：`where.user_id` 是字符串 → 当前用户的全部成员关系；否则本页私聊的对端成员（`{ conversation_id, user_id }`）。
+- `receiptRepo.createQueryBuilder` 恒返回 `getRawMany → []`，未读数走"零"分支。
+
+断言的具体行为：
+
+- **pending 会话**（`e2e_state=1`）：`e2e_expires_at` 是 `Date`，等于 `pendingExpiresAt(created_at)`，且与 `created_at` 的差值恰为 `PENDING_TTL_DAYS * 24 * 3600 * 1000`（用常量而非硬编码 7 天）。
+- **active 会话**（`e2e_state=2`）：`e2e_expires_at` 为 `null`，但带 `is_bound_device=true`、`peer_device_id='dev-b'`；换一台非绑定设备查同一条会话时结果反过来 —— `is_bound_device=false`、`peer_device_id` 指向发起端 `dev-a`（用例注释明确：真实可见性过滤在 SQL 里，这两条只验字段计算）。
+- **`e2e_other_device` 非空**：对端在我旧设备上有进行中会话时，该字段挂在**对端所在的会话行**上，值为 `{ conversation_id, device_id, device_name, device_type, online: false, last_seen_at }`，后四项来自那台旧设备的 `Device` 行（`is_online` 缺省按 `false`、`last_seen_at` 取 `last_active_at`）。
+- **`e2e_other_device` 为空**：没有其他设备上的会话 → `null`；群会话没有对端 user（`peerId` 缺失）→ 同样 `null`。
+- **缺 `deviceId` 的情形**：`loadOtherDeviceSecretChats` 在 `!deviceId || peerIds.length === 0` 时直接返回空 Map，因此不传设备上下文的调用 `e2e_other_device` 恒为 `null`、也不会产生第二次 `createQueryBuilder`（`conversation.service.ts` L191-L198）。这一短路只有源码保证，spec 没有单独用例，改这段查询时别指望现有用例报警。
+- **私聊对端批量查询**：两个私聊会话时 `memberRepo.find` 恰好 2 次（第 1 次 memberships、第 2 次对端批量）、`userRepo.find` 1 次、`userRepo.findOne` **从未**被调用——这就是"去掉每会话两次查询的 N+1"的可执行证明；实现侧对应 `In(privateIds)` / `Not(userId)` 的一次性查询。
+
+三组放在一起看，规律是同一条：能断言"次数 / 顺序 / 是否调用"的地方就不要只断言返回值。本仓把"没发生什么"也当作契约。
+
 ## 位置参数构造带来的连锁修改
 
 因为被测类都是 `new XxxService(...)` 手工注入，**构造函数位置就是 spec 的公共契约**。V7.0 引入通话后，`AuthService` 的构造签名涨到 8 个参数：
@@ -261,11 +348,28 @@ new AuthService(
 
 代价是 `test/common/auth-cache-invalidation.spec.ts`、`test/modules/auth/auth.service.spec.ts`、`test/modules/auth/burn-preference.spec.ts`、`test/modules/auth/session-policy.spec.ts`、`test/modules/secret-chat/logout.spec.ts` 五个 spec 都要补最后两位，且补的必须是**无副作用**的空实现：`{ deleteDeviceKeyByDeviceId: jest.fn() }`、`{ closeSecretChatsBoundTo: jest.fn(), listMine: jest.fn(async () => []) }`、`{ endByDevice: jest.fn(async () => 0) }`。同理 `E2eService` 的第 4 参是 `{ endByConversation: jest.fn(async () => 0) }`（会话关闭时先结束其上的通话），`CallService` 三参依次是 `dataSource` / `events` / `messageService`。
 
+同样的成本已经在另外两个类上发生过，扩散面还更不均匀：
+
+| 被测类 | 当前参数 | 谁在 `new` 它 |
+|---|---|---|
+| `AuthService` | 8 参：`dataSource` / `audit` / `tokenService` / `authCache` / `events` / `keysService` / `e2eService` / `callService` | 上面列的五个 spec |
+| `AccountService` | 5 参：`dataSource` / `audit` / `authCache` / `groupService` / `e2eService` | `test/common/auth-cache-invalidation.spec.ts`、`test/modules/secret-chat/device-cleanup.spec.ts` |
+| `AdminMessageService` | 4 参：`dataSource` / `events` / `audit` / `e2eService` | 只有 `test/modules/secret-chat/device-cleanup.spec.ts` |
+| `E2eService` | 4 参：`dataSource` / `events` / `oss` / `callService` | 只有 `test/modules/secret-chat/e2e.service.spec.ts` |
+
+`AdminMessageService` 与 `E2eService` 的签名各自由**一个** spec 守着：漏补替身时全仓不会有第二处报错，只有某个 spec 的 `undefined` 方法调用会炸。新增依赖的固定动作是——改被测类构造函数 → 用 `grep`（不要靠记忆）找出所有 `new XxxService(` 调用点 → 给每一处补上无副作用、返回值类型正确的替身。
+
 代价不止"编译不过"：如果空实现返回值类型不对（例如 `endByDevice` 忘记返回 `0` 而是 `undefined`），`logout` 的返回值断言会以"看起来像业务 bug"的方式失败。改构造函数时要么保持既有参数位置不变，要么一次性更新所有 `new ...` 调用点；`test/modules/secret-chat/logout.spec.ts` 的头部注释直接把"关会话抛错不阻塞退出"写成用例，正是为了让这个兜底逻辑在签名漂移后仍然被验证。
 
 ## 运行与门禁
 
-`package.json` 里与测试相关的脚本：`test`（`jest`）、`test:watch`、`test:cov`（`jest --coverage`）、`test:ci`（`jest --ci --coverage --maxWorkers=2`）。
+`package.json` 里与测试相关的脚本：`test`（`jest`）、`test:watch`、`test:cov`（`jest --coverage`）、`test:ci`（`jest --ci --coverage --maxWorkers=2`）。日常三种跑法：
+
+```bash
+npm test                # 全量单测（jest，按 Jest 默认 worker 并行）
+npm run test:ci         # --ci --coverage --maxWorkers=2
+npm run lint            # 就是 tsc --noEmit，仓库没有 ESLint
+```
 
 但 `AGENTS.md` 规定开发机上的验证命令是**绕开 npm script、直接跑本地二进制并要求串行**：
 
@@ -277,11 +381,12 @@ node node_modules/jest/bin/jest.js --ci --runInBand --coverage=false
 node node_modules/typescript/bin/tsc --noEmit
 ```
 
-三点值得记住：
+四点值得记住：
 
 - **`--runInBand` 是硬要求**，直接在 Windows 上并发 spawn worker 会 EPERM。`npm run test:ci` 用的是 `--maxWorkers=2`，语义上并不等价于串行；想在 CI 里复现本地结果，仍然要显式加 `--runInBand`。
 - **类型检查是独立的门禁**：`npm run lint` 实际就是 `tsc --noEmit`，仓库没有 ESLint。`jest.config.js` 的注释声称 `isolatedModules` 已挪到 `tsconfig.json`，但当前 `tsconfig.json` 里并没有这个开关——所以别拿注释当配置事实：ts-jest 只处理被 spec 引入的文件图，全仓类型正确性只能靠单独跑 `tsc --noEmit` 才算验证完整。
-- 单跑一组测试时把路径追加在命令之后即可，例如 `... --runInBand --coverage=false test/modules/call`。
+- 单跑一组测试时把路径追加在命令之后即可，例如 `... --runInBand --coverage=false test/modules/call`；改设备/会话相关代码时至少跑 `test/modules/secret-chat` 与 `test/modules/auth` 两组，前者锁顺序与回收次数、后者锁踢人分支。
+- **用例计数以实际运行为准**：提交信息 `## 验证` 一栏要写测试数量（`AGENTS.md` §7），但这个数字必须来自刚跑完的输出。补一条用例、删一个 spec、给某个 `describe` 加分支都会让它变化；从本页、上一份 PR 或历史提交里抄数字，只会写出不可复核的验证说明。
 
 改动类型与最低验证要求的对应关系（来自 `AGENTS.md` §5）：
 
@@ -330,12 +435,15 @@ k6 脚本不属于 Jest 体系，它们需要服务真实跑在 `9091` 并连真
 - **通话摘要的失败降级**：`writeRecord` 吞掉 `sendMessage` 异常（"会话可能已被并发删除，不能影响信令主流程"）这条分支未覆盖。
 - **真实 WebRTC / TURN 握手**：coturn 的 `use-auth-secret` 是否真的接受签发的 `username`/`credential`、媒体是否真的经 TURN 中继、SDP/ICE 的端到端加解密——只能靠客户端实现与手工联调，参见 [TURN / STUN 与 coturn](../integrations/turn-stun-coturn.md)。
 - **cron 时序与多实例**：所有 `@Cron` 用例都是手工调用被调方法，`sweeping` 的进程内重入保护在多实例下不成立（注释里已写明需 Redis 锁）。
+- **设备回收的失败分支**：`AuthService.closeSecretChatsOf`、`AccountService.closeSecretChatsOfUser`、`AdminMessageService.forceOfflineDevice` 都用 `try/catch` 吞掉 `closeSecretChatsBoundTo` 的异常（只 `warn`，继续删设备），这三处降级没有用例——`device-cleanup.spec.ts` 覆盖的是成功路径的顺序与次数。
+- **`e2e_other_device` 的降级形态**：`deviceId` 缺失时 `loadOtherDeviceSecretChats` 直接返回空 Map；设备行查不到时 `device_name` / `device_type` 为 `null`、`online=false`、`last_seen_at=null`。这两条只有源码保证，`conversation-list.spec.ts` 里没有对应用例。
 - **跨组件链路**：JWT 守卫、WS 握手、迁移、销毁调度的真实协同，证据来自 `loadtest/` 脚本与本地迁移演练，而不是单元测试。
 
 ## 扩展点与注意事项
 
 - **加新 spec**：放到 `test/<域>/` 或与被测文件同目录均可，用 `src/...` 导入路径；不接 DB，按上面的替身范式写；在文件头注释里写清覆盖的路径编号，与既有风格一致。
-- **改构造函数签名**：会同时打破多个 spec 的 `new XxxService(...)`。当前先例是 `AuthService` 8 参、`E2eService` 4 参、`CallService` 3 参；改动时要么保持参数位置稳定，要么一次性更新所有调用点并给空实现选无副作用的返回值。
+- **改构造函数签名**：会同时打破多个 spec 的 `new XxxService(...)`。当前签名是 `AuthService` 8 参、`AccountService` 5 参、`AdminMessageService` 4 参、`E2eService` 4 参、`CallService` 3 参；改动时要么保持参数位置稳定，要么一次性更新所有调用点并给空实现选无副作用的返回值（详见上一节）。
+- **新增一条回归锚点**：按 `device-cleanup.spec.ts` 的写法组织——独立 `describe`、文件头写清"不做会怎样"、把顺序用 `mock.invocationCallOrder` 钉住、把"不该发生"用 `not.toHaveBeenCalled()` 钉住。只断言返回值等于没有锚点。
 - **新增原生模块或 Node 侧 SDK**：记得用 `jest.mock` 整模块替换，并放在所有 import 之前。
 - **新增环境变量**：若模块在构造期读取，需要在 spec 内设置而非依赖 `test/jest.setup.ts`（那里只放全局必要项）；只读型服务（如 `TurnService`）用 `beforeEach` 删键 / `afterEach` 还原的写法最省事。
 - **写并发/顺序敏感的替身**：一次业务调用里出现多次 `createQueryBuilder` 时用顺序数组而不是固定返回值，否则新加的查询会静默复用旧结果。

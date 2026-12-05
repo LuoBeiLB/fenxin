@@ -1,16 +1,18 @@
 ---
 type: integration
-title: 客户端集成契约 — WS 握手、事件消费与对外 API 面
-description: 客户端接入焚信必须遵守的外部契约：socket.io 握手鉴权与房间、25 个事件名与 payload 的镜像要求、五个 call 信令事件的处理顺序（先验 fp_mac 再 setRemoteDescription）、/calls REST 面与限流、以及 openapi.yaml（3.0.0）作为契约记录的边界。
+title: 客户端集成契约 — WS 握手、事件消费与会话/REST 契约面
+description: 客户端接入焚信必须遵守的外部契约：socket.io 握手鉴权与房间、25 个 WS 事件名与 payload 的镜像要求、五个 call 信令事件的处理顺序、会话列表（含 e2e_other_device / e2e_expires_at）与 /calls REST 面，以及手工维护的 openapi.yaml（info.version 3.0.0）作为 REST 契约记录的边界。
 tags: [integration, websocket, socket.io, client-contract, call-signaling, openapi, versioning]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T05:22:49.699Z
+    at: 2026-12-05T16:47:42.423Z
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
   - id: openwiki-source-2be64ca4e7242cae35f193ce
     resource: repo://docs/CALL_FRONTEND_REFERENCE.md
+  - id: openwiki-source-da98711f041c9085ed5ed1c7
+    resource: repo://docs/E2E_SECRET_CHAT.md
   - id: openwiki-source-61e4a7ebebd58424d9453a8a
     resource: repo://docs/websocket-events.md
   - id: openwiki-source-2af3421ebc474ea55fea8a3b
@@ -45,6 +47,8 @@ sources:
     resource: repo://src/modules/call/call.service.ts
   - id: openwiki-source-7885c0f92afb58f2ba92d465
     resource: repo://src/modules/call/dto/index.ts
+  - id: openwiki-source-a7de1fad895495e358b88462
+    resource: repo://src/modules/conversation/conversation.service.ts
   - id: openwiki-source-3c8f1a9f2ef40d8edbec1e87
     resource: repo://src/modules/e2e/e2e.service.ts
   - id: openwiki-source-bfd70ba958cc4ad8a6a63901
@@ -65,14 +69,29 @@ sources:
     resource: repo://src/modules/message/message.service.ts
   - id: openwiki-source-bc657f10a08e1b3990f1cbdd
     resource: repo://src/modules/presence/presence.controller.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-05T16:47:42.423Z" }
 ---
 
-# 客户端集成契约 — WS 握手、事件消费与对外 API 面
+# 客户端集成契约 — WS 握手、事件消费与会话/REST 契约面
 
 这一页只讲**客户端能看到、且必须遵守**的那部分：怎么连、连上之后会收到什么、收到之后应该怎么渲染，以及 REST / 文档 / 版本自检这几个对外面的入口。服务端内部为什么这么发（房间模型、注入点、推送失败隔离、在线状态机）不在本页展开，见 [实时事件网关](../architecture/realtime-events.md)、[设备与在线状态](../concepts/devices-and-presence.md) 与 [请求管线](../architecture/request-pipeline.md)。
 
 有一条贯穿全页的前提：**这个仓库不做向后兼容**。前端与后端由同一团队同版本发版，接口结构可以直接改、旧接口可以直接删（`AGENTS.md` §2），唯一红线是「登录 → 设备注册 → 会话列表 → 发消息 → 收消息(WS) → 已读 → 拉历史 → 退出登录」这条主链路必须立即可用。所以下面这些契约的正确含义是「当前版本唯一的正确姿势」，而不是「历史兼容承诺」。
+
+## 契约速查（当前版本的可核对数字）
+
+对接前先核这几个数，它们是后面所有细节的锚点（数字均取自当前源码与文档，不要凭记忆沿用旧版）：
+
+| 项 | 当前值 | 依据 |
+| --- | --- | --- |
+| WS 事件总数 | **25** 个（`WS_EVENTS` 25 个键，`WsEventPayloadMap` 25 条映射，一一对应） | `src/modules/events/events.types.ts` |
+| 其中通话信令 | **5** 个（`call:incoming` / `call:accepted` / `call:rejected` / `call:ice` / `call:ended`） | 同上 |
+| 其中私密会话 | **5** 个（`e2e:requested` / `e2e:accepted` / `e2e:rejected` / `e2e:request_gone` / `e2e:closed`） | 同上 |
+| 客户端上行 WS 事件 | **0** 个 | 网关无 `@SubscribeMessage` |
+| `openapi.yaml` `info.version` | **3.0.0**（文档格式 `openapi: 3.0.3`，两者不同） | `openapi.yaml` 第 1–4 行 |
+| `openapi.yaml` 里的通话面 | `通话` tag + **7** 条 `/calls/*` 路径（`/calls`、`/calls/turn-credentials`、`accept`、`reject`、`ice`、`hangup`、`{id}`） | 同上 |
+| WS 契约的人读文档 | `docs/websocket-events.md` 唯一 | — |
+| WS 契约的机器可读源 | `src/modules/events/events.types.ts` 唯一（`openapi.yaml` 不含任何 socket.io 定义） | 同上 |
 
 ## 连接：参数与握手鉴权
 
@@ -134,7 +153,7 @@ const socket = io(SERVER_ORIGIN, {
 | `message:consumed` | 同上 | 音视频焚毁消息被他端播完 / 放弃 → 切「已焚毁」态 |
 | `message:destroyed` | 同上 | 就地切墓碑、清本地倒计时、不再调 reveal |
 | `receipt:read` | 同上 | 更新气泡已读态（payload 带 `user_id` 与 `last_read_message_id`） |
-| `conversation:updated` | 同上 | 信号事件：重新拉 `GET /api/v1/conversations`（建议 500ms 防抖） |
+| `conversation:updated` | 同上 | 信号事件：重新拉 `GET /api/v1/conversations`（建议 500ms 防抖），同时刷新会话列表上的私密会话角标 |
 | `announcement:new` | `user:` | 仅 `priority = 'urgent'` 时实时弹窗，普通公告不发 WS |
 | `device:added` | `user:` | 新设备登录提醒（客户端按 `device_id` 自行忽略本设备） |
 | `device:removed` | `user:` 或 `device:` | 设备已下线 → 若命中本机则清 token 跳登录页 |
@@ -218,6 +237,36 @@ payload 里的 `new_device` 带 `id`（设备行主键）、`name`、`ip`（可�
 | `e2e:closed` | **立即移除会话 + 清空本地明文缓存**，Toast「私密聊天已结束」；`trigger` 含 `user / device_removed / admin / logout / device_change / device_gone` |
 
 这些事件对应的 REST 面是 `/conversations` 下的 e2e 端点（`e2e-request`、`e2e-accept`、`e2e-reject`、`e2e-close`、`e2e-close-all`、`GET e2e-mine`），对端公钥用 `GET /keys/device/{conversationId}` 取（返回 `user_id` / `device_id` / `identity_pubkey` / `updated_at`）。私密会话的消息读写按 JWT 里的 `deviceId` 鉴权，非绑定设备一律 403，错误体里的业务码字符串不会透出（见「错误封套」一节）。模型与关闭语义见 [私密会话与设备绑定](../concepts/secret-chat-device-binding.md)。
+
+#### 会话列表里的私密会话字段（V6.2 / V7.2）
+
+`GET /api/v1/conversations` 的每一项都按**设备**过滤（pending 双方所有设备可见；active 仅两台绑定设备可见，其余设备列表里根本没有这条会话），因此客户端不能只用「会话行」推断私密会话状态，必须用下面两个字段。二者都已经写进 `openapi.yaml` 的 `Conversation` schema，对接方按 schema 实现即可：
+
+| 字段 | 形态 | 客户端怎么用 |
+| --- | --- | --- |
+| `e2e_expires_at` | ISO8601 或 `null` | **pending** 会话为非空绝对值（= `created_at` + 7 天），用于渲染「剩余 N 天」与右上角角标；**active** 与非私密会话一律为 `null`（不要拿它当「已过期」信号） |
+| `e2e_other_device` | 对象或 `null` | 非空表示「对端在我**其他设备**上还有一条进行中的加密会话」，用于在**当前可见的那一行**上渲染角标 + 「结束旧设备会话」入口 |
+
+`e2e_other_device` 的字段清单（`openapi.yaml` 与 `docs/E2E_SECRET_CHAT.md` §6.3.1 一致）：
+
+```jsonc
+{
+  "conversation_id": "uuid",        // 那条加密会话的 ID，直接用于 POST /conversations/{id}/e2e-close
+  "device_id": "uuid | null",       // 我这一侧的绑定设备
+  "device_name": "Edge 157 · Windows | null",
+  "device_type": "web | android | ios | null",
+  "online": false,                 // 该设备当前是否在线（唯一非 nullable 字段）
+  "last_seen_at": "2026-11-16T08:00:00.000Z | null"  // 最后活跃时间
+}
+```
+
+三条使用约束：
+
+- **角标挂在「对端用户」维度，不是挂在某条会话上。** 那条 active 会话对本设备不可见（列表里压根不存在），所以服务端是把「该对端 + 我的其他设备」聚合成一个对象挂在当前能看到的那一行（可能是普通私聊会话）上；服务端一次批量查询算出，查询次数与会话数无关。
+- **一键结束走 `POST /api/v1/conversations/{e2e_other_device.conversation_id}/e2e-close`**（`私密会话` tag）。该接口对 pending 是「撤回请求」、对 active 是「关闭」，权限分别是「仅发起设备」与「两台绑定设备均可」，且幂等（会话已不存在时返回 `deleted=true` / 0 条消息）；通知面上 active 推 `e2e:closed`、pending 撤回推 `e2e:request_gone`。
+- **它不是访问权。** `e2e_other_device` 只暴露「存在性 + 可关闭的 id + 设备展示信息」，不含任何消息内容；当前设备对那条会话的访问仍由 REST 的 403 决定（非绑定设备读消息一律 403）。客户端也不要把它当真伪信号或拿 `device_name` 做安全判断。
+
+列表页的刷新时机：`conversation:updated` 到达后重拉列表即可同步角标；从本设备结束旧设备会话成功后，同样重拉一次（本设备不是被关闭那条会话的绑定设备，收不到 `e2e:closed`）。
 
 ### 当前不产生的事件
 
@@ -329,7 +378,7 @@ payload 字段顺序无所谓，但**处理顺序是安全不变量**。下表�
 
 客户端判断成功**只看 `code === 0`**；`data` 为 `undefined` 时被归一成 `null`，所以 `data: null` 一定存在，不需要 `'data' in res` 分支。参数校验失败时多条错误用 `"; "` 拼接在 `message` 里。
 
-错误封套里有个容易踩的点：**业务错误码字符串不会出现在响应体里**。`ForbiddenException({ code: 'E2E_NOT_BOUND_DEVICE', message })` 或 `ConflictException({ code: 'CALL_BUSY', message })` 里的 `code` 被 `HttpExceptionFilter` 丢弃，只保留 HTTP 状态码与 `message`。所以客户端实际能分支的只有状态码（401 → 跳登录页，403 → 无权限/强制改密，409 → 忙线/对端离线/状态已变，429 → 限流退避）。`FORCE_CHANGE_PASSWORD`、`CALL_BUSY`、`CALL_PEER_OFFLINE` 这类语义只能靠状态码结合上下文推断。要真正按码分支，需要改过滤器透出 `errorCode` —— 那是破坏性契约变更，必须同时改前端与 `openapi.yaml`。
+错误封套里有个容易踩的点：**业务错误码字符串不会出现在响应体里**。`ForbiddenException({ code: 'E2E_NOT_BOUND_DEVICE', message })` 或 `ConflictException({ code: 'CALL_BUSY', message })` 里的 `code` 被 `HttpExceptionFilter` 丢弃，只保留 HTTP 状态码与 `message`（过滤器只输出 `{ code: status, message }`）。所以客户端实际能分支的只有状态码（401 → 跳登录页，403 → 无权限/强制改密，409 → 忙线/对端离线/状态已变，429 → 限流退避）。`FORCE_CHANGE_PASSWORD`、`CALL_BUSY`、`CALL_PEER_OFFLINE`、`E2E_NOT_BOUND_DEVICE` 这类语义只能靠状态码结合上下文推断——`openapi.yaml` 描述文本里出现的这些码只是文档里的语义标签，不是响应字段。要真正按码分支，需要改过滤器透出 `errorCode` —— 那是破坏性契约变更，必须同时改前端与 `openapi.yaml`（详见 [请求管线](../architecture/request-pipeline.md)）。
 
 限流是全局面包屑：默认 300 次/分/IP，敏感接口逐条收紧（登录 5/分、心跳 60/分、密钥上传 5/分、App 版本检查 30/分、发版 5/分、上传 30/分、通话信令见上表）。客户端要把 429 当正常退避信号，而不是错误弹窗。
 
@@ -339,7 +388,7 @@ payload 字段顺序无所谓，但**处理顺序是安全不变量**。下表�
 
 | 需要最终一致的视图 | 实时通道 | 断线 / 冷启动兜底 |
 | --- | --- | --- |
-| 会话列表 | `conversation:updated` | `GET /api/v1/conversations` |
+| 会话列表（含 `e2e_expires_at` / `e2e_other_device` 角标） | `conversation:updated` | `GET /api/v1/conversations` |
 | 聊天页消息 | `message:new` / `edited` / `recalled` / `destroyed` | `GET /api/v1/messages/:conversationId`（`before` 游标分页，`include_destroyed=1` 取墓碑） |
 | 有更新版本 | `app:update` | `GET /api/v1/app-versions/latest` |
 | 设备在线态 | `device:online` / `device:offline` | `GET /api/v1/presence/online`、`GET /api/v1/presence/users?ids=…`、`GET /api/v1/presence/me` |
@@ -364,21 +413,22 @@ if ((process.env.SWAGGER_ENABLED || 'false') === 'true') {
 }
 ```
 
-关键事实：**`openapi.yaml` 是手工维护的契约记录，不是从装饰器生成的。** 它以源码为准核对过，每个接口逐字段中文描述。当前 `info.version` 是 **`3.0.0`**（`openapi: 3.0.3` 是文档格式版本，两者不同）。控制器上的 `@ApiTags` / `@ApiProperty` 只服务于「文件缺失时的回退路径」，不是文档真源。因此：
+关键事实：**`openapi.yaml` 是手工维护的契约记录，不是从装饰器生成的。** 它以源码为准核对过，每个接口逐字段中文描述。当前 `info.version` 是 **`3.0.0`**（`openapi: 3.0.3` 是文档格式版本，两者不同）；通话面已经作为 `通话` tag 与 7 条 `/calls/*` 路径写进去了。控制器上的 `@ApiTags` / `@ApiProperty` 只服务于「文件缺失时的回退路径」（回退文档的 `setVersion` 仍是装饰器里的旧值，与手工文档的 `3.0.0` 无关），不是文档真源。因此：
 
 - 改任何接口（路径、参数、响应结构、状态码）**必须同时改 `openapi.yaml`**（`AGENTS.md` §5/§6），否则 `/api-docs` 会展示一份过时的契约，而这份契约是外部对接方唯一能读的东西。
 - 若误删了 `openapi.yaml`，服务不会崩，但 `/api-docs` 会静默退化成装饰器自动生成的简版文档——接口还在，逐字段中文说明全没了。这是一个容易在「清理仓库根目录」时踩到的坑。
 - `openapi.yaml` 的 `servers` 是示例值（`http://localhost:9091/api/v1`），部署时需按实际域名替换。
 
-`openapi.yaml` 覆盖的是 REST 面；**WebSocket 不在它的描述范围内**（文件里没有任何 socket.io 定义，`call:incoming` 之类只出现在描述文字里）。WS 契约的唯一人读文档是 `docs/websocket-events.md`，唯一机器可读源是 `src/modules/events/events.types.ts`。客户端对接 WS 时应当直接看 `events.types.ts` 的接口定义。
+`openapi.yaml` 覆盖的是 REST 面；**WebSocket 不在它的描述范围内**（文件里没有任何 socket.io 定义，`call:incoming` 之类只出现在描述文字里）。WS 契约的唯一人读文档是 `docs/websocket-events.md`，唯一机器可读源是 `src/modules/events/events.types.ts`。客户端对接 WS 时应当直接看 `events.types.ts` 的接口定义（25 个事件名 + 25 个 payload 接口 + `WsEventPayloadMap`），`openapi.yaml` 在这一点上帮不上忙。
 
-读取这份契约时有三个已知的错位，不要被它们带偏：
+读取这份契约时有四个已知的错位，不要被它们带偏：
 
 | 位置 | 现象 | 正确做法 |
 | --- | --- | --- |
 | 文件头描述区 | 变更摘要最新一条是 `v2.8.0`，**没有 `v3.0.0` 条目**（通话是直接补进路径与 `通话` tag 的） | 看 `通话` tag 与 `/calls/*` 路径本身，不要在文件头找通话变更说明 |
 | `POST /calls` 的 responses | 只声明 `'200'`，实际返回 201（该路由未加 `@HttpCode`） | 用封套 `code === 0` 判成功 |
-| `Message.type` 枚举（多处） | 只有 `text/image/voice/video/file`，缺通话记录用的 `call` | 以 `message:new` 里实际出现的 `type` 为准，客户端按 `call` 渲染 |
+| `Message.type` 枚举（多处，含 `Message` schema 与管理端视图） | 只有 `text/image/voice/video/file`，缺通话记录用的 `call` | 以 `message:new` 里实际出现的 `type` 为准，客户端按 `call` 渲染 |
+| `GET /conversations` 的路径描述 | 只写了 `unread_count` 与设备可见性，**没提 `e2e_other_device`** | 以 `Conversation` schema 为准（`e2e_expires_at` / `is_bound_device` / `peer_device_id` / `e2e_other_device` / `unread_count` 都在那里写了「仅会话列表 / 私聊才有」这类边界） |
 
 App 版本自检接口的文档形态可以作为「契约怎么写」的范例：`GET /app-versions/latest` 在 `openapi.yaml` 里被显式标注 `security: []`（公开接口）、参数与 `data` 的每个字段都有中文描述与示例、并写明了「版本比较用整数 `version_code`」这条规则。客户端实现应以这段文档为准，而不是以 README 里的接口概览表为准。
 
@@ -402,17 +452,20 @@ App 版本自检接口的文档形态可以作为「契约怎么写」的范例�
 | 新的 `conversation:updated.reason` 被忽略 | 客户端 switch 了固定枚举 | 未识别 `reason` 按默认刷新处理 |
 | 新设备登录后自己弹出「账号在另一台设备登录」 | 误把 `session:conflict` 当用户级事件 | 比对 `new_device.id` 与本地设备 ID，是自己就忽略 |
 | 私密会话的推送泄露到未绑定设备 | 客户端自行用 `user:` 语义渲染 | `e2e:*` 事件只处理绑定设备上下文，`e2e:closed` 必须清本地缓存 |
+| 旧设备上的加密会话一直挂着没人清理 | 没渲染 `e2e_other_device` 角标，或拿会话行当唯一来源 | 按 `Conversation` schema 读 `e2e_other_device`，渲染角标 + 调 `POST /conversations/{id}/e2e-close` |
+| pending 请求的「剩余 N 天」显示不出来 | 用会话行 `created_at` 自己算，或以为 active 也有 `e2e_expires_at` | 只用 `e2e_expires_at`（pending 非空、active 为 `null`） |
 | 通话 `/calls` 请求被 429 | ICE 候选逐条硬重试 | 按限流排队（200 次/分）、429 退避而不是弹错 |
 | `/api-docs` 与实际行为不一致 | 改了接口没改 `openapi.yaml` | 提交前按 `AGENTS.md` §5 检查 |
 
 ## 相关页面
 
 - 服务端为什么这样发事件（房间、注入点、失败隔离）：[实时事件网关](../architecture/realtime-events.md)
+- 会话列表与私密会话的设备可见性过滤：[会话、群组与频道](../architecture/conversations-groups-channels.md)
 - 通话的加密边界（`call_key` 派生、`fp_mac`、服务端零密钥）：[通话加密边界](../concepts/call-encryption-boundary.md)
 - TURN/STUN 与 coturn 的部署与降级矩阵：[TURN/STUN 与 coturn](./turn-stun-coturn.md)
 - REST 鉴权、限流、响应封套与错误码的实现：[请求管线](../architecture/request-pipeline.md)
 - 设备心跳、在线状态与吊销的完整语义：[设备与在线状态](../concepts/devices-and-presence.md)
 - 焚毁消息的马赛克、倒计时与两阶段销毁：[消息发送与焚毁](../workflows/message-send-and-burn.md)
-- 私密会话的设备配对与关闭语义：[私密会话与设备绑定](../concepts/secret-chat-device-binding.md)
+- 私密会话的设备配对、`e2e_other_device` 与关闭语义：[私密会话与设备绑定](../concepts/secret-chat-device-binding.md)
 - 离线推送这条并行通道的对外契约：[离线推送（极光）](./push-jpush.md)
 - 附件与 APK 的下载地址形态：[上传与静态资源](./upload-and-storage.md)
