@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-12-02T06:53:39.938Z",
+  "updatedAt": "2026-12-05T17:25:11.640Z",
   "command": "update",
-  "gitHead": "90098599c83b05ac2b716919879e07d371ef1d6b",
+  "gitHead": "888522fd46bea84a7a0d9ade614366d20f8580fa",
   "model": "deepseek-flash",
   "status": "complete",
   "language": "zh-CN"

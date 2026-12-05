@@ -1,7 +1,7 @@
 # 文件
 
-- [会话、群组与频道 — 群主权限、双语义解散与广播模型](conversations-groups-channels.md) - 除私密会话之外的会话域：私聊去重、群组成员与「群主唯一」管理模型、系统管理员跨群旁路、群主转让与主动退群、频道广播与订阅生命周期，以及「群主解散（消息焚毁）」与「管理员强制解散（留痕保留）」两条解散语义。
+- [会话、群组与频道 — 去重、成员模型、双语义解散与按设备可见的会话列表](conversations-groups-channels.md) - 私聊/群/频道共用 conversations 时的创建去重、成员角色与两条解散语义，并说明 V7.2 会话列表如何用固定条数的 SQL 完成设备可见性过滤、未读聚合与 e2e_other_device 角标。
 - [持久化模型 — 实体、索引与两阶段销毁的数据形态](persistence-model.md) - 把 TypeORM 实体映射到 MySQL 表与关系，说明每个索引服务于哪条查询路径（焚毁扫描、purge 扫描、FULLTEXT 搜索、通话信令扫描、e2e 状态、设备唯一性），记录墓碑/确认/回执三类数据如何支撑两阶段销毁，以及 calls 表刻意不存什么、其实体装饰器与迁移在索引形状上的偏差。
-- [实时事件网关 — socket.io 房间模型与事件契约](realtime-events.md) - 焚信服务端唯一的 WebSocket 出口：握手鉴权复用 JWT 语义、user/device 双房间模型、按领域分组的服务端→客户端事件目录（含 5 个 call:* 通话信令事件及其设备定向规则），以及「推送失败绝不影响 REST」的隔离规则。
-- [请求管线 — 鉴权、限流、响应封套与错误码](request-pipeline.md) - 服务端所有 HTTP 接口共享的横切层：AppModule 注册的守卫/拦截器/过滤器顺序、每 IP 限流与 @Throttle 逐路由收紧（含 /calls 各端点的 10/30/200/6/120 限额）、身份与设备 ID 只来自 JWT、ValidationPipe 层的 DTO 尺寸上限，以及 {code:0} 成功封套、{code:<httpStatus>} 错误封套与业务错误码字符串的真实语义。
-- [系统概览 — NestJS 单体、模块边界与运行时拓扑](system-overview.md) - 焚信服务端如何被组装成一个 NestJS 单体：AppModule 的依赖图与全局提供者链（限流 → JWT → 角色 → 封套 → 异常）、main.ts 的 bootstrap 顺序（/api/v1 前缀、ValidationPipe、CORS、Swagger）、@Global 共享模块、进程内定时任务（含通话超时清扫），以及「单实例」这一隐含前提在多实例部署下具体会碎在哪里。
+- [实时事件 — 房间模型、事件目录与设备级推送语义](realtime-events.md) - 焚信服务端唯一的 WebSocket 出口：socket.io 握手鉴权、user/device 双房间的选择规则（私密会话与通话为何只走 device 房间）、25 个服务端→客户端事件的目录与目标设备，以及「推送失败只记日志、绝不污染 REST」的隔离不变量。
+- [请求管线 — bootstrap、全局守卫链、鉴权缓存与异常封套](request-pipeline.md) - 一次 REST 请求在 NestJS 侧的完整路径：main.ts 的 bootstrap 装配、ThrottlerGuard → JwtAuthGuard → RolesGuard 的全局守卫链、AuthCacheService 的 30s 缓存与「写操作 → 主动失效」对照表，以及 TransformInterceptor / HttpExceptionFilter 的成功与异常封套（响应里的 code 永远是 HTTP 状态码）。
+- [系统概览 — 单体进程、模块依赖图与三条跨模块协作通道](system-overview.md) - 焚信后端的运行形态（单进程同时承载 REST、WebSocket、Cron 与管理端）、AppModule 的模块依赖图与「无循环依赖」约束、三条跨模块协作通道，以及设备生命周期等强制联动点为何决定了模块图形状、单实例假设在哪里会碎。
