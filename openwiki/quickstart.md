@@ -1,11 +1,11 @@
 ---
 type: overview
 title: Quickstart — 焚信 BurnMsg 后端代码 Wiki 导览
-description: 焚信（BurnMsg）NestJS 后端 wiki 的入口页：本服务是什么、四条不可违反的仓库红线（核心链路不可断、不做向后兼容、schema 只走幂等迁移、DB_SYNC=false），以及按任务类型（改消息、加接口、动表结构、调 WS、查推送、做 V7 通话）分流的阅读地图。
-tags: [quickstart, orientation, invariants, navigation, nestjs, burnmsg, calls]
+description: 焚信（BurnMsg）NestJS 后端 wiki 的入口页：本服务是什么、四条不可违反的仓库红线（核心链路不可断、不做向后兼容、schema 只走幂等迁移、DB_SYNC=false），以及按任务类型（改消息、加接口、动表结构、调 WS、查推送、改设备删除 / 踢人、做 V7 通话）分流的阅读地图。
+tags: [quickstart, orientation, invariants, navigation, nestjs, burnmsg, calls, device-deletion, secret-chat]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T05:22:49.699Z
+    at: 2026-12-12T01:08:11.422Z
 sources:
   - id: openwiki-source-5f5b95b3d6a215fa02ceb945
     resource: repo://.env.example
@@ -13,6 +13,8 @@ sources:
     resource: repo://AGENTS.md
   - id: openwiki-source-b79fbbd921df689b4bbdc82f
     resource: repo://docker-compose.yml
+  - id: openwiki-source-da98711f041c9085ed5ed1c7
+    resource: repo://docs/E2E_SECRET_CHAT.md
   - id: openwiki-source-61e4a7ebebd58424d9453a8a
     resource: repo://docs/websocket-events.md
   - id: openwiki-source-827e7e3d0b1e5569b0a4c3da
@@ -39,6 +41,8 @@ sources:
     resource: repo://src/database/seed.service.ts
   - id: openwiki-source-d4189bbeecb62806cb297b5a
     resource: repo://src/main.ts
+  - id: openwiki-source-642fa756087803386d459712
+    resource: repo://src/modules/account/account.service.ts
   - id: openwiki-source-0b8174028dbe5d5c051e8686
     resource: repo://src/modules/admin/admin-message.service.ts
   - id: openwiki-source-2158d263fb4ad3ca9a43283e
@@ -51,6 +55,8 @@ sources:
     resource: repo://src/modules/call/call.service.ts
   - id: openwiki-source-c34a6d1fbba74a443ee6112f
     resource: repo://src/modules/call/turn.service.ts
+  - id: openwiki-source-a7de1fad895495e358b88462
+    resource: repo://src/modules/conversation/conversation.service.ts
   - id: openwiki-source-3c8f1a9f2ef40d8edbec1e87
     resource: repo://src/modules/e2e/e2e.service.ts
   - id: openwiki-source-bfd70ba958cc4ad8a6a63901
@@ -63,7 +69,9 @@ sources:
     resource: repo://src/modules/message/message.service.ts
   - id: openwiki-source-9cf9d00fd090429c1467fac9
     resource: repo://test/jest.setup.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
+  - id: openwiki-source-edf6bb1282a7491be8dce4cc
+    resource: repo://test/modules/secret-chat/device-cleanup.spec.ts
+generated: { by: "openwiki/0.9.0", at: "2026-12-12T01:08:11.422Z" }
 ---
 
 # Quickstart — 焚信 BurnMsg 后端代码 Wiki 导览
@@ -106,12 +114,15 @@ flowchart TD
     B -->|"会"| M["写幂等迁移，DB_SYNC 保持 false — operations/migrations-and-schema.md"]
     B -->|"不会"| C{"落在哪条链上"}
     C -->|"登录 / 设备 / 会话 / 消息"| D["核心链路必过自测 — workflows/"]
+    C -->|"删设备 / 踢人 / 强制下线"| H["五条以上路径的共有不变量 — workflows/device-deletion-cascade.md"]
     C -->|"通话 / 信令 / 媒体"| K["calls 子系统 — 见下文通话分流"]
     C -->|"配置 / 部署"| F["见 operations/"]
     C -->|"对外契约 / WS 事件"| G["同步 openapi.yaml 与 docs/websocket-events.md"]
 ```
 
-红线判定顺序：先看是否动表结构，再看是否落在核心链路上；通话改动两条都要过一遍。
+图：从「想改什么」到该读哪一页的判定路径。
+
+红线判定顺序：先看是否动表结构，再看是否落在核心链路上；通话改动两条都要过一遍。另外补一条横向规则：**只要改动会让 `devices` 行消失，无论入口看起来在 auth、account 还是 admin，都先读 [设备删除级联](workflows/device-deletion-cascade.md)** —— 那条路上有五条以上的入口，而只有一条不变量是它们共有的。
 
 ## 按任务分流
 
@@ -153,11 +164,40 @@ flowchart TD
 
 在线状态是推送触发的直接上游：`is_online` 判错 = 该推到的人没推、不该推的人收到推。V7 起它还多了一个消费方 —— 被叫设备选择直接读 `is_online`，离线即 `CALL_PEER_OFFLINE`。改这块时按「心跳 → 清扫任务 → 推送判定 / 通话选设备」的顺序顺着查。
 
+### 「我要改设备删除 / 踢人 / 强制下线」
+
+先读 [设备删除级联 —— 五条入口与共有不变量](workflows/device-deletion-cascade.md)。那一页把八种用户可见动作（本人下线其它设备、退出登录、单点登录踢人、设备数淘汰、管理端强制下线、停用账号、注销账号、僵尸扫描）收成一条跨系统工作流：除最后一种，其余七种最终都落到少数几处 `DELETE FROM devices` 调用点 —— `removeDevice`（本人下线与退出登录共用）、`applySessionPolicy` 的踢人与淘汰两条分支、管理端 `forceOfflineDevice`、账号停用与注销两处同构实现；第八种 `E2eService.closeGoneDeviceChats` **不删设备行**，只关会话，是同一条收敛链上的每小时自动兜底。
+
+那页覆盖的**五条以上删设备路径共享同一条不变量**，也是改这里唯一不能破的规则：**删设备行之前必须先 `closeSecretChatsBoundTo(deviceId, 'device_removed')`**，把该设备绑定的私密会话物理关闭。理由是私密会话按绑定设备过滤可见性 —— 设备行一删，会话在客户端就永远不可见；可只要行还在，同一对用户又再也发不起新的私密会话（409 `E2E_PAIR_EXISTS`）。两者叠起来就是一条谁也看不见、又阻断新会话的僵尸行。`AuthService.closeSecretChatsOf` 的注释把这个结论直接写成了规则：「所有删除设备的地方都必须调用这里」。
+
+```mermaid
+flowchart LR
+    T1["本人下线 POST /auth/devices/:id/offline"] --> R1["AuthService.removeDevice"]
+    T2["退出登录 POST /auth/logout"] --> R2["logout：先以 trigger=logout 关会话，再调 removeDevice"]
+    T3["单点登录踢人 / 设备数淘汰"] --> R3["AuthService.applySessionPolicy 两条分支"]
+    T4["管理端强制下线 POST /admin/devices/:id/offline"] --> R4["AdminMessageService.forceOfflineDevice"]
+    T5["停用账号 / 注销账号"] --> R5["AccountService 逐台关会话后按 user_id 批量删行"]
+    R1 --> INV["共有不变量：删行前先 closeSecretChatsBoundTo"]
+    R2 --> INV
+    R3 --> INV
+    R4 --> INV
+    R5 --> INV
+    T6["device_gone 每小时扫描（不删设备行）"] --> INV
+```
+
+图：八种触发方式如何收敛到「先关会话再删行」这一条不变量。
+
+除这条不变量之外的差异只能逐条对照那页的「入口 × 副作用矩阵」，因为各入口**并不等价**：只有 `removeDevice` 会 `endByDevice` 结束该设备参与的通话、也只有它会 `deleteDeviceKeyByDeviceId` 删设备公钥；管理端强制下线是唯一不失效鉴权缓存的一格（`AUTH_CACHE_TTL_MS` 默认 30s 窗口内，被删设备的旧 token 仍能通过守卫）。顺序本身被测试钉住：`test/modules/secret-chat/device-cleanup.spec.ts` 用 `mock.invocationCallOrder` 断言「先关会话再删行」，改这块必须跑串行 Jest（口径见 [测试策略](testing/test-strategy.md)）。
+
+相邻页面：业务语义（谁在什么场景触发、前端看到什么）看 [认证与设备会话生命周期](workflows/auth-and-device-sessions.md) 与 [设备与在线状态](concepts/devices-and-presence.md)；「删行即吊销」的机制在 [请求管线](architecture/request-pipeline.md)（`JwtAuthGuard` 每请求校验 `devices` 行存在）；`device:removed` / `session:conflict` 的房间语义在 [实时事件](architecture/realtime-events.md)；管理端动作的运维口径在 [首次启动与管理端能力](operations/bootstrap-and-admin.md)。
+
 ### 「我在做端到端加密 / 私密会话」
 
 - [私密会话与设备绑定](concepts/secret-chat-device-binding.md) — `e2e_mode` / `e2e_state` 状态机、pending 与 active 的可见性、为什么没有 closed 状态，以及私密会话里只有两台绑定设备能呼叫/接听。
-- [私密会话生命周期](workflows/secret-chat-e2e.md) — request / accept / close 全时序，以及 logout、删设备、pending 过期、僵尸清扫四条清理触发（物理删除前会先强制结束其上进行中的通话）。
+- [私密会话生命周期](workflows/secret-chat-e2e.md) — request / accept / close 全时序，以及六种 `trigger`（`user` / `device_removed` / `admin` / `logout` / `device_change` / `device_gone`）的清理通道（物理删除前会先以 `session_closed` 结束其上进行中的通话）。
 - [设备公钥服务](clients/keys-service.md) — `(user_id, device_id)` 公钥行、base64 padding 归一的用途、对端公钥查询被绑定在同一私密会话内；这里下发的 identity 公钥同时是客户端派生 `call_key` 的输入。
+
+V7.2 起会话列表还多了一个「我别的设备上还有加密聊天」的唯一出口：`GET /conversations` 的每一项都可能带 `e2e_other_device`（`conversation_id` / `device_id` / `device_name` / `device_type` / `online` / `last_seen_at`，没有则 `null`）。它挂在**「对端用户」维度**上，而不是那条对本设备不可见的 active 会话上 —— active 会话只对 `e2e_device_a` / `e2e_device_b` 可见，压根不会出现在当前设备的列表里，所以角标只能落在「我和该对端」那一行；前端据此提示，并用 `e2e_other_device.conversation_id` 调 `POST /conversations/{id}/e2e-close` 一键收口。绑定与可见性的推导见 [私密会话与设备绑定](concepts/secret-chat-device-binding.md)，列表读模型（固定次数的批量查询、三态可见性过滤，以及同排的 `is_bound_device` / `peer_device_id` / `e2e_expires_at`）见 [会话、群组与频道](architecture/conversations-groups-channels.md)。
 
 ### 「我要做语音/视频通话、信令或 TURN」
 
@@ -179,7 +219,7 @@ V7.0 的通话不是一个独立的传输系统，而是「HTTP 进、WS 出、�
 
 ### 「我要管理账号 / 群组 / 会话」
 
-- [会话、群组与频道](architecture/conversations-groups-channels.md) — 单聊去重、群只有 owner/member 两种角色（系统管理员可跨群操作）、频道仅群主可发布、以及**群主解散（即焚）与管理员强制解散（留痕）两套语义**。
+- [会话、群组与频道](architecture/conversations-groups-channels.md) — 单聊去重、群只有 owner/member 两种角色（系统管理员可跨群操作）、频道仅群主可发布、**群主解散（即焚）与管理员强制解散（留痕）两套语义**，以及 V7.2 会话列表读模型（固定次数的批量查询、`is_bound_device` / `peer_device_id` / `e2e_expires_at` / `e2e_other_device`）。
 - [首次启动与管理端能力](operations/bootstrap-and-admin.md) — 初始管理员 seed 与强制改密、账号开通/导入/停用/软删除级联、公告与反馈、只读的保留策略展示、审计日志。
 
 ### 「我要部署 / 改配置」
@@ -221,6 +261,7 @@ node node_modules/jest/bin/jest.js --ci --runInBand test/modules/call
 
 - 想先建立整体心智模型 → [系统概览](architecture/system-overview.md)
 - 想直接跑一遍真实链路 → [认证与设备会话](workflows/auth-and-device-sessions.md) 起点，再到 [消息发送与焚毁计时](workflows/message-send-and-burn.md)
+- 要改删设备 / 踢人 / 强制下线 → [设备删除级联](workflows/device-deletion-cascade.md)，先记住「先关私密会话再删行」这一条
 - 要接通话 → [通话信令与通话记录](workflows/call-signaling.md)，动手前先读 [通话加密边界](concepts/call-encryption-boundary.md)
 - 准备动表 → [数据库迁移](operations/migrations-and-schema.md)，不要从实体文件开始
 - 不确定某份文档能不能信 → [知识分层与可靠度](testing/knowledge-map.md)
