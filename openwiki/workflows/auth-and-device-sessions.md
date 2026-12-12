@@ -1,11 +1,11 @@
 ---
 type: workflow
-title: Workflow — 登录、设备注册与多端会话策略
-description: 从 POST /auth/login 到设备落库、会话策略处置、token 对签发，再到 refresh、强制改密门、心跳、设备列表、下线设备与幂等退出登录的完整认证生命周期；removeDevice/logout 现在还会结束该设备进行中的通话（peer_offline），AuthService 的位置依赖清单（末位是 CallService）决定测试替身怎么写。
+title: 认证与设备会话生命周期
+description: 从 POST /auth/login 到设备落库、会话策略处置（single 踢人 / notify 提醒 / 设备数淘汰）、token 对签发，再到 refresh、强制改密门、心跳、设备列表、下线设备与幂等退出登录的完整链路；重点记录 applySessionPolicy 在删行前逐台 closeSecretChatsOf、以及 logout 先回收会话再走 removeDevice 的顺序语义。
 tags: [authentication, jwt, login, session-policy, device-session, token-refresh, heartbeat, logout, auth-cache, secret-chat, call-teardown]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T05:22:49.699Z
+    at: 2026-12-12T01:08:11.422Z
 sources:
   - id: openwiki-source-26942ed0660d0a2a0f1b89b1
     resource: repo://docs/DEVICE_UA.md
@@ -53,14 +53,14 @@ sources:
     resource: repo://test/modules/call/call.service.spec.ts
   - id: openwiki-source-943ccaa36af05df4df72b28c
     resource: repo://test/modules/secret-chat/logout.spec.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-12T01:08:11.422Z" }
 ---
 
-# Workflow — 登录、设备注册与多端会话策略
+# 认证与设备会话生命周期
 
-本页把认证链路从头走到尾：一次 `POST /auth/login` 如何在同一个方法里完成「账号门禁 → 设备落库 → 会话策略处置 → 签发令牌」，之后的 `refresh`、强制改密门、心跳、设备列表，以及三条终止路径（用户自助下线、退出登录、被策略踢掉）各自做了什么。设备的**身份语义与在线状态机**本身写在 [设备与在线状态](../concepts/devices-and-presence.md)，请求管道的守卫细节写在 [请求管道](../architecture/request-pipeline.md)，私密会话与设备的绑定关系写在 [私密会话与设备绑定](../concepts/secret-chat-device-binding.md)，通话的状态机与信令写在 [通话信令与状态机](call-signaling.md)——本页只讲这些机制在认证流程里的**时序与边界**。
+本页把认证链路从头走到尾：一次 `POST /auth/login` 如何在同一个方法里完成「账号门禁 → 设备落库 → 会话策略处置 → 签发令牌」，之后的 `refresh`、强制改密门、心跳、设备列表，以及三条终止路径（用户自助下线、退出登录、被策略踢掉）各自做了哪些收尾、漏了哪些收尾。设备的**身份语义与在线状态机**写在 [设备与在线状态](../concepts/devices-and-presence.md)，请求管道的守卫细节写在 [请求管道](../architecture/request-pipeline.md)，私密会话与设备的绑定关系写在 [私密会话与设备绑定](../concepts/secret-chat-device-binding.md)，通话状态机写在 [通话信令与状态机](call-signaling.md)——本页只讲这些机制在认证流程里的**时序与边界**。
 
-V7.0 起，设备下线不再只影响令牌与私密会话：`removeDevice`（以及复用它实现的 `logout`）会结束该设备参与的所有进行中通话——通常记为 `end_reason = 'peer_offline'`，`logout` 路径下私密会话里的通话会先以 `session_closed` 结束（见下文顺序说明）。这是挂在原有链路尾部的一个**尽力而为**副作用——它与私密会话清理各自独立 `try/catch`、失败只 `console.warn`，绝不阻塞下线本身。
+一条贯穿全页的主线：`devices` 行是「会话」的唯一载体，删行即吊销。但删行有六条入口，级联深度各不相同；本页覆盖其中四条（`removeDevice`、`logout`、`SESSION_POLICY=single` 踢人、`MAX_DEVICES_PER_USER` 淘汰），管理端强制下线与停用/注销账号的路径由 [设备删除级联](device-deletion-cascade.md) 统一说明，本页只在需要对照时点名。[设备与在线状态](../concepts/devices-and-presence.md) 里那张六行对照表是速查版，本页讲的是为什么顺序那样排。
 
 整个链路的入口都在同一个控制器上（`src/modules/auth/auth.controller.ts`），全部业务判断集中在 `AuthService`：
 
@@ -89,7 +89,7 @@ V7.0 起，设备下线不再只影响令牌与私密会话：`removeDevice`（�
 | 4 | `AuthCacheService` | 主动失效鉴权缓存 |
 | 5 | `EventsGateway` | `emitToUsers` / `emitToDevices` |
 | 6 | `KeysService` | 设备下线时删设备级公钥 |
-| 7 | `E2eService` | 关设备绑定的私密会话；登录时 `listMine` 带回 `e2e_on_other_devices` |
+| 7 | `E2eService` | 关设备绑定的私密会话（`removeDevice`、`logout`、`applySessionPolicy` 三处都会调）；登录时 `listMine` 带回 `e2e_on_other_devices` |
 | 8 | `CallService` | 设备下线 / 退出时 `endByDevice` 结束进行中的通话 |
 
 `AuthModule` 因此 `imports: [E2eModule, KeysModule, CallModule]`，三者各自导出对应 service，且都不反向依赖 `AuthModule`（没有 `forwardRef`）。
@@ -103,7 +103,7 @@ V7.0 起，设备下线不再只影响令牌与私密会话：`removeDevice`（�
 ```mermaid
 sequenceDiagram
     autonumber
-    participant C as Client
+    participant C as 客户端
     participant AC as AuthController
     participant AS as AuthService
     participant DB as MySQL
@@ -112,9 +112,9 @@ sequenceDiagram
     participant E2E as E2eService
 
     C->>AC: POST /auth/login phone password device_name device_type device_id
-    AC->>AS: login(...) 附带 req.ip 与 user-agent
+    AC->>AS: login 附带 req.ip 与 user-agent
     AS->>DB: SELECT app_users WHERE phone
-    alt 无此手机号
+    alt 手机号不存在
         AS-->>C: 401 Invalid phone or password
     end
     alt locked_until 未过期
@@ -123,9 +123,9 @@ sequenceDiagram
     alt status 非 active 或已软删除
         AS-->>C: 401 账号已被停用
     end
-    AS->>AS: argon2.verify password_hash 与 password
-    alt 校验失败
-        AS->>DB: login_fail_count 加 1 达 5 次则写 locked_until 并清零计数
+    AS->>AS: argon2.verify 校验密码
+    alt 校验失败或 verify 抛错
+        AS->>DB: login_fail_count 加 1 达 5 次写 locked_until 并清零计数
         AS-->>C: 401 Invalid phone or password
     end
     AS->>DB: login_fail_count 清零 locked_until 置空
@@ -140,13 +140,26 @@ sequenceDiagram
     end
     AS->>AS: applySessionPolicy userId device ip
     alt SESSION_POLICY 为 single 且存在其他设备
-        AS->>DB: DELETE 其他设备行
-        AS->>ACache: invalidate userId 与每个被删设备 id
-        AS->>EG: emitToDevices session:conflict reason 为 kicked_by_new_login
+        loop 每台其他设备 按 last_active_at DESC
+            AS->>E2E: closeSecretChatsOf 即 closeSecretChatsBoundTo id device_removed
+            AS->>DB: DELETE 该设备行
+            AS->>ACache: invalidate userId 与该设备 id
+            AS->>EG: emitToDevices session:conflict kicked_by_new_login
+        end
+        AS->>DB: 写一条 session_kicked_by_new_login 审计
+        Note over AS: 直接 return 跳过设备数上限逻辑
     else SESSION_POLICY 为 notify 且存在其他设备
-        AS->>EG: emitToDevices session:conflict reason 为 new_device_login
+        AS->>EG: emitToDevices session:conflict new_device_login
     end
-    AS->>DB: 超出 MAX_DEVICES_PER_USER 时淘汰最久未活跃设备
+    alt 超出 MAX_DEVICES_PER_USER
+        loop 每台被淘汰设备
+            AS->>E2E: closeSecretChatsOf 即 closeSecretChatsBoundTo id device_removed
+            AS->>DB: DELETE 该设备行
+            AS->>ACache: invalidate userId 与该设备 id
+            AS->>EG: emitToDevices device:removed
+        end
+        AS->>DB: 写 device_limit_exceeded 审计
+    end
     AS->>AS: tokenService.issueTokenPair 生成 access 与 refresh
     AS->>DB: 写 action 为 login 的审计
     AS->>E2E: listMine boundDevice 为 other
@@ -154,7 +167,7 @@ sequenceDiagram
     AS-->>C: user 与令牌对 device force_change_pwd e2e_on_other_devices
 ```
 
-上图是 `login()` 的完整时序：设备落库与会话策略都排在签发令牌之前，`e2e_on_other_devices` 在最后且失败不阻塞登录。注意**登录链路本身不碰通话**——被 `single` 或设备数上限删掉的设备，其通话不会在这一步被结束（见下文「被策略踢掉或超限淘汰」）。
+上图是 `login()` 的完整时序：设备落库与会话策略都排在签发令牌之前，`e2e_on_other_devices` 在最后且失败不阻塞登录。注意**登录链路本身从不调 `endByDevice`**——被 `single` 或设备数上限删掉的设备，其通话不会在这一步被结束（见下文「被策略踢掉或超限淘汰」）。
 
 ### 阶段一：账号门禁（不泄露账号是否存在）
 
@@ -163,7 +176,7 @@ sequenceDiagram
 1. `phone` 查不到用户 → `Invalid phone or password`。
 2. `locked_until` 仍在未来 → `Account locked. Try again in N seconds`（N 是剩余秒数，向上取整）。
 3. `status !== 'active'` 或 `deleted_at` 非空 → `账号已被停用`。
-4. `argon2.verify` 失败 → `login_fail_count + 1`；累计到 `MAX_LOGIN_FAILS = 5` 时同时写入 `locked_until = now + LOCK_DURATION_MINUTES(15) 分钟` 并把计数**重置为 0**，然后抛 `Invalid phone or password`。
+4. `argon2.verify` 失败（含 verify 本身抛错，被 `.catch(() => false)` 吞成「校验失败」）→ `login_fail_count + 1`；累计到 `MAX_LOGIN_FAILS = 5` 时同时写入 `locked_until = now + LOCK_DURATION_MINUTES(15) 分钟` 并把计数**重置为 0**，然后抛 `Invalid phone or password`。
 
 两个常量写死在文件顶部（`MAX_LOGIN_FAILS`、`LOCK_DURATION_MINUTES`），没有走环境变量。第 1 步和第 4 步返回**同一条消息**，所以攻击者无法从响应区分「手机号不存在」与「密码错」；但第 2、3 步的消息不同——被停用或被锁的账号是已知存在的，泄露这一点并不增加攻击面，反而让真实用户知道该找管理员。
 
@@ -173,7 +186,7 @@ sequenceDiagram
 
 ### 阶段二：设备落库与去重
 
-设备的唯一性锚点是 `(user_id, device_id)` 复合唯一索引，其中 `devices.device_id` 是**客户端生成并持久化**的指纹，不是主键：
+设备的唯一性锚点是 `(user_id, device_id)` 复合唯一索引（`idx_devices_user_device`），其中 `devices.device_id` 是**客户端生成并持久化**的指纹，不是主键：
 
 - 客户端传了 `device_id` 且命中已有行 → 复用，**不新建**，刷新 `device_name`（客户端为准，空值不覆盖）、`device_type`、`user_agent`（截断 512 字符）、`browser/browser_version/os/os_version`，并置 `is_online = true`、`online_at = online_at ?? now`、`offline_at = null`、`last_active_at = now`。
 - 未命中 → `INSERT`，`device_id` 缺省时用 `crypto.randomUUID()` 兜底。**没传指纹的旧客户端每次登录都会产生一条新设备行。**
@@ -193,25 +206,38 @@ UA 只在「客户端没给」时兜底：`device_name` 回退到 `ua.browser`�
 await this.applySessionPolicy(user.id, device, meta.ip);
 ```
 
-`applySessionPolicy` 先用 `deviceRepo.find({ user_id })` 按 `last_active_at DESC` 取出该账号全部设备，再滤掉当前设备得到 `others`，然后按 `SESSION_POLICY` 分支：
+`applySessionPolicy(userId, current, ip)` 先用 `deviceRepo.find({ user_id })` 按 `last_active_at DESC` 取出该账号全部设备，再滤掉当前设备得到 `others`，构造一次 `newDevice = { id, name, ip, at }`，然后按 `SESSION_POLICY` 分支：
 
 | 策略 | 行为 | 推送目标与 payload |
 |---|---|---|
-| `allow` | 不推任何冲突事件，不删任何设备 | — |
+| `allow` | 不推任何冲突事件，不删任何设备（仍会执行设备数上限） | — |
 | `notify`（默认，非法值也按此兜底） | 多端并存，只提醒 | `emitToDevices(SESSION_CONFLICT, others.map(d => d.id), { reason: 'new_device_login', new_device, at })` |
-| `single` | 逐台删掉其他设备（`deviceRepo.delete({ id })` + `authCache.invalidate(userId, d.id)`），写 `session_kicked_by_new_login` 审计后**直接 return** | 每台单独 `emitToDevices(SESSION_CONFLICT, [d.id], { reason: 'kicked_by_new_login', new_device, at })` |
+| `single` | 逐台处置其他设备后写一条审计并**直接 return** | 每台单独 `emitToDevices(SESSION_CONFLICT, [d.id], { reason: 'kicked_by_new_login', new_device, at })` |
+
+`single` 分支里**每一台**设备都按固定四步顺序处理，全部 `await`（串行，不是并发）：
+
+1. `closeSecretChatsOf(d.id)` —— 私有封装，内部 `e2eService.closeSecretChatsBoundTo(d.id, 'device_removed')`，包在自己的 `try/catch` 里，失败只 `logger.warn`，**不阻塞删行**。
+2. `deviceRepo.delete({ id: d.id })` —— 删行即吊销（守卫下一请求 401）。
+3. `authCache.invalidate(userId, d.id)` —— 把 30 秒缓存窗口压到零。
+4. `events.emitToDevices(SESSION_CONFLICT, [d.id], { reason: 'kicked_by_new_login', new_device, at })` —— 只进该设备的 `device:{id}` 房间。
+
+循环结束后写**一条**审计 `session_kicked_by_new_login`（`detail` 里带 `policy=single kicked=N`），然后 `return`，因此 `single` 分支**跳过**下面的设备数上限逻辑——单点登录本来就把其他设备清空了。
+
+**为什么「先关会话再删行」不能反过来**：私密会话行只对绑定设备可见，设备行一删，这些会话在客户端就永远不可见，但行还在时同一对用户再发起加密会话会撞 `E2E_PAIR_EXISTS`，变成谁也看不见、又阻断新会话的僵尸记录。`closeSecretChatsOf` 的注释明确要求「所有删除设备的地方都必须调用这里」，`test/modules/auth/session-policy.spec.ts` 用 `expect(closeSecretChatsBoundTo).toHaveBeenCalledWith('d-old-1', 'device_removed')` 把这条钉住。
 
 三个容易踩的细节：
 
-- **推送用 `emitToDevices` 而不是 `emitToUsers`**：冲突提示只进其他设备的 `device:{id}` 房间，新登录的这台不会收到一次「账号在另一台设备登录」的无用弹窗。
-- **`single` 分支 `return` 掉了设备数上限逻辑**：单点登录本来就把其他设备清空了，无需再淘汰。反过来说，若把 `single` 改成「保留部分设备」的语义，`return` 这行就会成为 bug。
-- **上限在 `single` 之外的所有策略下都执行**，`MAX_DEVICES_PER_USER` 默认 5，`<= 0` 表示不限制。`others` 已按 `last_active_at DESC` 排序，超限时取 `others.slice(max - 1)` 淘汰最久未活跃的那批，每台删行 + `authCache.invalidate(userId, d.id)` + `emitToDevices(DEVICE_REMOVED, [d.id], { device_id })`，并写 `device_limit_exceeded` 审计。
+- **推送用 `emitToDevices` 而不是 `emitToUsers`**：冲突提示只进其他设备的房间，新登录的这台不会收到一次「账号在另一台设备登录」的无用弹窗。
+- **`single` 的 `return` 是有语义的**：它同时保证了「上限审计不会在单点登录时出现」。反过来说，若把 `single` 改成「保留部分设备」的语义，这行 `return` 就会成为 bug。
+- **关会话失败只降级不阻断**：`closeSecretChatsOf` 吞掉异常后，第 2 步照样删行——被踢设备仍然立刻掉线，代价是可能留下一条僵尸会话，只能等 `E2eService.closeGoneDeviceChats` 的每小时兜底（见下文）。
 
-`notify` 模式与上限是**互相独立**的两件事：即使策略是「只提醒不踢人」，账号仍可能因为设备数超限被淘汰——被淘汰者收到的是 `device:removed` 而不是 `session:conflict`，前端要分别处理。
+设备数上限在 `single` 之外的所有策略下都执行：`MAX_DEVICES_PER_USER` 默认 5，`<= 0` 表示不限制。判定条件是 `max > 0 && others.length + 1 > max`，超出时取 `others.slice(max - 1)`（`others` 已按 `last_active_at DESC`，所以取到的是最久未活跃的那批），对每台同样按「`closeSecretChatsOf(d.id)` → `deviceRepo.delete` → `authCache.invalidate` → `emitToDevices(DEVICE_REMOVED, [d.id], { device_id: d.id })`」处理，循环后写**一条** `device_limit_exceeded` 审计（`detail` 里带 `max=N evicted=M`）。淘汰路径推的是 `device:removed` 而不是 `session:conflict`。
 
-被删设备的令牌为什么立刻失效？因为 `JwtAuthGuard` 每次请求都要求 `devices` 行存在，而 `authCache.invalidate(userId, deviceId)` 又把 30 秒缓存窗口压到零。`test/modules/auth/session-policy.spec.ts` 覆盖了三种策略、单设备场景、超限淘汰顺序、`MAX_DEVICES_PER_USER=0` 不限制与非法值兜底。
+`notify` 模式与上限是**互相独立**的两件事：策略只提醒不踢人时，设备仍可能因超限被淘汰——于是同一台旧设备可能先后收到 `session:conflict`（提醒）与 `device:removed`（自己被淘汰），前端要分别处理两个事件。
 
-> 这两条删行路径**只做三件事**：删设备行、失效缓存、推 WS 事件。它们不像 `removeDevice` 那样顺带结束通话或关闭私密会话——差异见下文「被策略踢掉或超限淘汰」。
+被删设备的令牌为什么立刻失效？因为 `JwtAuthGuard` 每次请求（缓存 miss 时）都要求 `devices` 行存在，而 `authCache.invalidate(userId, deviceId)` 又把 30 秒缓存窗口压到零。守卫细节见 [请求管道](../architecture/request-pipeline.md)。
+
+> 这两条删行路径只做**四件事**：回收私密会话、删设备行、失效缓存、推 WS 事件。它们**不**调 `endByDevice`、也**不**调 `deleteDeviceKeyByDeviceId`——这就是「被踢」与「主动退出」之间残余的差异，详见下文。
 
 ### 阶段四：签发令牌
 
@@ -266,9 +292,11 @@ GET  /api/v1/
 
 其余一律 403 `{ code: 'FORCE_CHANGE_PASSWORD' }`。注意 `POST /auth/logout` 与 `POST /auth/devices/:id/heartbeat` **不在白名单里**：未改密用户既不能随手退出（会被 403），也无法刷新在线状态；但至少还能改密、看资料、看设备列表并下线其它设备。
 
-改密成功后 `changePassword` 必须调 `authCache.invalidate(userId)`——否则缓存里的 `force_change_pwd` 仍是 `true`，用户会在 30 秒 TTL 内继续被 403 拦在业务接口之外。这是「缓存里的判定字段改了就必须主动失效」这条规律最典型的一例，完整清单见 [请求管道](../architecture/request-pipeline.md) 与 [初始化与管理员运维](../operations/bootstrap-and-admin.md)。
+改密成功后 `changePassword` 必须调 `authCache.invalidate(userId)`——否则缓存里各设备的 `force_change_pwd` 仍是 `true`，用户会在 30 秒 TTL 内继续被 403 拦在业务接口之外。这是「缓存里的判定字段改了就必须主动失效」这条规律最典型的一例，完整清单见 [请求管道](../architecture/request-pipeline.md) 与 [初始化与管理员运维](../operations/bootstrap-and-admin.md)。
 
 `changePassword` 本身是 `old_password` 校验 + `argon2.hash` 写库 + `force_change_pwd: false`，旧密码错返回 **400** `Current password is incorrect`（不是 401），并写 `change_password` 审计。
+
+同一条规律在管理侧的三处体现（都由 `AccountService` 负责）：`resetPassword` 把 `force_change_pwd` 翻回 `true` 后 `invalidate(targetUserId)`；`toggleAccountStatus('disabled')` 先 `closeSecretChatsOfUser` 逐台回收私密会话、再删该账号全部设备行、最后 `invalidate(userId)`；`softDeleteAccount` 同样「先回收会话 → 删全部设备行 → invalidate」再级联解散群。**删除整账号设备行不等于调 `removeDevice`**：这两条路径不会 `endByDevice`、也不删设备公钥，级联细节见 [设备删除级联](device-deletion-cascade.md)。
 
 ## 心跳：维护真实在线态
 
@@ -278,6 +306,8 @@ GET  /api/v1/
 - 命中 → `last_active_at = now`、`is_online = true`、`online_at = online_at ?? now`（已在线不重置，保证在线时长统计不被心跳拉长）、`offline_at = null`，返回 `{ server_time, online_ttl }`。
 
 `online_ttl` 与 `PresenceScheduler` 读同一个 `ONLINE_TTL_SECONDS`（默认 150 秒，非法或非正数回退到 150），客户端可以据此校准本地时钟与心跳节奏。为什么心跳不能省：移动端切后台/弱网会静默断连且不触发 `disconnect`，也可能根本不连 WS，心跳是「人还在用」最可靠的信号。清扫任务的三方判定与离线推送的因果链见 [设备与在线状态](../concepts/devices-and-presence.md)。
+
+注意心跳的副作用也受「设备数上限」影响：被淘汰的设备已经拿不到令牌，因此连心跳都发不出去，`last_active_at` 就此冻结——这也是超限淘汰按 `last_active_at` 挑选受害者能稳定收敛的原因。
 
 ## 设备列表：`ua_display` 由服务端拼装
 
@@ -291,42 +321,56 @@ GET  /api/v1/
 
 ## 终止路径：下线设备、退出登录、被策略踢掉
 
-三条路径最终都落到「删设备行」这一原语上，差别只在语义、附带清理与返回值。
+三条路径最终都落到「删设备行」这一原语上，差别只在语义、附带清理与返回值。管理端强制下线与停用/注销账号另外三条不在本页展开，见 [设备删除级联](device-deletion-cascade.md)。
 
 ### `removeDevice`：用户自助下线任意设备
 
-`POST /auth/devices/:deviceId/offline` → `removeDevice(userId, deviceId)`，顺序固定：
+`POST /auth/devices/:deviceId/offline` → `removeDevice(userId, deviceId)`，顺序固定（四段副作用，前两段各自独立容错）：
 
-1. `deviceRepo.delete({ id: deviceId, user_id: userId })` —— 删行即吊销（守卫的每请求校验 + 30 秒缓存会被第 4 步清掉）。
-2. **通话收尾（独立 `try/catch`）**：`callService.endByDevice(deviceId)` 结束该设备参与的全部进行中通话——`ringing` → `missed`、`active` → `ended`，`end_reason = 'peer_offline'`——并向双方设备推 `call:ended`、写一条 `type='call'` 的通话摘要消息。失败只 `console.warn`，不阻塞下线；`endByDevice` 返回的通话数被丢弃（既不下发也不审计）。
-3. **设备强绑定清理（另一个独立 `try/catch`）**：`e2eService.closeSecretChatsBoundTo(deviceId, 'device_removed')` 关闭该设备绑定的全部私密会话（物理删除并通知对方 `e2e:closed`），`keysService.deleteDeviceKeyByDeviceId(deviceId)` 删除设备级公钥，防止已下线设备继续被当作加密目标。失败只 warn，不阻塞下线。
-4. `authCache.invalidate(userId, deviceId)` —— 单条精准清除，不影响该账号其它在线设备。
-5. `emitToUsers(DEVICE_REMOVED, [userId], { device_id })` —— 推给该账号**全部**设备（含被删的那台，用于立即跳转登录页）。
-6. 写 `remove_device` 审计（`targetId = deviceId`）。
+1. `deviceRepo.delete({ id: deviceId, user_id: userId })` —— 删行即吊销（守卫的每请求校验 + 第 4 步的缓存失效）。
+2. **通话收尾（独立 `try/catch`，失败只 `console.warn`）**：`callService.endByDevice(deviceId)` 结束该设备参与的全部进行中通话——`ringing` → `missed`、`active` → `ended`，`end_reason = 'peer_offline'`——并向双方设备推 `call:ended`、写一条 `type='call'` 的通话摘要消息。`endByDevice` 返回的通话数被丢弃（既不下发也不审计）。
+3. **设备强绑定清理（另一个独立 `try/catch`）**：`e2eService.closeSecretChatsBoundTo(deviceId, 'device_removed')` 关闭该设备绑定的全部私密会话（物理删除并通知对方 `e2e:closed`），`keysService.deleteDeviceKeyByDeviceId(deviceId)` 删除设备级公钥。两者在**同一个** `try` 块里、按「先会话后公钥」排列，因此关闭会话抛错会**跳过**删公钥；失败只 warn，不阻塞下线。
+4. `authCache.invalidate(userId, deviceId)` → `emitToUsers(DEVICE_REMOVED, [userId], { device_id })` → 写 `remove_device` 审计（`targetId = deviceId`）。
 
 第 2 步排在第 3 步**之前**是有后果的：私密会话关闭时 `hardDelete` 内部还会调一次 `callService.endByConversation(conversationId, 'session_closed')`，但那时该设备参与的通话已被 `endByDevice` 结束、不再是 live 状态，因此**下线设备路径上通话的 `end_reason` 恒为 `peer_offline`**。把这两步的顺序调换，私密会话里的通话就会记成 `session_closed`。
 
-两个 `try/catch` 互相独立：通话收尾失败不影响私密会话与公钥清理，反之亦然。这条「失败只 warn」的语义是刻意的——设备下线是安全动作（吊销令牌），不能因为在收尾步骤里遇到一次 DB 抖动就整体失败。
+两个 `try/catch` 互相独立：通话收尾失败不影响私密会话与公钥清理，反之亦然。这条「失败只 warn」的语义是刻意的——设备下线是安全动作（吊销令牌），不能因为在收尾步骤里遇到一次 DB 抖动就整体失败。注意审计行只保证「删行 + 流程走完」，并不证明清理都成功；排查残留数据要翻服务日志而不是审计表。
 
-### `logout`：幂等，并且兜底结束加密会话
+### `logout`：幂等，先回收会话再走 `removeDevice`
 
-`POST /auth/logout` 与 `removeDevice` 的区别只在语义与返回值，实现上它**复用** `removeDevice`：
+`POST /auth/logout` 与 `removeDevice` 的区别只在语义与返回值，实现上它**复用** `removeDevice`，并且把「关私密会话」提到最前面：
 
-```ts
-async logout(userId, deviceId): Promise<{ closed_secret_chats: number }> {
-  let closed = 0;
-  if (deviceId) {
-    try {
-      closed = await this.e2eService.closeSecretChatsBoundTo(deviceId, 'logout');
-    } catch (err) {
-      console.warn(...);            // 关闭会话失败不阻塞退出
-    }
-    await this.removeDevice(userId, deviceId);
-  }
-  await this.audit.log({ userId, action: 'logout', targetId: deviceId });
-  return { closed_secret_chats: closed };
-}
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 客户端
+    participant AS as AuthService
+    participant E2E as E2eService
+    participant DB as devices 表
+    participant Call as CallService
+    participant Keys as KeysService
+    participant Cache as AuthCacheService
+    participant WS as EventsGateway
+
+    C->>AS: POST /auth/logout 取令牌里的 deviceId
+    alt deviceId 非空
+        AS->>E2E: closeSecretChatsBoundTo(deviceId, logout)
+        E2E-->>AS: 返回 closed 会话数 抛错则记 0 并只告警
+        Note over E2E,Call: 私密会话关闭时其通话以 session_closed 结束
+        AS->>AS: removeDevice(userId, deviceId)
+        AS->>DB: delete id=deviceId AND user_id
+        AS->>Call: endByDevice 其余通话以 peer_offline 结束
+        AS->>E2E: closeSecretChatsBoundTo(deviceId, device_removed) 此时通常空转
+        AS->>Keys: deleteDeviceKeyByDeviceId
+        AS->>Cache: invalidate(userId, deviceId)
+        AS->>WS: emitToUsers device:removed
+        AS->>AS: 审计 remove_device
+    end
+    AS->>AS: 审计 logout
+    AS-->>C: closed_secret_chats
 ```
+
+上图是退出登录的完整级联：会话回收在最前、设备行删除在中间、`logout` 审计在最后。
 
 幂等与失败语义精确如下：
 
@@ -335,10 +379,10 @@ async logout(userId, deviceId): Promise<{ closed_secret_chats: number }> {
 | 有绑定会话 | 先关会话（trigger 为 `logout`，`closed` 为关闭数量），再删设备行，返回 `{ closed_secret_chats: N }` |
 | 没有会话 | 正常退出，`closed_secret_chats` 为 0 |
 | 关会话抛错 | `closed` 记 0，**仍然**删设备行、仍然写 `logout` 审计，返回 0 |
-| `deviceId` 为空 | 不调 `closeSecretChatsBoundTo`、不删任何行，只写审计，返回 0 |
+| `deviceId` 为空 | 不调 `closeSecretChatsBoundTo`、不删任何行，只写审计，返回 0（控制器取的是令牌里的 `deviceId`，正常流量下非空，这是防御分支） |
 | 设备记录已不存在（重复调用） | `delete` 的 `affected` 为 0，流程照常走完并返回成功——这是「幂等」的具体含义 |
 
-`closed_secret_chats` 的语义是「因为这次退出而被结束的加密会话数」，前端可提示「已结束 N 个加密聊天」。注意它统计的是**本设备**绑定的会话（`e2e_device_a = d OR e2e_device_b = d` 且 `e2e_state IN (1, 2)`），不是该用户名下全部会话——批量结束其它设备的会话走 `POST /conversations/e2e-close-all`。四类场景由 `test/modules/secret-chat/logout.spec.ts` 逐一固定，其中「抛错不阻塞退出」一条同时断言了删行与审计仍发生。
+`closed_secret_chats` 的语义是「因为这次退出而被结束的加密会话数」，前端可提示「已结束 N 个加密聊天」。注意它统计的是**本设备**绑定的会话（`e2e_mode = 1 AND e2e_state IN (1, 2)` 且 `e2e_device_a = d OR e2e_device_b = d`），不是该用户名下全部会话——批量结束其它设备的会话走 `POST /conversations/e2e-close-all`。四类场景由 `test/modules/secret-chat/logout.spec.ts` 逐一固定，其中「抛错不阻塞退出」一条同时断言了删行与审计仍发生。
 
 退出登录同样会结束通话（因为它最终调 `removeDevice`），但**返回值里没有通话数量**：前端只能拿到 `closed_secret_chats`，通话结束只能通过 `call:ended` 事件与通话记录消息观察。
 
@@ -346,12 +390,15 @@ async logout(userId, deviceId): Promise<{ closed_secret_chats: number }> {
 
 ### 被策略踢掉或超限淘汰
 
-由 `applySessionPolicy` 在登录过程中完成，只做「删行 + 失效缓存 + 推事件」。它**不经过** `logout` / `removeDevice`，因此缺了那两条路径的两个收尾动作，形成两处真实的不对称：
+由 `applySessionPolicy` 在登录过程中完成，只做「回收私密会话 + 删行 + 失效缓存 + 推事件」。它**不经过** `logout` / `removeDevice`，因此缺了两项收尾，形成两处真实的不对称：
 
-- **私密会话与设备公钥不会立即清理**：不调 `closeSecretChatsBoundTo`、不调 `deleteDeviceKeyByDeviceId`。这类设备的私密会话交给 `E2eService.closeGoneDeviceChats()` 的每小时兜底（`@Cron('0 * * * *')`）。注意它的扫描条件比「绑定设备不存在」更窄：先筛 `e2e_mode = 1 AND e2e_state IN (1, 2) AND created_at < now - E2E_DEVICE_GONE_DAYS`（默认 7 天），再逐条判定绑定设备行是否已不存在、或最后活跃时间超过同一天数窗口。也就是说，**一条刚建立几小时、绑定设备已被踢掉的私密会话，在它的 `created_at` 早于 7 天窗口之前不会被这个兜底扫到**。
-- **通话不会立即结束**：不调 `endByDevice`。被踢设备自己已经拿不到令牌（守卫按设备行校验 → 401），所以它既不能接听也不能挂断；这通电话靠别的机制收尾——振铃中的等 `CALL_RING_TIMEOUT_SECONDS`（默认 45 秒）超时判 `missed`（`end_reason = 'timeout'`），已接通（`active`）的等对方挂断，或等 `CallService.sweepTimeouts` 在超过 `CALL_MAX_HOURS`（默认 4 小时）时以 `timeout` 兜底结束。
+- **私密会话会被关掉，但只在「尽力而为」的意义上**：`closeSecretChatsOf` 用的是 `device_removed` 触发词，与 `removeDevice` 一致；区别是它没有外层兜底也不会重试——失败只 `logger.warn`，随后设备行照样被删。此时那条会话就成了真正的僵尸记录，只能等 `E2eService.closeGoneDeviceChats()` 的每小时兜底（`@Cron('0 * * * *')`）。该兜底的条件比「绑定设备不存在」更窄：先筛 `e2e_mode = 1 AND e2e_state IN (1, 2) AND created_at < now - E2E_DEVICE_GONE_DAYS`（默认 7 天），再逐条判定绑定设备行是否已不存在、或最后活跃时间超过同一天数窗口。也就是说，**一条刚建立几小时、绑定设备已被踢掉、且关会话失败的私密会话，要等它的 `created_at` 早于 7 天窗口才会被扫到**。
+- **设备公钥不会被删**：`deleteDeviceKeyByDeviceId` 只在 `removeDevice`（以及管理端强制下线）里出现，`applySessionPolicy` 不调它。被踢设备的 `device_keys` 行因此留在库里（读取端按「会话绑定的对端设备」取公钥，所以实际风险局限于该设备日后重登时撞上旧密钥行）。
+- **通话不会立即结束**：不调 `endByDevice`。被踢设备自己已经拿不到令牌（守卫按设备行校验 → 401），所以它既不能接听也不能挂断；这通电话靠别的机制收尾——振铃中的等 `CALL_RING_TIMEOUT_SECONDS`（默认 45 秒）超时判 `missed`（`end_reason = 'timeout'`），已接通（`active`）的等对方挂断，或等 `CallService.sweepTimeouts`（`@Cron('* * * * *')`）在超过 `CALL_MAX_HOURS`（默认 4 小时）时以 `timeout` 兜底结束。
 
-这是「用户主动退出」与「被服务端踢」两种语义之间的真实差异，排查「旧设备上的加密会话还在」「电话一直显示通话中」时应先确认走的是哪条路径。若要让三条路径语义一致，改动点都集中在 `applySessionPolicy` 的删行循环（补 `endByDevice` 与私密会话清理），代价是把登录链路与通话/私密会话模块的失败面耦合起来。
+还有一个只在 `single` 策略下出现的操作性后果：踢人循环里每台设备是 `await` 串行的，`closeSecretChatsBoundTo` 会把该设备绑定的会话逐条关闭（每条都写库并向对方推 `e2e:closed`），而这一切发生在**签发新令牌之前**。因此 `SESSION_POLICY=single` 下登录延迟随旧设备数与其私密会话数线性增长；会话很多或 E2E 关闭链路变慢时，登录会明显变慢（没有超时保护，只有失败降级）。
+
+这是「用户主动退出」与「被服务端踢」两种语义之间的真实差异，排查「旧设备上的加密会话还在」「电话一直显示通话中」「被踢设备的公钥还能查到」时应先确认走的是哪条路径。若要抹平差异，改动点都集中在 `applySessionPolicy` 的两个删行循环（补 `endByDevice` 与 `deleteDeviceKeyByDeviceId`），代价是把登录链路与通话模块的失败面耦合起来。
 
 ## 状态与生命周期总览
 
@@ -363,9 +410,9 @@ flowchart TD
     B -->|"通过"| D["设备行 upsert 复用或新建"]
     D -->|"新建且账号设备数大于 1"| E["推 device:added"]
     D --> F["applySessionPolicy"]
-    F -->|"single 存在其他设备"| G["删其他设备行 失效缓存 推 kicked_by_new_login"]
+    F -->|"single 存在其他设备"| G["逐台 关私密会话 device_removed 再删行 失效缓存 推 kicked_by_new_login"]
     F -->|"notify 存在其他设备"| H["推 new_device_login"]
-    F --> I["超出 MAX_DEVICES_PER_USER 淘汰最久未活跃"]
+    F --> I["超出 MAX_DEVICES_PER_USER 逐台 关私密会话 再删行 推 device:removed"]
     G --> J["issueTokenPair"]
     H --> J
     I --> J
@@ -377,16 +424,17 @@ flowchart TD
     M -->|"设备行或账号无效"| R
     M -->|"有效"| K
     K --> N["POST /auth/logout 或 devices/:id/offline"]
-    N --> P0["删设备行 令牌立即失效"]
+    N --> N0["先关私密会话 logout 路径"]
+    N0 --> P0["删设备行 令牌立即失效"]
     P0 --> T["endByDevice 结束该设备通话 reason=peer_offline"]
-    T --> O["closeSecretChatsBoundTo 尽力而为 删设备公钥"]
+    T --> O["closeSecretChatsBoundTo device_removed 尽力而为 删设备公钥"]
     O --> P["失效设备缓存 推 device:removed 写审计"]
     P --> R
-    G -->|"被踢设备 不做收尾"| Z["通话与私密会话等兜底机制 45s / 4h / 每小时"]
-    I -->|"被淘汰设备 不做收尾"| Z
+    G -->|"被踢设备 不结束通话 不删公钥"| Z["通话等 45s 或 4h 兜底 会话仅关会话失败时才靠 7 天兜底"]
+    I -->|"被淘汰设备 同上"| Z
 ```
 
-上图把登录、策略处置、守卫判定与三条终止路径串起来：所有终止路径最终都收敛到「设备行不存在 → 401」，但只有 `removeDevice` / `logout` 这条主动路径会立即结束通话与私密会话。
+上图把登录、策略处置、守卫判定与三条终止路径串起来：所有终止路径最终都收敛到「设备行不存在 → 401」，而且四条删除路径都会先回收私密会话；差异剩下两项——通话是否立即结束（只有 `removeDevice` / `logout` 会）、设备公钥是否删除（同样只有它们会）。
 
 ## 配置项
 
@@ -400,7 +448,7 @@ flowchart TD
 | `ONLINE_TTL_SECONDS` | 正整数秒 | `150` | 心跳返回的 `online_ttl` 与清扫阈值 |
 | `AUTH_CACHE_TTL_MS` | 毫秒，`0` 关闭 | `30000` | 守卫缓存窗口；0 时每请求 2 次 SQL |
 
-与终止路径相关、但由通话 / 私密会话模块读取的三个变量：`CALL_RING_TIMEOUT_SECONDS`（默认 45）与 `CALL_MAX_HOURS`（默认 4）决定「被踢设备的通话多久后自然消失」，`E2E_DEVICE_GONE_DAYS`（默认 7）决定「被踢设备的私密会话何时被兜底扫到」，口径见 [通话信令与状态机](call-signaling.md)。
+与终止路径相关、但由通话 / 私密会话模块读取的三个变量：`CALL_RING_TIMEOUT_SECONDS`（默认 45）与 `CALL_MAX_HOURS`（默认 4）决定「被踢设备的通话多久后自然消失」，`E2E_DEVICE_GONE_DAYS`（默认 7）决定「关会话失败留下的僵尸会话何时被兜底扫到」，口径见 [通话信令与状态机](call-signaling.md)。注意「哪条路径清理到哪一步」是**代码里写死的**，没有对应的开关：想让被踢设备也立即结束通话，只能改 `applySessionPolicy`。
 
 账号锁定阈值（5 次 / 15 分钟）与登录限流（5 次 / 分钟 / IP）写死在代码里，没有配置开关。部署时这些变量必须真的进到容器里——只改 `.env` 对 compose 无效，核对方式见 [部署](../operations/deployment.md)。
 
@@ -408,12 +456,12 @@ flowchart TD
 
 | 测试文件 | 覆盖的命题 |
 |---|---|
-| `test/auth/token.service.spec.ts` | access/refresh 往返、`type=refresh` 标记、两个密钥互不通用、伪造令牌抛错 |
-| `test/modules/auth/session-policy.spec.ts` | `notify` 只推其他设备且不删行、`single` 删行 + 失效缓存 + 推 `kicked_by_new_login` + 写审计、`allow` 不发事件、单设备不发冲突、`MAX_DEVICES_PER_USER` 淘汰顺序与 `0` 不限制、非法策略兜底 |
-| `test/modules/auth/auth.service.spec.ts` | 首台登录不推 `device:added`、`device_id` 命中复用行不新建、未命中按客户端指纹新建、`topic` 偏好随登录返回 |
+| `test/auth/token.service.spec.ts` | access/refresh 往返、`type=refresh` 标记、两个密钥互不通用、伪造令牌抛错、`expires_in` 为正数 |
+| `test/modules/auth/session-policy.spec.ts` | `notify` 只推其他设备且不删行、`single` 删行 + **逐台 `closeSecretChatsBoundTo(id, 'device_removed')`** + 失效缓存 + 推 `kicked_by_new_login` + 写审计、`allow` 不发事件、单设备不发冲突、`MAX_DEVICES_PER_USER` 淘汰顺序并同步回收会话、`0` 不限制、非法策略兜底 |
+| `test/modules/auth/auth.service.spec.ts` | 首台登录不推 `device:added`、`device_id` 命中复用行不新建不推送、未命中按客户端指纹新建、`topic` 偏好随登录返回 |
 | `test/modules/auth/burn-preference.spec.ts` | `default_burn_ttl_seconds` 三态写入（设置 / 清空 / 不动）、登录与 profile 出口、存量行归一化为 `null`、DTO 上下界 |
 | `test/common/auth-cache-invalidation.spec.ts` | `changePassword` → `invalidate(userId)`、`removeDevice` → `invalidate(userId, deviceId)`、停用/启用/重置密码的账号级失效 |
-| `test/modules/secret-chat/logout.spec.ts` | 先关会话再删设备、无会话退出、关会话抛错不阻塞、空 `deviceId` 直接返回 0 |
+| `test/modules/secret-chat/logout.spec.ts` | 先关会话再删设备（trigger 为 `logout`）、无会话退出、关会话抛错不阻塞、空 `deviceId` 直接返回 0 |
 | `test/modules/call/call.service.spec.ts` | `endByDevice` 结束该设备参与的通话并推 `call:ended`（`reason=peer_offline`）、`endByConversation` 用 `session_closed` |
 
 上表五个 Auth 相关 spec（`auth.service`、`session-policy`、`burn-preference`、`auth-cache-invalidation`、`logout`）都必须传满 8 个位置参数，末位是 `endByDevice` 替身。其中只有 `logout.spec.ts` 的替身会真的被调到（`logout` → `removeDevice` → `endByDevice`），但**没有任何测试断言它被调用**；其余四份纯属「为了构造成功」。
@@ -421,7 +469,8 @@ flowchart TD
 明确的测试空白：
 
 - **登录锁定（失败计数与 `locked_until`）、`refresh`、`heartbeat` 没有专门单测**——现有替身里 `locked_until` 恒为 `null`、`argon2.verify` 恒返回 `true`。
-- **`removeDevice` → `endByDevice` 这条新增链路没有任何断言**：`test/common/auth-cache-invalidation.spec.ts` 只断言 `invalidate` 被调到，`endByDevice` 替身从头到尾没被检查；`logout.spec.ts` 同理。改动这段顺序或异常处理时，回归测试不会告警。
+- **`removeDevice` 的收尾链路没有断言**：`test/common/auth-cache-invalidation.spec.ts` 只断言 `invalidate(userId, deviceId)`；`endByDevice` 替身从头到尾没被检查；`logout.spec.ts` 用 `toHaveBeenCalledWith('dev-1', 'logout')` 断言的只是 `removeDevice` 之前那次调用，`device_removed` 那次与 `deleteDeviceKeyByDeviceId` 都没被检查。改动这段顺序或异常处理时，回归测试不会告警。
+- **`closeSecretChatsOf` 的失败降级没有单测**：`session-policy.spec.ts` 的替身永远成功，因此「关会话抛错后仍然删行、仍然发事件」这条被刻意保留的语义没有守卫。
 - **`getDevices` 的 `ua_display` 拼装没有单测**（`docs/DEVICE_UA.md` 只给了示例与前端回退约定）。
 
 整体分层原则见 [测试策略](../testing/test-strategy.md)。
@@ -429,8 +478,10 @@ flowchart TD
 ## 相关页面
 
 - [请求管道](../architecture/request-pipeline.md) — 全局守卫、`AuthCacheService` 的 30 秒窗口与主动失效清单
-- [设备与在线状态](../concepts/devices-and-presence.md) — `devices` 行的身份语义、UA 解析、`is_online` 的三方维护
+- [设备与在线状态](../concepts/devices-and-presence.md) — `devices` 行的身份语义、UA 解析、`is_online` 的三方维护、六条删除入口的对照表
+- [设备删除级联](device-deletion-cascade.md) — 管理端强制下线、停用/注销账号删除设备行的完整级联（不在本页展开）
 - [私密会话与设备绑定](../concepts/secret-chat-device-binding.md) — `closeSecretChatsBoundTo` 的会话状态与通知对方设备的细节
 - [通话信令与状态机](call-signaling.md) — `endByDevice` / `endByConversation` 的状态迁移、`call:ended` 与通话记录消息
+- [实时事件](../architecture/realtime-events.md) — `session:conflict` / `device:added` / `device:removed` 的房间与 payload 约定
 - [初始化与管理员运维](../operations/bootstrap-and-admin.md) — 初始管理员 seed、停用/删除账号的吊销链
 - [测试策略](../testing/test-strategy.md) — 单测与 e2e 的分层与替身原则
