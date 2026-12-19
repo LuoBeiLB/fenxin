@@ -1,11 +1,11 @@
 ---
 type: operations-guide
-title: 首次启动与管理端能力 — 初始管理员、账号管理与数据总览
-description: 运维视角的启动与管理端手册：SeedService 如何在首次部署时创建唯一入口管理员并强制改密，管理员如何开通/导入/停用/软删除账号（含群主级联解散），如何检索消息与焚毁记录、监控在线并强制下线、发布公告与 APK，以及 admin 鉴权面、审计非阻断契约与保留策略只读的原因。
-tags: [operations, bootstrap, admin, seed, account-management, audit, presence, destroy-records, retention, release]
+title: 首次启动与管理端能力 — seed、账号运维与强制下线
+description: 运维视角的启动与管理端手册：SeedService 如何在首次部署时创建唯一入口管理员并强制改密，管理员如何开通/导入/停用/软删除账号（含群主级联解散与私密会话回收），如何检索消息与焚毁记录、监控在线并强制下线、发布公告与 APK，以及删设备前回收私密会话的顺序不变量、admin 鉴权面、审计非阻断契约与保留策略只读的原因。
+tags: [operations, bootstrap, admin, seed, account-management, audit, presence, destroy-records, retention, release, secret-chat]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T05:22:49.699Z
+    at: 2026-12-19T13:49:47.487Z
 sources:
   - id: openwiki-source-f097fd380ba6c2581517a6a9
     resource: repo://docs/ENGINEERING_ADMIN.md
@@ -25,6 +25,8 @@ sources:
     resource: repo://src/database/seed.service.ts
   - id: openwiki-source-98738a4e7763b1293cd34998
     resource: repo://src/modules/account/account.controller.ts
+  - id: openwiki-source-c5063c27a89dd22a097675d9
+    resource: repo://src/modules/account/account.module.ts
   - id: openwiki-source-642fa756087803386d459712
     resource: repo://src/modules/account/account.service.ts
   - id: openwiki-source-f238e9f79beea823ffc289ff
@@ -51,8 +53,14 @@ sources:
     resource: repo://src/modules/audit/audit.controller.ts
   - id: openwiki-source-9cb596f0299e99da5d66dddb
     resource: repo://src/modules/audit/audit.service.ts
+  - id: openwiki-source-2158d263fb4ad3ca9a43283e
+    resource: repo://src/modules/auth/auth.service.ts
   - id: openwiki-source-76b180792080282088b51d99
     resource: repo://src/modules/auth/presence.scheduler.ts
+  - id: openwiki-source-170311a9acbfa2bd5c3b2b23
+    resource: repo://src/modules/e2e/e2e.module.ts
+  - id: openwiki-source-3c8f1a9f2ef40d8edbec1e87
+    resource: repo://src/modules/e2e/e2e.service.ts
   - id: openwiki-source-bb4012f260543f261bd37552
     resource: repo://src/modules/group/group.service.ts
   - id: openwiki-source-287e86deb9630ba278195d56
@@ -67,7 +75,9 @@ sources:
     resource: repo://test/common/roles.guard.spec.ts
   - id: openwiki-source-4d0601de0271784ae3346bd4
     resource: repo://test/modules/app-version/app-version.service.spec.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
+  - id: openwiki-source-edf6bb1282a7491be8dce4cc
+    resource: repo://test/modules/secret-chat/device-cleanup.spec.ts
+generated: { by: "openwiki/0.9.0", at: "2026-12-19T13:49:47.487Z" }
 ---
 
 # 首次启动与管理端能力
@@ -137,7 +147,7 @@ sequenceDiagram
 - `RolesGuard` 用 `getAllAndOverride([handler, class])` 读 `@Roles`，**没有装饰器或装饰器为空数组即放行**（测试里有对应用例）。所以「管理端不泄露」完全依赖每个 controller/method 上真的写了 `@Roles('admin')` —— 新增管理接口时漏写不会有任何告警。
 - `AdminModule` 的三个 controller 把 `@Roles('admin')` 写在**类**上，因此整类接口一次性受保护；账号、群组 admin、公告 manage 等则写在**方法**上（同一个 controller 里混着用户端接口，例如 `announcements` 的 `POST /:id/read` 是用户端）。
 - **强制改密门**：`JwtAuthGuard` 在缓存/DB 里拿到 `force_change_pwd === true` 时，只放行 `POST /auth/change-password`、`GET/PUT /auth/profile`、`GET /auth/devices`、`POST /auth/devices/:id/offline`、`GET /`。**新管理员改密前调不了任何管理接口**，管理台应把 `FORCE_CHANGE_PASSWORD` 错误码引导到改密页。
-- 鉴权缓存只缓存判权最小集（`id/phone/role/status/force_change_pwd/deleted_at` + 设备主键），TTL 30s。因此所有「让权限立刻生效」的管理操作都必须在写库后**主动 `authCache.invalidate()`**，仓库里重置密码、停用/启用、软删除三处都这么做了；绕过 `AuthCacheService` 直接改库（或像管理端强制下线那样只删 `devices` 行）会留下完整的 30s 盲区。细节见 [认证与设备会话](../workflows/auth-and-device-sessions.md) 与 [请求管道](../architecture/request-pipeline.md)。
+- 鉴权缓存只缓存判权最小集（`id/phone/role/status/force_change_pwd/deleted_at` + 设备主键），TTL 30s。因此所有「让权限立刻生效」的管理操作都必须在写库后**主动 `authCache.invalidate()`**，仓库里重置密码、停用/启用、软删除三处都这么做了；绕过 `AuthCacheService` 直接改库（或像管理端强制下线那样删了 `devices` 行却不失效缓存）会留下完整的 30s 盲区。细节见 [认证与设备会话](../workflows/auth-and-device-sessions.md) 与 [请求管道](../architecture/request-pipeline.md)。
 
 ## 按意图一：开通与治理账号
 
@@ -149,19 +159,20 @@ sequenceDiagram
 | 批量开通 | `POST /accounts/batch` | 1~500 条；**逐条 try/catch，单条失败不中断**，结果数组里每条带 `success` / `error` / 初始密码 |
 | Excel 导入 | `POST /accounts/import` | multipart，5MB 上限；列名接受 `phone/手机号`、`display_name/姓名`、`department/部门`；正则 `^1\d{10}$` 过滤无效行；有效行为 0 直接报错 |
 | 重置密码 | `POST /accounts/:id/reset-password` | 生成或使用指定新密码，**把 `force_change_pwd` 翻回 `true`**，并 `invalidate` 该用户所有设备缓存 |
-| 停用 / 启用 | `POST /accounts/:id/toggle-status` | 停用会**物理删除该用户全部 `devices` 行**（JWT 守卫每请求校验设备存在性 → 立即吊销所有 token），并 `invalidate` |
-| 软删除 | `DELETE /accounts/:id` | 写 `deleted_at` + `status='disabled'` + 删设备行 + `invalidate` + **级联解散其为群主的全部群** |
+| 停用 / 启用 | `POST /accounts/:id/toggle-status` | 停用按固定顺序：**逐台回收该用户设备绑定的私密会话 → 物理删除该用户全部 `devices` 行**（JWT 守卫每请求校验设备存在性 → 立即吊销所有 token）→ `invalidate(userId)`；**启用方向不回收会话、不删设备**，只改 `status` 并 `invalidate` |
+| 软删除（注销） | `DELETE /accounts/:id` | 写 `deleted_at` + `status='disabled'` → **逐台回收私密会话** → 删设备行 → `invalidate` + **级联解散其为群主的全部群** |
 | 列表 / 详情 / 部门 | `GET /accounts`、`GET /accounts/:id`、`GET /accounts/departments` | 列表默认过滤 `deleted_at IS NULL`，`show_deleted=true` 时只返回已删除的（回收站视图）；输出走 `SAFE_USER_FIELDS` 白名单 |
 
 ```mermaid
 flowchart LR
     subgraph 软删除级联["DELETE /accounts/:id"]
       A["校验：\n非自己 / 非 admin /\n未删除"] --> B["users: deleted_at=NOW(), status=disabled"]
-      B --> C["删除该用户全部 devices 行\n（token 立即失效）"]
-      C --> D["authCache.invalidate(userId)"]
-      D --> E["GroupService.dissolveGroupsOnAccountDelete\n逐个 owned group：dissolved_at + messages.destroy_at=解散时刻"]
-      E --> F["每群独立事务 + 独立审计\n单群失败只吞掉，继续下一个"]
-      F --> G["audit: delete_account\n(detail 里带 cascade-dissolved x/y)"]
+      B --> C["closeSecretChatsOfUser(userId)\ndeviceRepo.find 逐台 closeSecretChatsBoundTo(id,'device_removed')\n单台失败只 warn，继续下一台"]
+      C --> D["删除该用户全部 devices 行\n（token 立即失效）"]
+      D --> E["authCache.invalidate(userId)"]
+      E --> F["GroupService.dissolveGroupsOnAccountDelete\n逐个 owned group：dissolved_at + messages.destroy_at=解散时刻"]
+      F --> G["每群独立事务 + 独立审计\n单群失败只吞掉，继续下一个"]
+      G --> H["audit: delete_account\n(detail 里带 cascade-dissolved x/y)"]
     end
 ```
 
@@ -170,11 +181,15 @@ flowchart LR
 1. **它不是「改成管理员版解散」**。`dissolveGroupsOnAccountDelete` 走的是与**群主自行解散**相同的「解散即焚」链路（把消息 `destroy_at` 置为解散时刻，交给 `BurnScheduler` 物理清除），而不是管理员强制解散那种「保留消息供审计」的软解散。所以运维「删掉一个群主账号」会**焚毁其所有群的聊天记录**，删除前必须确认。
 2. **普通成员身份不受影响**：只解散 `owner_id = 目标用户` 的群；他作为普通成员所在的群保留，仅仅是成员列表按规则过滤掉该账号。
 
+停用与注销在删设备之前都先调 `closeSecretChatsOfUser(userId)`：`deviceRepo.find({ where: { user_id }, select: ['id'] })` 拿到全部设备，逐台 `e2eService.closeSecretChatsBoundTo(d.id, 'device_removed')`，**单台失败只 `logger.warn` 并继续下一台**（会话清理故障不能把人卡在「停用不掉」的状态），全部处理完才 `Device.delete({ user_id })`。顺序不能颠倒：私密会话只对绑定设备可见，设备行先删就会留下谁也看不见、又阻断新配对的僵尸会话（见下文[删设备前必须回收私密会话](#删设备前必须回收私密会话)）。`AccountModule` 为此新增 `imports: [E2eModule]`（原有 `GroupModule` 用于级联解散），`E2eModule` 导出 `E2eService` 且不反向依赖账号模块，不构成循环。
+
 `GET /accounts/departments` 必须声明在 `GET /accounts/:id` 之前，否则会被 `:id` 抢占 —— controller 里为此留了注释，任何重排路由的改动都要保持这个顺序。
 
 ## 按意图二：检索消息、追溯焚毁
 
 V6.0 把「看消息 / 查焚毁 / 看已读」单独拆进 `AdminModule`，理由是这些接口全部 `@Roles('admin')` 且只依赖只读聚合查询，独立成模块便于整体审计「管理端暴露面」，也避免管理端字段污染业务模块。范围限定在 `admin-message.service.ts` 一个 service 里。
+
+这个拆模块的理由**没有**因为新增依赖而改变：`AdminModule` 现在声明 `imports: [AuditModule, E2eModule]` —— `AuditModule` 供手动焚毁与强制下线写审计，`E2eModule` 供强制下线回收该设备绑定的私密会话（`AdminMessageService` 构造函数因此多注入了 `E2eService`）。两者都是「被调用方」，管理端依然只有读聚合 + 两个小写入（改 `is_destroyed` 标记、删 `devices` 行），依旧**没有任何物理删除消息的能力**，也依旧是唯一整体审计管理端暴露面的入口。若要把另一个管理端能力挪进来，仍按这两条判据：带 `@Roles('admin')` 且属管理端专用读视图。
 
 ### 内容最小暴露
 
@@ -239,12 +254,43 @@ await repo.update(id, { is_destroyed: true, destroyed_at: now, destroy_reason: '
 
 - `GET /admin/presence/overview`：`online_users`（`COUNT(DISTINCT user_id)`）、`online_devices`、`total_devices`、按 `device_type` 分组、`online_ttl_seconds`，以及 `stale_online_devices` —— 后者统计「标着在线但 `socket_count <= 0` 且心跳已过期」的设备数，**正常情况下必须是 0**，非 0 说明清扫任务没跑（或 `ONLINE_TTL_SECONDS` 与心跳周期不匹配）。
 - `GET /admin/presence/devices`：分页的设备明细，暴露 `device_fingerprint`（`devices.device_id`）、`socket_count`、`online_at` / `offline_at` / `last_active_at`、所属人姓名与手机号。这正是用户端 `GET /presence/*` **刻意不暴露**的字段集合。
-- `POST /admin/devices/:deviceId/offline`：**删除整行设备记录**，而不是置 `is_online = false`。`JwtAuthGuard` 在缓存 miss 时会校验 `devices.id + user_id` 是否存在，删行后该设备的下一次 DB 校验必然 401；同时推 `device:removed` 给该用户，并写审计 `admin_force_offline_device`。
-  **但「立即」有上限：`forceOfflineDevice` 删行后并没有调用 `authCache.invalidate()`**（`AuthCacheService` 的注释与停用/软删除路径都这么要求）。缓存命中时守卫直接使用缓存的 `device` 对象、不再查库，因此一台刚被踢的设备最长还能用旧 token 继续请求 `AUTH_CACHE_TTL_MS`（默认 30s），直到条目过期。要压到 0 延迟就必须在删行后补 `invalidate(userId, deviceId)`；在此之前，排障时看到「已踢下线但仍有一个请求成功」属于预期窗口，而不是审计或鉴权失效。
+- `POST /admin/devices/:deviceId/offline`：**删除整行设备记录**，而不是置 `is_online = false`。`forceOfflineDevice` 的执行顺序是固定的四步：① `e2eService.closeSecretChatsBoundTo(deviceRecordId, 'device_removed')` 回收这台设备绑定的私密会话（**失败只 `logger.warn`，不阻断后续删除**）；② `Device.delete({ id: deviceRecordId })`；③ `emitToUsers(device:removed)` 给该用户；④ 写审计 `admin_force_offline_device`。`JwtAuthGuard` 在缓存 miss 时会校验 `devices.id + user_id` 是否存在，删行后该设备的下一次 DB 校验必然 401。
+  **但「立即」有上限：`forceOfflineDevice` 删行后仍然没有调用 `authCache.invalidate()`**（`AuthCacheService` 的注释与停用/软删除路径都这么要求）。缓存命中时守卫直接使用缓存的 `device` 对象、不再查库，因此一台刚被踢的设备最长还能用旧 token 继续请求 `AUTH_CACHE_TTL_MS`（默认 30s），直到条目过期。要压到 0 延迟就必须在删行后补 `invalidate(userId, deviceId)`；在此之前，排障时看到「已踢下线但仍有一个请求成功」属于预期窗口，而不是审计或鉴权失效。另注意 `AdminPresenceController.forceOffline` 的方法注释写着「删设备记录 + 失效鉴权缓存 + WS 通知 + 审计」——**注释里那一步并不存在，以 service 实现为准**。
+  **它也没有做用户端 `AuthService.removeDevice` 会做的另外两件事**：不调 `CallService.endByDevice(deviceId)`（被踢设备正在进行的通话不会被结束，对方不会收到 `call:ended`），也不调 `KeysService.deleteDeviceKeyByDeviceId(deviceId)`（该设备的设备级公钥仍然留在库里，仍可能被当作加密目标）。管理端强制下线是「删设备 + 回收私密会话 + 通知 + 审计」的最小集，不是用户端设备下线的等价操作：
+
+| 动作 | 管理端 `forceOfflineDevice` | 用户端 `AuthService.removeDevice` |
+|---|---|---|
+| `closeSecretChatsBoundTo(id, 'device_removed')` | 有（失败仅 warn） | 有（失败仅 warn） |
+| 删除 `devices` 行 | 有 | 有 |
+| `authCache.invalidate(userId, deviceId)` | **无**（最长 30s 盲区） | 有（逐设备精准清除） |
+| `callService.endByDevice` | **无** | 有（失败仅 warn） |
+| `keysService.deleteDeviceKeyByDeviceId` | **无** | 有 |
+| WS `device:removed` | 有 | 有 |
+| 审计 action | `admin_force_offline_device` | `remove_device` |
 
 > 注意 `:deviceId` 是**设备表主键**（`devices.id`，UUID），不是客户端上报的 `device_id` 指纹。列表接口里前者叫 `id`、后者叫 `device_fingerprint`，管理台取值时不要混。
 
 一个容易踩的时序问题：删行之后，该用户的**其他**设备缓存仍然有效（key 是 `userId:deviceId`，逐设备隔离），这符合预期；但该用户此后的离线推送判定会因为「已在线设备少了一台」而变化。设备生命周期见 [设备与在线状态](../concepts/devices-and-presence.md)。
+
+### 删设备前必须回收私密会话
+
+管理端有**三条**会删 `devices` 行的路径：强制下线（`forceOfflineDevice`）、停用账号、注销账号。V6.2 给这三条路径统一加了「先回收会话、再删设备」的顺序约束：`closeSecretChatsBoundTo(deviceRecordId, 'device_removed')` 必须**早于** `Device.delete`。
+
+```mermaid
+sequenceDiagram
+    participant A as 管理端操作
+    participant S as AdminMessageService / AccountService
+    participant E as E2eService
+    participant D as devices 表
+    A->>S: 强制下线 / 停用 / 注销
+    S->>E: closeSecretChatsBoundTo(deviceRecordId, 'device_removed')
+    Note over S,E: AccountService 是逐台循环：<br/>deviceRepo.find({user_id}) → 每台一次
+    E-->>S: 关闭该设备绑定的 pending/active 私密会话<br/>（失败仅 Logger.warn，不中断）
+    S->>D: Device.delete(...)
+    S->>S: 推 WS / 写审计 /（停用与注销）authCache.invalidate
+```
+
+为什么顺序不能反：私密会话的可见性绑定在**发起/接受的那两台设备**上（`conversation.e2e_device_a / e2e_device_b`）。设备行一删，会话就变成一条「任何客户端都列不出来」的僵尸记录；但只要会话行还在，同一对用户再次发起加密聊天就会撞上 `E2E_PAIR_EXISTS`，用户侧表现为「怎么点都建不了私密会话」，而管理台里也看不到原因。验收与回归就锁在 `test/modules/secret-chat/device-cleanup.spec.ts` 的四个用例上：强制下线「先关会话再删设备」的调用顺序、停用账号按设备逐台回收（两台设备 → 两次调用）、启用账号不回收不删设备、注销账号同样先回收再删。会话侧语义见 [私密会话（E2E）](../workflows/secret-chat-e2e.md)。
 
 ## 按意图四：广播公告与发布 App
 
@@ -344,7 +390,7 @@ async log(params): Promise<void> {
 | `GET /admin/messages/:id` 返回 `receipts: {total, read, revealed, burned}` + `destroy_record` (§3.1) | 实际返回 `receipts[]` 数组 + `acked_count` + `tombstone`；聚合计数在 `read-stats/messages/:id` |
 | `conversation_name` 等"列表批量补名" | 通过 `LEFT JOIN` 在查询里取，非空字符串兜底为 null |
 | 焚毁原因含 `admin_dissolve` | 该值无任何写入路径 |
-| 强制下线 | 删 `devices` 行（而非置 `is_online=false`），靠 JWT 设备存在性校验生效；但该路径未调用 `authCache.invalidate()`，实际最长有 `AUTH_CACHE_TTL_MS`（默认 30s）的延迟 |
+| 强制下线 | 先 `closeSecretChatsBoundTo` 回收该设备的私密会话，再删 `devices` 行（而非置 `is_online=false`），靠 JWT 设备存在性校验生效；但仍**未**调用 `authCache.invalidate()`，实际最长有 `AUTH_CACHE_TTL_MS`（默认 30s）的延迟，也不结束通话、不删设备公钥 |
 
 ## 运维检查清单
 
@@ -355,13 +401,15 @@ async log(params): Promise<void> {
 5. **删群主账号前确认级联影响**：会解散其为群主的全部群，且按"解散即焚"焚毁这些群的消息，不是保留审计的软解散。
 6. **审计查不到记录**：先核对 action 名称（见上表），再确认那段时间没有 `Failed to create audit log` —— 审计失败不阻断业务，所以业务成功不代表审计存在。
 7. **发版被拒绝**：检查 `version_code` 是否大于该平台历史最大值（含撤回记录）、扩展名是否 `.apk`、体积是否 ≤ 50MB。
-8. **踢下线不是 0 延迟**：`POST /admin/devices/:deviceId/offline` 删行后没有失效鉴权缓存，旧 token 最多还能用 30s（`AUTH_CACHE_TTL_MS`）。应急处置时若必须立刻断开，可临时把 `AUTH_CACHE_TTL_MS` 设为 0 重启，或直接按 `userId` 清缓存；同时核对返回的 `device_id` 是设备表主键。
+8. **踢下线不是 0 延迟、也不是「完全下线」**：`POST /admin/devices/:deviceId/offline` 先回收私密会话再删行，但**没有**失效鉴权缓存，旧 token 最多还能用 30s（`AUTH_CACHE_TTL_MS`）；也**不会**结束该设备正在进行的通话、不会删除它的设备级公钥。应急处置时若必须立刻断开，可临时把 `AUTH_CACHE_TTL_MS` 设为 0 重启，或直接按 `userId` 清缓存；若还要断通话/清公钥，目前只能让用户在客户端走一次设备下线（`AuthService.removeDevice`）。同时核对返回的 `device_id` 是设备表主键。
+9. **停用/注销/强制下线会连带抹掉私密会话痕迹**：三条路径都会 `closeSecretChatsBoundTo(..., 'device_removed')`，命中 `e2e_mode=1` 且 `e2e_state IN (pending, active)` 的会话，走 `closeSecretChat` → `hardDelete`（附件 → 回执 → **该会话的墓碑行** → 消息 → 会话行）。因此私密会话的聊天记录无法借管理端保留，事后在 `message_tombstones` / 焚毁记录里也查不到该会话的墓碑。反向排障：用户报「和某人再也建不了私密会话」（`E2E_PAIR_EXISTS`），先确认设备是否曾在这三条路径下被删过而会话行残留。
 
 ## 聚焦测试
 
 - `test/common/roles.guard.spec.ts`：`@Roles` 缺失/空数组放行、单角色匹配、多角色其一即放行、未登录抛 `ForbiddenException` —— 这是管理端权限的唯一自动化保障点。
 - `test/modules/app-version/app-version.service.spec.ts`：`latest` 比对（已最新返回 null）、发版校验（扩展名、`version_code` 递增、失败清理临时文件）、WS 广播时机（发布 / 恢复发布 / 强更翻转会广播，纯改 `notes` 不广播）、删除留痕且保留磁盘文件。
 - `test/common/auth-cache-invalidation.spec.ts`：停用、软删除、重置密码后缓存被主动失效（对应管理端的"立即生效"语义）。
+- `test/modules/secret-chat/device-cleanup.spec.ts`：锁定三条删设备路径的私密会话回收——强制下线「先 `closeSecretChatsBoundTo(id,'device_removed')` 再 `Device.delete`」的调用顺序、停用账号按设备逐台回收（两台设备两次调用）、**启用账号不回收不删设备**、注销账号同样是先回收再删。改动 `forceOfflineDevice` / `toggleAccountStatus` / `softDeleteAccount` 的步骤顺序会直接把这几条打红。它**不覆盖**缓存失效：构造 `AdminMessageService` 时只传 `dataSource / events / audit / e2e`，该 service 的依赖里根本没有 `AuthCacheService` —— 这也说明「强制下线不失效缓存」不是遗漏一笔调用，而是当前依赖里没有这个能力。
 - 手动焚毁、焚毁记录合并视图、`presence/overview` 目前**没有单元测试**，只有 `ENGINEERING_ADMIN.md` §0 记录的一次 13 项手工联调结果（含"普通用户访问 5 个管理端接口全部 403"）。改动这块时应至少补上 `manualDestroy` 的幂等分支与 `pending_purge` 的 `members_need` 计算。
 
-相关页面：[会话、群组与频道](../architecture/conversations-groups-channels.md) · [配置](configuration.md) · [认证与设备会话](../workflows/auth-and-device-sessions.md) · [焚毁销毁生命周期](../workflows/burn-destruction-lifecycle.md) · [焚毁语义](../concepts/burn-semantics.md) · [设备与在线状态](../concepts/devices-and-presence.md)
+相关页面：[会话、群组与频道](../architecture/conversations-groups-channels.md) · [配置](configuration.md) · [认证与设备会话](../workflows/auth-and-device-sessions.md) · [私密会话（E2E）](../workflows/secret-chat-e2e.md) · [焚毁销毁生命周期](../workflows/burn-destruction-lifecycle.md) · [焚毁语义](../concepts/burn-semantics.md) · [设备与在线状态](../concepts/devices-and-presence.md)

@@ -1,16 +1,20 @@
 ---
 type: workflow
-title: 私密会话生命周期 — 发起 / 接受 / 关闭 / 清理
-description: 设备配对私密会话从 e2e-request 建 pending 行、广播到目标用户全部设备，到接受端绑定 e2e_device_b 变 active，再到六种 trigger 触发的物理删除——删除前第 ⓪ 步先把会话上进行中的通话以 session_closed 收尾；含强制加密发送、设备公钥获取、以及 logout / 移除设备 / pending 过期 / 僵尸扫描四条清理通道的运行顺序与失败语义。
+title: 私密会话生命周期 — 发起 / 接受 / 关闭 / 全部清理触发
+description: 设备配对私密会话从 e2e-request 建 pending 行、广播到目标用户全部设备，到接受端绑定 e2e_device_b 变 active，再到六种 trigger 触发的物理删除——删除前第 ⓪ 步先把会话上进行中的通话以 session_closed 收尾；含强制加密发送、设备公钥获取、logout / 删设备（六条路径）/ pending 过期 / 僵尸扫描四条清理通道的运行顺序与失败语义，以及会话列表 e2e_other_device 角标到 POST /conversations/{id}/e2e-close 的一键结束闭环。
 tags: [secret-chat, e2e, workflow, lifecycle, ws-events, hard-delete, cron-cleanup, device-binding]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T05:22:49.699Z
+    at: 2026-12-19T13:49:47.487Z
 sources:
   - id: openwiki-source-ed9b407405655e68c13269bd
     resource: repo://src/database/migrations/1768200000000-AddSecretChatFields.ts
   - id: openwiki-source-9f991ebb83807504634c9aa6
     resource: repo://src/entities/conversation.entity.ts
+  - id: openwiki-source-642fa756087803386d459712
+    resource: repo://src/modules/account/account.service.ts
+  - id: openwiki-source-0b8174028dbe5d5c051e8686
+    resource: repo://src/modules/admin/admin-message.service.ts
   - id: openwiki-source-acd473c84f08cfc0d3ad8e46
     resource: repo://src/modules/auth/auth.controller.ts
   - id: openwiki-source-2158d263fb4ad3ca9a43283e
@@ -45,16 +49,18 @@ sources:
     resource: repo://src/modules/message/message.service.ts
   - id: openwiki-source-a3cd4796809f2b6b54a28510
     resource: repo://test/modules/secret-chat/conversation-list.spec.ts
+  - id: openwiki-source-edf6bb1282a7491be8dce4cc
+    resource: repo://test/modules/secret-chat/device-cleanup.spec.ts
   - id: openwiki-source-9650c0c37ad5cdcf1438bc12
     resource: repo://test/modules/secret-chat/e2e.service.spec.ts
   - id: openwiki-source-943ccaa36af05df4df72b28c
     resource: repo://test/modules/secret-chat/logout.spec.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-19T13:49:47.487Z" }
 ---
 
-# 私密会话生命周期 — 发起 / 接受 / 关闭 / 清理
+# 私密会话生命周期 — 发起 / 接受 / 关闭 / 全部清理触发
 
-本页按时间轴讲一条私密会话（Secret Chat）从产生到消失的完整过程：谁在哪个接口发起、哪条 WebSocket 事件推给哪个 room、状态在哪一步被写进 `conversations` 行、消息发送时必须满足什么条件、六种关闭触发方分别由谁来触发，以及关闭时第 ⓪ 步先把会话上进行中的通话以 `session_closed` 收尾。状态模型、字段语义与可见性规则的设计论证在 [私密会话 — 设备配对、可见性与关闭即物理删除](../concepts/secret-chat-device-binding.md) 里，本页聚焦**执行顺序**与**失败/并发语义**。
+本页按时间轴讲一条私密会话（Secret Chat）从产生到消失的完整过程：谁在哪个接口发起、哪条 WebSocket 事件推给哪个 room、状态在哪一步被写进 `conversations` 行、消息发送时必须满足什么条件、六种关闭触发方分别由谁来触发（其中 `device_removed` 这一档展开为**六条删设备路径**），以及关闭时第 ⓪ 步先把会话上进行中的通话以 `session_closed` 收尾。状态模型、字段语义与可见性规则的设计论证在 [私密会话 — 设备配对、可见性与关闭即物理删除](../concepts/secret-chat-device-binding.md) 里，本页聚焦**执行顺序**与**失败/并发语义**。
 
 代码集中在 [e2e.service.ts](../../src/modules/e2e/e2e.service.ts)（状态机与清理）、[e2e.controller.ts](../../src/modules/e2e/e2e.controller.ts)（HTTP 入口）、[e2e.constants.ts](../../src/modules/e2e/e2e.constants.ts)（共享常量），外围耦合点分布在 [conversation.service.ts](../../src/modules/conversation/conversation.service.ts)、[message.service.ts](../../src/modules/message/message.service.ts)、[keys.service.ts](../../src/modules/keys/keys.service.ts)、[auth.service.ts](../../src/modules/auth/auth.service.ts) 与 [call.service.ts](../../src/modules/call/call.service.ts)。最后一个是 V7.0 新增的：`E2eService` 的构造函数现在是 `(dataSource, events, oss, callService)` 四个**位置参数**，`E2eModule` 为此 `imports: [CallModule]`，因为物理删除前要先结束会话上进行中的通话。
 
@@ -183,6 +189,7 @@ flowchart TD
 图：`hardDelete` 的完整删除顺序——第 ⓪ 步结束通话发生在任何表行被删之前，通知发生在事务提交之后。
 
 - **⓪ 先结束通话，且失败不中断删除**：`hardDelete` 第一件事是 `await this.callService.endByConversation(conversationId, 'session_closed')`，整段包在 `try/catch` 里，异常只 `logger.warn`（`end calls failed conversation=...`），随后照常删附件与表行。反向顺序的代价是：会话行已经不存在、对端却还停在 `ringing`/`active`，客户端会守着一个永远等不到信令的会话。而通话行不含媒体与明文，留一条 `ended` 记录远好于留一条删不掉的密文消息——所以这里刻意**不**让通话清理失败阻塞删除。`endByConversation` 只处理 `ringing`/`active` 的行，无进行中通话时是空操作，幂等关闭路径也安全。
+- **⓪ 的优先级与 `trigger` 无关**：传进 `hardDelete` 的 `trigger` 与 `pendingOnly` 都只是语义标记（末尾 `void trigger; void opts;`），无论这条删除来自 `user` / `logout` / `device_change` / `device_removed` / `device_gone` / `admin` 哪一条路径，第 ⓪ 步都照跑。所以「谁先碰到这通电话」才是决定 `end_reason` 的因素：`logout` 链路先跑 `closeSecretChatsBoundTo(..., 'logout')`，私密会话里的通话记 `session_closed`；而设备下线接口直接走 `removeDevice`，`endByDevice` 抢在前面，那一侧恒为 `peer_offline`（两条链路的完整推演见 [通话信令](call-signaling.md) 与 [认证与设备会话](auth-and-device-sessions.md)）。
 - **⓪ 必须排在消息 SELECT 之前**：`CallService.finish()` 结束通话时会经 `writeRecord` 往这个会话写一条通话摘要（`messageService.sendMessage({ type: 'call', deviceId: caller_device_id })`）。如果 ⓪ 放在 ① 的 `messages` 查询之后，这条刚写入的摘要就不会出现在待删 id 列表里，成为整个流程唯一的业务表残留。`call-signaling.md` 里「私密会话关闭时通话记录不会留存」的结论，正是这个顺序的自然结果，而不是额外写了一段清理代码。
 - **`calls` 行本身从不被删**：`endByConversation` 只把 `active` 置 `ended`、`ringing` 置 `missed`，并写 `end_reason='session_closed'`、`ended_at`，然后推 `call:ended` 与写摘要，全程没有 `DELETE`。因此「关闭即零残留」在 `messages` / `message_receipts` / `message_tombstones` / `burn_settings` / `conversation_members` / `conversations` 上成立，在 `calls` 表上不成立——它是审计性留存，见 [持久化模型](../architecture/persistence-model.md)。
 - **附件必须先删**：OSS 对象地址只存在于消息行上，行删了就永远拿不到 URL。附件删除在事务**之外**，OSS 失败不回滚数据库（宁可留下孤儿对象，也不能卡住删除链路）。
@@ -214,7 +221,7 @@ stateDiagram-v2
 | `user` | 用户在任意设备主动关闭；也是被邀请方 `reject` 时的内部标签 | `POST /conversations/:id/e2e-close`（硬编码 `'user'`）、`rejectSecretChat` | 单个会话 | active → `e2e:closed`；pending → `e2e:request_gone(reason: 'cancelled')` |
 | `logout` | 服务端退出登录兜底 | `POST /auth/logout` → `AuthService.logout` → `closeSecretChatsBoundTo(deviceId, 'logout')` | 该**设备**绑定的全部会话 | `e2e:closed` |
 | `device_change` | 新设备登录后清理旧设备会话（前端显式传） | `POST /conversations/e2e-close-all` 的 `reason` 白名单之一 → `closeAll` | 我名下全部（可 `only_other_devices`） | `e2e:closed` |
-| `device_removed` | 设备被下线 / 被踢 | `POST /auth/devices/:deviceId/offline` → `AuthService.removeDevice` → `closeSecretChatsBoundTo(deviceId, 'device_removed')` | 该**设备**绑定的全部会话 | `e2e:closed` |
+| `device_removed` | **任意一条删除 `devices` 行的路径**：用户自助下线、`logout` 内部的再次回收、`single` 踢人、超限淘汰、账号停用、账号注销、管理员强制下线 | 全部汇到 `closeSecretChatsBoundTo(deviceId, 'device_removed')`，逐条见下文「六条删设备路径」 | 该**设备**绑定的全部会话 | `e2e:closed` |
 | `device_gone` | 僵尸会话扫描 | `@Cron('0 * * * *')` `closeGoneDeviceChats()` | 绑定设备消失或超期未活跃 | `e2e:closed` |
 | `admin` | pending 过期清理；也用于 accept 时发现已过期的即时删行 | `@Cron('*/10 * * * *')` `expirePendingRequests()`、`acceptSecretChat` 的过期分支 | 超期 pending | `e2e:request_gone(reason: 'expired')` |
 
@@ -251,11 +258,32 @@ stateDiagram-v2
 | 通道 | 时机 | 批量上限 | 单条失败处理 |
 |---|---|---|---|
 | 退出登录 | 用户点退出 | 该设备全部绑定会话 | `AuthService.logout` 用 `try/catch` 包住，失败不阻塞退出，`closed_secret_chats` 记 0 |
-| 设备移除 | 下线 / 被踢 | 该设备全部绑定会话 | `removeDevice` 里 `try/catch`，失败只 `console.warn`，不影响删设备与审计 |
+| 删设备（六条路径） | 下线 / 退出 / 被踢 / 超限淘汰 / 停用 / 注销 / 管理员强制下线 | 该设备全部绑定会话 | 每个调用方各自 `try/catch`，失败只打 `warn`，不阻塞删设备与主流程（见下节） |
 | pending 过期 | 每 10 分钟 | `limit(200)` | 未捕获，任务抛错由调度器记录 |
 | 僵尸扫描 | 每小时 | `limit(200)` | 逐条 `try/catch` + `logger.warn`，不影响其余 |
 
 表的最后一列有两种截然不同的粒度，别把它们混为一谈：`closeSecretChatsBoundTo`（`logout` 与设备下线共用）的循环里**没有**逐条 `try/catch`，任一条抛错会中断剩余会话，再由调用方那个 `try/catch` 把整批计为失败——`closed_secret_chats` 归 0，尽管前几条已经删掉且已广播。只有 `closeAll` 和 `closeGoneDeviceChats` 是逐条 catch。`expirePendingRequests` 同样没有逐条保护：任务中途抛错时，剩余超期行要等下一个 10 分钟窗口。
+
+### 六条删设备路径：`closeSecretChatsBoundTo` 的全部调用方
+
+`devices` 行一旦删除，绑在上面的会话就既不归任何可见设备、又会让同一对用户再发起时撞上 `E2E_PAIR_EXISTS`（三条后果的论证见 [私密会话设备绑定](../concepts/secret-chat-device-binding.md)）。因此**每一条删设备的路径都要回收一次 `closeSecretChatsBoundTo`**。全仓库只有 5 个直接调用点，覆盖 6 条业务路径（`logout` 复用第 1 条）：
+
+| # | 路径 | 直接调用点 | trigger | 顺序与失败语义 |
+|---|---|---|---|---|
+| 1 | 用户自助下线 `POST /auth/devices/:deviceId/offline`；**退出登录 `POST /auth/logout` 也经它删行** | `AuthService.removeDevice`（`logout` 入口是 `AuthService.logout`） | `device_removed`；`logout` 会在调 `removeDevice` **之前**先以 `logout` 调一次 | **唯一「先删设备行、再按 deviceId 回收」的路径**：`Device.delete` → `endByDevice`（自己一个 `try/catch`）→ `closeSecretChatsBoundTo` 与 `deleteDeviceKeyByDeviceId`（两者**同一个** `try/catch`，会话清理抛错会连带跳过删公钥）。`logout` 额外先跑一遍 `closeSecretChatsBoundTo(deviceId, 'logout')` 并拿计数（失败只 `console.warn`，`closed` 保持 0），`removeDevice` 里那次已是空操作（行已不存在） |
+| 2 | 单点登录踢人（`SESSION_POLICY=single`） | `applySessionPolicy` → `AuthService.closeSecretChatsOf` | `device_removed` | 逐台：`closeSecretChatsOf` → `Device.delete` → 缓存失效 → `session:conflict`；回收与删行都不阻塞登录 |
+| 3 | 设备数超限淘汰（`MAX_DEVICES_PER_USER`） | 同上 `AuthService.closeSecretChatsOf` | `device_removed` | 同上，末尾推 `device:removed`；`others` 已按 `last_active_at DESC` 排序，淘汰的是最久未用的那几台 |
+| 4 | 账号停用（`toggleAccountStatus('disabled')`） | `AccountService.closeSecretChatsOfUser` | `device_removed` | 先 `Device.find` 列出该用户全部设备，**逐台** `closeSecretChatsBoundTo`（每台一个 `try/catch`，一台失败不影响其余），再按 `user_id` 批量删行。启用账号（`active`）不回收、不删设备 |
+| 5 | 账号注销（`softDeleteAccount`） | 同上 `AccountService.closeSecretChatsOfUser` | `device_removed` | 与停用同一段代码：先逐台回收、再按 `user_id` 批量删设备行，然后才失效缓存、级联解散其群主的群、写审计 |
+| 6 | 管理员强制下线 | `AdminMessageService.forceOfflineDevice` | `device_removed` | 先 `closeSecretChatsBoundTo` → `Device.delete` → `device:removed` → 审计；回收失败只 `logger.warn`，删行照常执行 |
+
+三点共性：
+
+- **每个调用方都包 `try/catch`**：回收失败只打日志（`Logger('Auth')` / `Logger('Account')` / `Logger('AdminMessage')`），绝不把下线、退出、踢人或停用账号变成 5xx。理由与 `removeDevice` 里的 `endByDevice` 相同——清理是尽力而为的副作用，主流程优先。
+- **`closeSecretChatsBoundTo` 自身不含逐条 `try/catch`**：一批里任一条 `closeSecretChat` 抛错会中断该批剩余会话，再由调用方那个 `try/catch` 整批吞掉。所以这条链路上的失败粒度是「每个调用方一批」，只有账号停用/注销那条路径把粒度细到「每台设备一批」。
+- **除 `logout` 的前置调用外，所有路径的 trigger 一律是 `device_removed`**：只有 `logout` 会先后留下两种来源的关闭记录（第一次真正删行并发 `e2e:closed`，`removeDevice` 里第二次查不到行、返回 0、不发事件）。
+
+六条路径里**只有第 1 条（`removeDevice`）调 `endByDevice`**，其余五条完全不碰 `calls` 表。后果要分清会话类型：私密会话里进行中的通话仍会被 `hardDelete` 第 ⓪ 步以 `session_closed` 结束（回收链路必然经过它），而**普通会话（`e2e_mode=0`）里的通话没有任何钩子**，只能等振铃超时、超长兜底或另一端挂断——完整对照表见 [通话信令](call-signaling.md)。
 
 ### 退出登录（`logout`）
 
@@ -319,6 +347,58 @@ sequenceDiagram
 
 同一份数据被复用在四处：登录响应里的 `e2e_on_other_devices`（`boundDevice: 'other'`，查询失败 `.catch(() => [])` 返回空数组，**绝不阻塞登录**）、退出登录前的「将结束 N 个加密聊天」提示、新设备登录提示、锁面板的「其他设备的加密聊天」。
 
+### 会话列表角标 `e2e_other_device`：从提示到一键结束的闭环
+
+`listMine` 解决的是「用户主动去查自己名下的旧会话」，`e2e_other_device` 解决的是「用户压根不知道自己旧设备上还挂着会话」。active 会话对当前设备不可见、连列表里那一条都不存在，所以角标只能挂在**对端所在的可见会话行**上：`GET /conversations` 的每一行都可能带这个对象，由 `ConversationService.loadOtherDeviceSecretChats` 一次批量算出（[conversation.service.ts](../../src/modules/conversation/conversation.service.ts)）：
+
+```jsonc
+{
+  "id": "c-plain",                         // 当前设备能看见的那条普通会话
+  "other_user": { "id": "peer", "display_name": "张三" },
+  "e2e_other_device": {                    // 没有则为 null（不是缺字段）
+    "conversation_id": "c-secret",         // ← 关闭接口要用的路径参数
+    "device_id": "dev-old",                // 我在那条会话上绑定的旧设备
+    "device_name": "Edge 157 · Windows",
+    "device_type": "web",
+    "online": false,
+    "last_seen_at": "2026-11-16T08:00:00.000Z"
+  }
+}
+```
+
+四条取数规则限定了它只覆盖一种情形：
+
+- **只算 `e2e_state = 2`（active）**：查询条件写死 `E2E_STATE.ACTIVE`。pending 请求本来就对双方所有设备可见（它自己就是列表里的一条请求），不需要角标。
+- **排除当前设备绑定的那条**（`e2e_device_a <> :deviceId AND e2e_device_b <> :deviceId`），否则用户会在自己正在用的会话上看到「你在其他设备上有加密聊天」。
+- **按对端 `userId` 聚合，且一值一对端**：`uk_e2e_pair` 唯一约束保证同一对用户同时最多一条 pending/active，所以 Map 里每个 `peerId` 只有一个取值，不存在多条取最后一条的歧义；查询次数固定为「会话 1 次 + 设备 1 次」，与会话数无关。
+- **只有列表接口给这个字段**：`GET /conversations/{id}` 只回 `e2e_expires_at`；没有私聊对端的行（群 / 频道）、本次请求缺 `deviceId`、本页没有该对端时都是显式 `null`。同一对端的其它可见行会带同一个角标。
+
+前端闭环是「角标 → 一键结束」两步（契约细节见 [WebSocket 与客户端契约](../integrations/websocket-clients.md)）：
+
+```mermaid
+sequenceDiagram
+    participant C as 当前设备（不是绑定设备）
+    participant API as E2eController
+    participant E2E as E2eService
+    participant Bound as 我的旧设备 + 对方绑定设备
+    C->>API: GET /conversations
+    API-->>C: 对端那一行带 e2e_other_device
+    C->>API: POST /conversations/{e2e_other_device.conversation_id}/e2e-close
+    API->>E2E: closeSecretChat(id, userId, deviceId, 'user')
+    E2E->>E2E: 权限 selfService = isParticipant → 放行（不要求绑定设备）
+    E2E->>E2E: hardDelete（⓪ 结束通话 → OSS → 五类表行）
+    E2E->>Bound: e2e:closed trigger='user'
+    API-->>C: deleted=true / deleted_messages
+    C->>C: 自己重拉列表（下次该行 e2e_other_device 变 null）
+```
+
+图注：角标里的 `conversation_id` 就是关闭接口的路径参数——不是对端 `userId`，也不是当前这条普通会话的 id。
+
+两个必须记住的收尾细节：
+
+- **发起关闭的这台设备收不到 `e2e:closed`**：`closeSecretChat` 的 `notifyDevices` 取自 `[e2e_device_a, e2e_device_b]`，当前设备不是这两台之一。它只能靠 HTTP 200 的响应自己重拉列表来消掉角标；指望 WS 事件会让角标一直挂着。
+- **这条出口正是「参与者任意设备都能关」的受益方**：`e2e-close` 硬编码 `trigger='user'`，属 selfService 档，判据只有 `isParticipant`，所以旧设备丢失或已重装时用户仍能清掉那条会话。它清掉的只是会话行与消息；旧设备的 `device_keys` 仍在——那是与具体会话无关的设备公钥。
+
 ## 为什么私密会话被排除在推送与全局搜索之外
 
 这两条不是省事，而是同一个不变量的两个推论：**不能让未绑定的设备知道「存在一条加密消息」**。
@@ -336,11 +416,12 @@ NOT EXISTS (SELECT 1 FROM conversations c2
 
 ## 相关测试
 
-`test/modules/secret-chat/` 下三个 spec 用替身 repository（不连数据库）验证服务层分支与删除顺序：
+`test/modules/secret-chat/` 下四个 spec 用替身 repository（不连数据库）验证服务层分支与删除顺序：
 
 - [e2e.service.spec.ts](../../test/modules/secret-chat/e2e.service.spec.ts) — 发起（自聊 400、无共同会话 403、`E2E_PAIR_EXISTS` 带 `conversation_id` / `bound_device_name` / `bound_device_online` / `bound_device_last_seen_at`、成功建两条成员行并 `emitToUsers` 到目标用户）；接受（不存在 404 `E2E_SESSION_GONE`、非成员 403、非 pending 409、过期 410 且删行、成功写 `e2e_device_b` 并推 `[DEV_A, DEV_B]`）；拒绝（发起方 400、删行后推 `e2e:rejected` 给发起设备）；关闭（不存在时**不开事务**即幂等成功、非绑定设备也能关自己的会话、非参与者 403、OSS 先删且回执/墓碑/消息/成员/会话五类全删、pending 撤回推 `request_gone(reason: 'cancelled')`）；`closeSecretChatsBoundTo` 关掉设备绑定的两条会话；`expirePendingRequests` 删超期行；`listMine` 的 `all` / `this` / `other` 三种过滤与 pending 的 `expires_at`；`closeAll` 的 `onlyOtherDevices`；僵尸清理的「设备记录缺失」「8 天未上线」「最近活跃不动」三个分支。构造方式是**位置参数** `new E2eService(dataSource, events, oss, callStub)`，`callStub.endByConversation` 固定返回 0——替身 `dataSource` 不模拟 `calls` 表，因此 ⓪ 的通话收尾在本 spec 里只被「调通了」而没有断言。
 - [logout.spec.ts](../../test/modules/secret-chat/logout.spec.ts) — 先 `closeSecretChatsBoundTo('dev-1', 'logout')` 再删设备行、返回 `closed_secret_chats`、无会话时 `closed=0`、关闭抛错不阻塞退出、`deviceId` 为空时不做任何操作。
-- [conversation-list.spec.ts](../../test/modules/secret-chat/conversation-list.spec.ts) — pending 行的 `e2e_expires_at` 恰好等于 `created_at + PENDING_TTL_DAYS`；active 行为 `null`，但带 `is_bound_device` / `peer_device_id`（非绑定设备视角下 `peer_device_id` 指向发起端）。
+- [device-cleanup.spec.ts](../../test/modules/secret-chat/device-cleanup.spec.ts) — 锁定第 4~6 条删设备路径：管理员强制下线、账号停用（按该用户全部设备各回收一次）、账号注销都用 `invocationCallOrder` 断言「先 `closeSecretChatsBoundTo(..., 'device_removed')`、再 `Device.delete`」；另有一条负例「启用账号不回收会话、不删设备」。注意它**不覆盖** `removeDevice`、`logout`、`single` 踢人与超限淘汰——那四条分别在 `logout.spec.ts`、`session-policy.spec.ts`（断言每台被踢/被淘汰设备各调一次 `closeSecretChatsBoundTo(..., 'device_removed')`）与 `auth-cache-invalidation.spec.ts` 里，因此 `removeDevice` 那条「先删行再回收」的特例不会被顺序断言拦下。
+- [conversation-list.spec.ts](../../test/modules/secret-chat/conversation-list.spec.ts) — pending 行的 `e2e_expires_at` 恰好等于 `created_at + PENDING_TTL_DAYS`；active 行为 `null`，但带 `is_bound_device` / `peer_device_id`（非绑定设备视角下 `peer_device_id` 指向发起端）；V7.2 的 `e2e_other_device` 四例——命中时挂在对端所在的普通私聊行上且六个字段取值完整、无其他设备会话时为 `null`、群会话行为 `null`，以及「私聊对端批量查询」（`memberRepo.find` 恰 2 次、`userRepo.find` 恰 1 次）。同样只校验返回值计算，SQL 层的设备可见性过滤仍需集成验证。
 
 ⓪ 那一步真正被断言的地方在 [call.service.spec.ts](../../test/modules/call/call.service.spec.ts)：`endByConversation(CONV, 'session_closed')` 结束会话上的通话并推 `call:ended`。测试侧有一个坑：因为 ⓪ 整段在 `try/catch` 里，**漏传第 4 个位置参数**（`callService`）造成的 `TypeError` 会被吞成一条 `logger.warn`，旧用例全绿。给 `E2eService` 增加构造依赖只能靠代码审查发现，不能指望测试失败。
 
@@ -352,5 +433,7 @@ NOT EXISTS (SELECT 1 FROM conversations c2
 - **`hardDelete` 的顺序不要调换**：⓪ 结束通话 → OSS → 回执 → 墓碑 → 消息 → 焚毁设置 → 成员 → 会话行；通知永远在事务提交之后。
 - **⓪ 排在 ① 之前是语义性的，不是风格问题**：把通话收尾挪到消息查询之后，`CallService` 在 `finish()` 里写下的通话摘要就会漏删（成为唯一业务表残留）；反过来把 ⓪ 改成「失败即抛出」，一次通话仓储异常就会让一批密文消息永远删不掉。
 - **新增构造依赖要按位置追加在末尾**，并同步更新 `E2eModule.imports` 与 `e2e.service.spec.ts` 的 `new E2eService(dataSource, events, oss, callStub)`。由于 ⓪ 的 `try/catch` 会吞掉 `TypeError`，漏改不会让测试变红。
+- **新增任何删除 `devices` 行的路径，都要调一次 `closeSecretChatsBoundTo` 并包 `try/catch`**：漏掉就会留下「谁也看不见、又阻断新会话」的僵尸行，而唯一的兜底 `closeGoneDeviceChats` 要等满 `E2E_DEVICE_GONE_DAYS` 的 `created_at` 窗口才会捞到它。trigger 用 `device_removed`（除 `logout` 那种「用户动作先结束通话」的语义），并在 `device-cleanup.spec.ts` 里补一条「先回收、后删行」的顺序断言；若这条路径同时会调 `endByDevice`，要想清楚两步的先后，因为它决定私密会话里通话的 `end_reason`。
+- **`e2e_other_device` 只能挂在「对端用户」维度、且只算 `active`**：别把它挪到那条私密会话上（当前设备根本查不到 active 行），也别把 pending 纳入（pending 本来就对所有设备可见）；改这条查询时保留「排除当前设备绑定的那条」条件，并记住前端一键结束走的是 `e2e_other_device.conversation_id`，而发起关闭的当前设备不会收到 `e2e:closed`，只能靠 HTTP 响应自己刷新列表。
 
 仍然必须如实告知的边界：`conversations` / `messages` / `message_receipts` / `message_tombstones` / `burn_settings` / `conversation_members` 能做到零残留，但 `calls` 表不会——通话行只被置为终态，`conversation_id`、两端设备与时间戳都留在库里。除此之外 MySQL binlog、数据库备份、InnoDB 物理块、Nginx 访问日志、对方设备本地缓存也都不在服务端控制之下，只能靠运维策略（缩短 binlog 保留期、备份加密、日志脱敏）处理。
