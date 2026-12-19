@@ -1,11 +1,11 @@
 ---
 type: operations-reference
 title: 配置与环境变量 — 生效位置、默认值与危险开关
-description: 按子系统编目本服务读取的全部环境变量（运行环境、MySQL、JWT、CORS、上传与 OSS、焚毁与真删除时序、鉴权缓存、会话策略、在线状态、推送、通话与 ICE/TURN、日志、初始管理员、Swagger），给出默认值、消费位置与解析容错，并说明 DB_SYNC、SWAGGER_ENABLED、CORS_ORIGINS、保留策略开关、AUTH_CACHE_TTL_MS 与 TURN 配置的真实爆炸半径。
-tags: [configuration, environment-variables, operations, deployment, db-sync, cors, retention, auth-cache, turn, call]
+description: 按子系统编目本服务读取的全部环境变量（运行环境、MySQL、JWT、CORS、上传与 OSS、焚毁与真删除时序、鉴权缓存、会话策略、在线状态、私密会话僵尸清理、推送、通话与 ICE/TURN、日志、初始管理员、Swagger），给出默认值、消费方法、解析容错，并说明 DB_SYNC、SWAGGER_ENABLED、CORS_ORIGINS、保留策略开关、AUTH_CACHE_TTL_MS、会话策略/设备上限（淘汰设备会连带回收私密会话）与 TURN 配置的真实爆炸半径。
+tags: [configuration, environment-variables, operations, deployment, db-sync, cors, retention, auth-cache, session-policy, e2e, turn, call]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T05:22:49.699Z
+    at: 2026-12-19T13:49:47.487Z
 sources:
   - id: openwiki-source-5f5b95b3d6a215fa02ceb945
     resource: repo://.env.example
@@ -73,6 +73,8 @@ sources:
     resource: repo://src/modules/upload/oss.service.ts
   - id: openwiki-source-dc3b97dc9d36b6b3b9863ecf
     resource: repo://src/modules/upload/upload.controller.ts
+  - id: openwiki-source-6f310ef2539c2805ae18251e
+    resource: repo://test/common/auth-cache-invalidation.spec.ts
   - id: openwiki-source-0a7181a80a3ffff900e8ddb2
     resource: repo://test/common/auth-cache.service.spec.ts
   - id: openwiki-source-9cf9d00fd090429c1467fac9
@@ -81,7 +83,9 @@ sources:
     resource: repo://test/modules/auth/session-policy.spec.ts
   - id: openwiki-source-78f73fe3efd74421674e534c
     resource: repo://test/modules/call/turn.service.spec.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
+  - id: openwiki-source-edf6bb1282a7491be8dce4cc
+    resource: repo://test/modules/secret-chat/device-cleanup.spec.ts
+generated: { by: "openwiki/0.9.0", at: "2026-12-19T13:49:47.487Z" }
 ---
 
 # 配置与环境变量 — 生效位置、默认值与危险开关
@@ -234,7 +238,7 @@ compose 与单进程运行的差别有两层，第一层是**默认值**：`DB_S
 | 变量 | 含义 | 默认 | 消费位置 |
 |---|---|---|---|
 | `BURN_FALLBACK_TTL_HOURS` | 兜底焚毁时长（小时）：`destroy_at = now + max(本值, burn_ttl_seconds)` | `24` | `src/modules/message/message.service.ts#L21-L24`（`burnFallbackTtlMs`，发送时写 `destroy_at`）、`src/modules/admin/admin-message.service.ts` |
-| `ACK_FALLBACK_DAYS` | 阶段②真删除兜底（天）：`is_destroyed=1` 后超过该天数仍无确认则强制真删；**`0` 或负数 = 关闭兜底（永不自动真删）** | `7` | `src/modules/message/destroy.service.ts#L56-L59`（`purgeConfirmedOrExpired`）、`admin-message.service.ts` |
+| `ACK_FALLBACK_DAYS` | 阶段②真删除兜底（天）：`is_destroyed=1` 后超过该天数仍无确认则强制真删；**`0` 或负数 = 关闭兜底（永不自动真删）** | `7` | `src/modules/message/destroy.service.ts#L55-L58`（`ackFallbackDays()`，被 `purgeConfirmedOrExpired` 消费）、`admin-message.service.ts` 的 `ackFallbackDays()` |
 | `PURGE_ACK_THRESHOLD` | 群聊真删除确认阈值：`>=1` 表示达到该确认人数即删；**`0` 表示必须全部非发送方成员（n-1）确认** | `1` | `destroy.service.ts#L50-L53`（`meetsPurgePolicy` 与 sweep）、`admin-message.service.ts` |
 | `BURN_MEDIA_BUFFER_SECONDS` | 音视频「播完才焚」窗口缓冲（秒） | `30` | `message.service.ts#L38-L45`（`burnMediaWindowSeconds`，在 `reveal` 时使用） |
 | `BURN_MEDIA_DEFAULT_WINDOW_SECONDS` | 媒体时长缺失时的默认窗口（秒） | `300` | 同上 |
@@ -261,28 +265,40 @@ compose 与单进程运行的差别有两层，第一层是**默认值**：`DB_S
 - 未覆盖的路径（例如直接改库、或未来新增的吊销入口忘记 invalidate）就只有 TTL 兜底。把 `AUTH_CACHE_TTL_MS` 调大等于**放大这类遗漏的影响窗口**；调成 `0` 会让每个请求多两次 SQL（源码注释：「调试用，每请求 2 次 SQL」）。
 - 写成非数字（`AUTH_CACHE_TTL_MS=30s`）不会报错也不会回落到 30000：`parseInt` 得到 `NaN`，`isEnabled()` 的 `NaN > 0` 为 `false`，于是**缓存被静默关闭**，启动日志还会打出误导性的 `AuthCache disabled (AUTH_CACHE_TTL_MS=0)`。这是全页唯一"非法值导致功能关闭"的数值变量。
 
-缓存是**进程内 `Map`**，不依赖 Redis：单实例够用，多实例部署时各进程各有一份，且 `invalidate` 只对处理该请求的实例生效 —— 这是当前架构的一个已知边界，换成多实例前必须考虑。单测里 `test/jest.setup.ts` 默认把它设成 `0`，以保证行为确定性（`test/common/auth-cache.service.spec.ts` 覆盖命中、过期、三种粒度的失效与 `TTL=0` 关闭）。
+缓存是**进程内 `Map`**，不依赖 Redis：单实例够用，多实例部署时各进程各有一份，且 `invalidate` 只对处理该请求的实例生效 —— 这是当前架构的一个已知边界，换成多实例前必须考虑。单测里 `test/jest.setup.ts#L12` 默认把它设成 `0`，以保证行为确定性：`test/common/auth-cache.service.spec.ts` 覆盖命中、过期、三种粒度的失效与 `TTL=0` 关闭，`test/common/auth-cache-invalidation.spec.ts` 则逐条锁定「业务状态变化 → `invalidate`」链路（改密 `invalidate(userId)`、设备下线 `invalidate(userId, deviceId)`、停用/启用账号与重置密码的 `invalidate(userId)`）。
 
 ## 会话策略与设备上限
 
 | 变量 | 含义 | 默认 | 消费位置 |
 |---|---|---|---|
-| `SESSION_POLICY` | `allow` / `notify` / `single` | `notify` | `src/modules/auth/auth.service.ts#L367-L371`、WS 事件文档 `src/modules/events/events.types.ts` |
-| `MAX_DEVICES_PER_USER` | 单账号设备数上限，`<=0` 不限 | `5` | `src/modules/auth/auth.service.ts#L373-L377`（`applySessionPolicy`） |
+| `SESSION_POLICY` | `allow` / `notify` / `single` | `notify` | `src/modules/auth/auth.service.ts` 的 `sessionPolicy()`（由 `applySessionPolicy()` 在 `login()` 内消费）；事件口径见 `src/modules/events/events.types.ts` |
+| `MAX_DEVICES_PER_USER` | 单账号设备数上限，`<=0` 不限 | `5` | `src/modules/auth/auth.service.ts` 的 `maxDevicesPerUser()`（由 `applySessionPolicy()` 消费） |
+
+这两个读取点是私有的小方法（`sessionPolicy()` / `maxDevicesPerUser()`），位置在 `auth.service.ts` 的后半段；按方法名定位即可，不要依赖行号。
 
 - `allow`：多端并存，不发任何提示。
 - `notify`：多端并存，但向**其他在线设备**推 `session:conflict`（`reason: 'new_device_login'`），不推给刚登录的这台。
-- `single`：删掉该账号其他所有 `devices` 行 + `authCache.invalidate(userId, d.id)` + 推 `kicked_by_new_login`。
+- `single`：删掉该账号其他所有 `devices` 行（**删行之前先回收这些设备的私密会话**）+ `authCache.invalidate(userId, d.id)` + 推 `kicked_by_new_login`。
 - **非法值一律按 `notify`**，源码注释专门强调「不会静默降级成 allow」——宽松方向的降级是不可接受的。
-- `MAX_DEVICES_PER_USER` 在**所有策略下都执行**，超出时按 `last_active_at DESC` 淘汰最久未用的设备，并写 `device_limit_exceeded` 审计。它的守卫只有 `Number.isFinite`（不要求 `> 0`），因为 `0` / 负数是"不限制"的有效取值。
+- `MAX_DEVICES_PER_USER` 在**所有策略下都执行**，超出时按 `last_active_at DESC` 淘汰最久未用的设备（同样**先回收私密会话再删行**），并写 `device_limit_exceeded` 审计。它的守卫只有 `Number.isFinite`（不要求 `> 0`），因为 `0` / 负数是"不限制"的有效取值。
 
-行为细节与测试（`test/modules/auth/session-policy.spec.ts`）见 [设备与在线状态](../concepts/devices-and-presence.md)。
+### 副作用：被淘汰设备的私密会话会被一并回收（`trigger=device_removed`）
+
+`SESSION_POLICY=single` 的踢人分支与 `MAX_DEVICES_PER_USER` 的超限淘汰分支，都在 `deviceRepo.delete(...)` **之前**调用 `AuthService.closeSecretChatsOf(deviceId)`，后者转发到 `E2eService.closeSecretChatsBoundTo(deviceId, 'device_removed')`：
+
+- 该设备绑定的进行中私密会话（`e2e_mode=1 AND e2e_state IN (1,2)`）被**物理删除**，双方绑定设备收到 `e2e:closed`（`trigger: 'device_removed'`）；`pending` 阶段的请求则收到 `e2e:request_gone`。
+- 顺序是先回收、后删行，因为会话只对绑定设备可见：设备行一删，残留的会话行就"谁也看不见"，却仍会让同一对用户重新发起时撞上 `E2E_PAIR_EXISTS`。
+- 回收失败只打 `warn`（`closeSecretChatsOf()` 内部 `try/catch`），不阻塞登录 —— 不能因为加密会话清理失败导致新设备也登不上。
+
+因此运营上要知道：**把 `MAX_DEVICES_PER_USER` 调小、或切到 `SESSION_POLICY=single`，用户体感不只是"老设备掉线"，还包括"那台设备上的加密聊天一并消失、对方立刻收到会话已关闭"**，之后需要重新发起私密会话。这两条分支的行为由 `test/modules/auth/session-policy.spec.ts` 锁定（`single` 与 `MAX_DEVICES_PER_USER=2` 两条用例分别断言 `closeSecretChatsBoundTo(id, 'device_removed')` 被调用）。
+
+行为细节与其余测试见 [设备与在线状态](../concepts/devices-and-presence.md)。
 
 ## 在线状态：`ONLINE_TTL_SECONDS`
 
 | 变量 | 含义 | 默认 | 消费位置 |
 |---|---|---|---|
-| `ONLINE_TTL_SECONDS` | 在线判定 TTL（秒）：`socket_count<=0` 且 `last_active_at` 早于 `now - TTL` 判离线 | `150` | `src/modules/auth/presence.scheduler.ts#L29-L32`（每分钟清扫）、`src/modules/auth/auth.service.ts#L361-L365`（心跳回填 `online_ttl` 供客户端校准）、`src/modules/admin/admin-message.service.ts#L648`（保留策略回显） |
+| `ONLINE_TTL_SECONDS` | 在线判定 TTL（秒）：`socket_count<=0` 且 `last_active_at` 早于 `now - TTL` 判离线 | `150` | 三个同名的私有方法各读一份：`PresenceScheduler.onlineTtlSeconds()`（`src/modules/auth/presence.scheduler.ts`，每分钟清扫）、`AuthService.onlineTtlSeconds()`（`src/modules/auth/auth.service.ts`，心跳回填 `online_ttl` 供客户端校准）、`AdminMessageService.onlineTtlSeconds()`（`src/modules/admin/admin-message.service.ts`，保留策略回显） |
 
 三处读取必须保持一致，否则管理台显示与实际清扫口径会分裂。`150s` 的取法与前端 45~60s 的心跳周期相关（容错 2~3 个周期）。它同时是**离线推送是否发出的前置条件**：`PushService` 用 `devices.is_online` 判断用户是否离线，判迟了会给在线用户发通知，判早了会漏推。上线过渡期（前端还没接心跳）的平滑手段是临时把它调大（如 `600`），前端发版后调回。三处解析都带 `Number.isFinite(n) && n > 0 ? n : 150`，非法值安全回落。
 
@@ -302,16 +318,16 @@ compose 与单进程运行的差别有两层，第一层是**默认值**：`DB_S
 
 ## 通话与媒体：ICE / TURN 与通话计时（V7.0）
 
-通话子系统只读六个变量，`.env.example` 的通话段在 `#L96-L119`。它们分两类：**四个 ICE 凭据变量**（全部由 `TurnService` 在每次请求时现读）与**两个通话计时变量**（由 `call.constants.ts` 的纯函数读取，仅被每分钟的 sweep 消费）。
+通话子系统只读六个变量，`.env.example` 的通话段在 `#L96-L119`。它们分两类：**四个 ICE 凭据变量**（全部由 `TurnService` 在每次签发时直读 `process.env`，没有任何构造期快照或缓存层）与**两个通话计时变量**（由 `call.constants.ts` 的纯函数读取，仅被每分钟的 sweep 消费）。"每次直读"只影响单测可以在运行中改 `process.env`，**生产进程里仍然是改配置必须重启**：进程的 `process.env` 在启动时就固定了。
 
 | 变量 | 含义 | 默认 | 消费位置 |
 |---|---|---|---|
-| `STUN_URLS` | 逗号分隔的自建 STUN 地址（无认证，只用于发现公网映射） | 空 | `src/modules/call/turn.service.ts#L40-L43`（`stunUrls()`） |
-| `TURN_URLS` | 逗号分隔的 TURN 地址（可混 `stun:` 条目） | 空 | `turn.service.ts#L45-L48`（`turnUrls()`） |
-| `TURN_SECRET` | 与 coturn `static-auth-secret` 完全一致的共享密钥 | 空 | `turn.service.ts#L50-L53`（`enabled()`）、`#L64-L96`（`issue()` 现算 HMAC-SHA1 凭据） |
-| `TURN_TTL_SECONDS` | TURN 临时凭据有效期（秒） | `3600` | `turn.service.ts#L81-L82`（`issue()` 内，非法/`0`/负数回落 3600） |
-| `CALL_RING_TIMEOUT_SECONDS` | 振铃超时（秒），超时即判未接听 | `45` | `src/modules/call/call.constants.ts#L28-L32`（`callRingingTimeoutSeconds()`），消费点 `call.service.ts#L405-L419` |
-| `CALL_MAX_HOURS` | 单次通话最长时长（小时），兜底强制挂断 | `4` | `call.constants.ts#L34-L39`（`callMaxDurationHours()`），消费点 `call.service.ts#L421-L432` |
+| `STUN_URLS` | 逗号分隔的自建 STUN 地址（无认证，只用于发现公网映射） | 空 | `src/modules/call/turn.service.ts` 的 `TurnService.stunUrls()`（每次调用现读 `process.env`） |
+| `TURN_URLS` | 逗号分隔的 TURN 地址（可混 `stun:` 条目） | 空 | 同文件的 `TurnService.turnUrls()`（每次调用现读） |
+| `TURN_SECRET` | 与 coturn `static-auth-secret` 完全一致的共享密钥 | 空 | `TurnService.enabled()`、`TurnService.issue()`（每次签发现读并现算 HMAC-SHA1 凭据） |
+| `TURN_TTL_SECONDS` | TURN 临时凭据有效期（秒） | `3600` | `TurnService.issue()` 内（非法/`0`/负数回落 3600） |
+| `CALL_RING_TIMEOUT_SECONDS` | 振铃超时（秒），超时即判未接听 | `45` | `src/modules/call/call.constants.ts` 的 `callRingingTimeoutSeconds()`（`#L28-L32`），消费点 `CallService.sweepTimeouts()`（`src/modules/call/call.service.ts`） |
+| `CALL_MAX_HOURS` | 单次通话最长时长（小时），兜底强制挂断 | `4` | `call.constants.ts` 的 `callMaxDurationHours()`（`#L34-L38`），消费点同为 `CallService.sweepTimeouts()` |
 
 唯一入口是 `GET /api/v1/calls/turn-credentials`（`CallController.turnCredentials()`，限流 6 次/分钟），它把 `TurnService.issue(userId)` 的返回值原样下发。四条运维要点：
 
@@ -343,11 +359,11 @@ compose 与单进程运行的差别有两层，第一层是**默认值**：`DB_S
 
 ## 其它与边界情况
 
-- **`E2E_DEVICE_GONE_DAYS`**（默认 `7`）：僵尸私密会话判定天数。它现在**写在 `.env.example` 里**（`#L94`，属 V6.2 私密会话段），读点是 `src/modules/e2e/e2e.service.ts#L317-L320` 的 `deviceGoneDays()`（`parseInt` + `> 0` 守卫，非法值回落 7）。生效路径有两条且容易混淆：①`@Cron('0 * * * *')` 的 `closeGoneDeviceChats()` 先筛出 `e2e_mode=1 且 e2e_state IN (1,2)` 且 **`created_at` 早于 `now - N 天`** 的会话（每轮最多 200 条），再逐条检查两台绑定设备——设备行不存在、或 `last_active_at`/`online_at`/`created_at` 全部早于 cutoff，就以 `reason=device_gone` 结束会话。注意「设备记录已删除」也仍然要求会话本身超过 N 天才会被这轮扫到；②真正的"立即结束"走的是 `AuthService.removeDevice()/logout()` → `E2eService.closeSecretChatsBoundTo()`（`e2e.service.ts#L510-L527`），与这个天数无关。调大它会延长丢失设备后加密会话的存活窗口，调小则可能误杀长假期间的绑定设备。
+- **`E2E_DEVICE_GONE_DAYS`**（默认 `7`）：僵尸私密会话判定天数。它现在**写在 `.env.example` 里**（`#L94`，属 V6.2 私密会话段），读点是 `src/modules/e2e/e2e.service.ts` 的 `deviceGoneDays()`（`#L317-L320`，`parseInt` + `> 0` 守卫，非法值回落 7）。生效路径有两条且容易混淆：①`@Cron('0 * * * *')` 的 `closeGoneDeviceChats()` 先筛出 `e2e_mode=1 且 e2e_state IN (1,2)` 且 **`created_at` 早于 `now - N 天`** 的会话（每轮最多 200 条），再逐条检查两台绑定设备——设备行不存在、或 `last_active_at`/`online_at`/`created_at` 全部早于 cutoff，就以 `trigger=device_gone` 结束会话（走 `closeSecretChat()`，向绑定设备广播 `e2e:closed`）。注意「设备记录已删除」也仍然要求会话本身超过 N 天才会被这轮扫到；②真正的"立即结束"走 `E2eService.closeSecretChatsBoundTo(deviceId, 'device_removed')`（`e2e.service.ts` 的 `closeSecretChatsBoundTo()`），由**每一条删除设备行的路径在删行之前**调用：`AuthService.removeDevice()`/`logout()`、`applySessionPolicy()` 的 `single` 踢人与 `MAX_DEVICES_PER_USER` 淘汰、`AccountService` 的停用/注销账号（按该用户全部设备逐一回收）、管理端 `AdminMessageService.forceOfflineDevice()` —— 全部与这个天数无关。调大它会延长丢失设备后加密会话的存活窗口，调小则可能误杀长假期间的绑定设备。
 - **限流阈值不可配**：全局 `ThrottlerModule.forRoot([{ ttl: 60000, limit: 300 }])` 与上传接口的 `@Throttle({ default: { limit: 30, ttl: 60000 } })`、通话接口的 6/10/30/200 次每分钟都是硬编码，改阈值需要改代码。
 - **上传大小上限不可配**：`multer` 的 `limits.fileSize = 50MB` 写死在 `upload.controller.ts`。
 - **没有 `dotenv` 以外的加载层**：`src/database/data-source.ts` 与 `src/main.ts` 都自带 `import 'dotenv/config'`，因此迁移 CLI 与运行时读**同一份** `.env`，不存在「迁移连 A 库、服务连 B 库」的默认差异 —— 除非你在运行时用容器注入覆盖了它。
-- **数值解析普遍是「非法回退到默认值」而不是报错**：`parseInt` 结果用 `Number.isFinite` 判断，`ONLINE_TTL_SECONDS` / `BURN_FALLBACK_TTL_HOURS` / `MAX_DEVICES_PER_USER` / 通话两项还会额外要求 `> 0`（`MAX_DEVICES_PER_USER` 的 `<=0` 是「不限制」的有效值）。三处例外是 `PORT`、`ACCESS_TOKEN_TTL`、`REFRESH_TOKEN_TTL`（无守卫，会 `NaN` 到调用方抛错）与 `AUTH_CACHE_TTL_MS`（`NaN` 静默关缓存）。写错成 `abc` 通常不会启动失败，只会静默用默认值 —— 部署后请像 `docs/DEPLOY_HANDOFF.md` 建议的那样用 `docker exec ... printenv DB_SYNC DB_DATABASE DB_USERNAME SESSION_POLICY OSS_ENABLED JPUSH_ENABLED` 核对实际生效值，但记住：这几个变量若不在 compose 白名单里，打出来就是空。
+- **数值解析普遍是「非法回退到默认值」而不是报错**：`parseInt` 结果用 `Number.isFinite` 判断，`ONLINE_TTL_SECONDS` / `BURN_FALLBACK_TTL_HOURS` / 通话两项 / `TURN_TTL_SECONDS` / `E2E_DEVICE_GONE_DAYS` 还会额外要求 `> 0`；`MAX_DEVICES_PER_USER` 是例外，它只判 `Number.isFinite`，因为 `<=0` 就是「不限制」的有效取值。三处例外是 `PORT`、`ACCESS_TOKEN_TTL`、`REFRESH_TOKEN_TTL`（无守卫，会 `NaN` 到调用方抛错）与 `AUTH_CACHE_TTL_MS`（`NaN` 静默关缓存）。写错成 `abc` 通常不会启动失败，只会静默用默认值 —— 部署后请像 `docs/DEPLOY_HANDOFF.md` 建议的那样用 `docker exec ... printenv DB_SYNC DB_DATABASE DB_USERNAME SESSION_POLICY OSS_ENABLED JPUSH_ENABLED` 核对实际生效值，但记住：这几个变量若不在 compose 白名单里，打出来就是空。
 
 ## 危险开关速查
 
@@ -363,6 +379,7 @@ compose 与单进程运行的差别有两层，第一层是**默认值**：`DB_S
 | `JWT_SECRET` / `JWT_REFRESH_SECRET` 使用默认值 | 未设置 | 任何人都能伪造令牌 | compose 的 `${VAR:?}` 强制必填；生产换随机长串 |
 | `OSS_ACCESS_KEY_ID` / `SECRET` 泄露进前端或 APK | 外泄 | 对象存储被任意读写 | 只放服务端；`OSS_INTERNAL=true` 时上传走内网 |
 | `SESSION_POLICY` 非法值 | 写错 | 按 `notify` 处理（不会错误地宽松成 `allow`） | 无需处理，方向安全 |
+| `SESSION_POLICY=single` 或 `MAX_DEVICES_PER_USER` 调小 | 收紧 | 被踢/被淘汰设备的 `devices` 行被删，且**其绑定的私密会话被一并回收**（删行前 `closeSecretChatsBoundTo`，`trigger=device_removed`，对方收到 `e2e:closed`） | 需要用户重新登录并重新发起加密会话；回收失败只打 warn、不阻塞登录 |
 | `TURN_SECRET` 为空 / 与 coturn 不一致 | 未配置或不匹配 | 空值 → 静默降级为仅 STUN（`turn_enabled=false`，不是错误）；不匹配 → 客户端在 coturn 拿 `401`，服务端日志无任何痕迹 | 用 `GET /calls/turn-credentials` 看 `turn_enabled`，并同步 coturn 的 `static-auth-secret` |
 | `TURN_TTL_SECONDS` 远小于通话时长 | 调小 | 超过 `ttl` 的长通话在 ICE restart 时取不到新中继，表现为中途掉线 | 保持 3600 与 `CALL_MAX_HOURS=4` 的默认组合；前端在需要新分配时重取凭据 |
 | 通话 / OSS / 会话策略等变量写进 `.env` 却没加进 compose `environment:` | 未注入 | 容器内取代码默认值，改了"不生效"且 `printenv` 为空 | 改 `docker-compose.yml` 后 `up -d` 重建容器 |

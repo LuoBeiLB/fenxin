@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:42efeeb42e32bdbc75fc113a664863870d1838cad75b7589ccaeaacbd3d554ad",
+  "pageVersion": "sha256:959a58f7634da2f820e8c61ed514fb24eeddcfade14f2ea02c556c9cb2aedd66",
   "claims": [
     {
       "id": "claim_fb58e3181c824ae7ac797f96ceda77b9",
@@ -148,7 +148,7 @@
     },
     {
       "id": "claim_4226677bf5714c3b8d0e7379275485bd",
-      "statement": "src/main.ts 的 Swagger 分支注释称 openapi.yaml 是「34 个接口」的文档、README.md 称 47 接口 / 13 分组，但 openapi.yaml 本体实际是 108 个操作、22 个 tag 分组、7444 行 / 338007 字节，info.version 为 3.0.0（openapi: 3.0.3 是格式版本），且文件缺失时的回退分支用 setVersion('2.0.0')；接口计数在任何一处注释/README 中都不可信，应以 openapi.yaml 的 tag 分组自行核对。",
+      "statement": "src/main.ts 的 Swagger 分支注释称 openapi.yaml 是「34 个接口」的文档、README.md 称 47 接口 / 13 分组，但 openapi.yaml 本体实际是 108 个操作、22 个 tag 分组、7,482 行 / 339,746 字节，info.info.version 为 3.0.0（openapi: 3.0.3 是格式版本），且文件缺失时的回退分支用 setVersion('2.0.0')；接口计数在任何一处注释/README 中都不可信，应以 openapi.yaml 的 tag 分组自行核对（操作数与 tag 数可用 grep 直接复算）。",
       "evidence": [
         {
           "resource": "repo://README.md#L1-L6",
@@ -159,8 +159,8 @@
           "version": "repo-lines-v1:sha256:8715bd0ba1ab73a395262dbeeaa5331efd4a31fd3751db82bb4c84d71a63ca3c:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFhNDk4OGU3NmRkZDBkNjZlOWM5NWUzZDdkYTZmYWVjYzQ0YmU5NmJmOTg4YWMzNWIyMmRkMzkyMTNmZjUwOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTQ0Mjk0NzQwMDdhMjZlNDFhNThlYTlmNzkzMTY0ODg0YTBkOGQ4Y2I2MGQ5Mzg5NmEzZjY3ZDNlNGFmMGZiNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTM4NTZiMWFmOTkzODFkNWE4ZTk4ZjNkNDc2NGY4MmU5ZTliZmM0NDI1MjRjMTE1ZDlmN2I3MDc0MmQ0MjQzMCJ9"
         },
         {
-          "resource": "repo://openapi.yaml#L175-L180",
-          "version": "repo-lines-v1:sha256:2c501cec37e11ae72e92ed36b5f5d5c71ad62d7c4be55f3eecd9c745452d8a9e:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGU1OGRlZTg5MDNiMDBjOWIzNzMzNDJhZDcyNGIzZjQ4Y2UwNTM3NTljZWI2YzVmYTFkMWQ2MjIwMTIxOTFmYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmI5MjZiY2RkMTZkMjhlZGExZDlmOTZlMjI0OTcwMDI4MjM5NTZkYWZmZjhkYTNjYTlmNjk1N2NlZWRkODc2NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmViZTkxN2FhYTZiYzY1ODE3ZWZhNGFjZjQ5Y2RhOGQxMjdkYTU5MjZlZTY0NzBkNzA5NjU2NmQ1MjZlMWI2MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDhhOTQzY2M5MWFiZTNkOTU0NzQ2OTQ2ZDhiOWUyM2FjZmQxZGVkYzA3ZjVlZWYzNzM5NDI4YzRhOTA1Y2ExNSJ9"
+          "resource": "repo://openapi.yaml#L119-L176",
+          "version": "repo-lines-v1:sha256:ac4690062908662d7cac375c7a9f3a2bc085514f6dcd0874c8644f0e5ec76889:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjZDQ5NGQ1YzA1NTI3YTQ4Y2VmNTViYTk4OTYyN2RjYmY1MmFkZTg5N2I0MjdjMjdmM2Y1NjQ5ZjdiYTkzZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhNGQ5NTdmMjQ4MThkNTAwYmVkYjVjNDc1MzdlMTdmY2JjMDZjNzlhNmE1MDg1MGMyNmI4YjFjOGZlMWZiNzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRiNDUyY2NlZTlmODBkOGM5NGJkYmNiMDllMTAzMGJhMGFkMjRiYWU0ZTdhMDI4MTY2MzY0MTM3M2E2Nzk0MzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhYWM5MDUzZGRlNjFhYWJjYTQyMWM3NDgzZDc2Y2QyYWRjN2JkMjE1MWFhOTA1ZTA3Y2YyM2I3MDg1MTcxYzMifQ"
         },
         {
           "resource": "repo://src/main.ts#L55-L79",
@@ -198,7 +198,7 @@
     },
     {
       "id": "claim_99c28084121c4defab2adb34a77e810c",
-      "statement": "docs/ 文档可分六类可靠度：协议契约说明（需与 events.types.ts 等源码对照）、带状态行的实施记录（最可信）、`*_DESIGN.md` 设计稿（文件头常为「状态：待确认」）、前端对接指南（描述另一侧义务）、运维流程（数字随版本漂移）、历史手工 SQL（仅作归档）。",
+      "statement": "docs/ 文档可分七类可靠度：由实体与迁移推导的 schema 转述（docs/ER_DIAGRAM.md，docs 组内最高）、协议契约说明（需与 events.types.ts 等源码对照）、带状态行的实施记录（最可信）、`*_DESIGN.md` 设计稿（文件头常为「状态：待确认」）、前端对接指南（描述另一侧义务）、运维流程（数字随版本漂移）、历史手工 SQL（仅作归档）。",
       "evidence": [
         {
           "resource": "repo://docs/BURN_V2_DESIGN.md#L1-L6",
@@ -215,6 +215,10 @@
         {
           "resource": "repo://docs/ENGINEERING_BACKEND.md#L1-L10",
           "version": "repo-lines-v1:sha256:8f3afec7ef54e375cb67427a4a26e73f9a87384bff2d4f22b562b8d613e81196:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkYmRiODM1MmQyYzkwYjdlY2YxZGIwZTUxMzc2ZTdjMjkzNzJlZTkzNTM5ZjEyNjY0Yzk5ODNiODdlMWNlZmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkOGQxNmU2ZTBhYzU4MTQ0NjJmZDkyYzYzNzA5ODFhZTA2YWQyMGYzMTU5ZDQzZjIzZTNhMDA4NDU4NjU3NTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNiOTM2NzJkODVkYzg0MGEyOTc5YWM2OTUyNTNjMTFjNzJhMjA5OGI5YjRhYzFjYjNiOGRjYjhjOTIyNjdkMTIifQ"
+        },
+        {
+          "resource": "repo://docs/ER_DIAGRAM.md#L1-L14",
+          "version": "repo-lines-v1:sha256:9a1efd4434549faa79e10ce3327bb501a19c08b4f05b86ac3569f2822512aa37:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmMGM3MWY1ZjNjYjVhYjU5Y2ExYzUxNGIxNjcwNGQwNWVhMGVmYzA1NjIxY2ExNTlkYmRlNjZmZmY3MTIyZDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxM2Y1OWQyYjZlNjRhZmE1M2ZiOWU4MjBmNmU2Yjg1MjEzZDczOTJmZTY1ZDdlYmU5OTZlY2QzMmQwNzYyYjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwMWYyZWMxNzU5M2MxMDU0ZWI0NjM2N2Q4NDUzZWYyNGExNzNjZTk2YjcxMTdkOTFmOWE2OGQ0NGZlZjhiMDEifQ"
         }
       ]
     },
@@ -409,10 +413,102 @@
           "version": "repo-lines-v1:sha256:dfc669498826f7703f13d89e790f42e3d5a3943f250739019bd8eecd75b3a45c:eyJzZWxlY3RlZExpbmVDb3VudCI6ODMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzNDhlNzQ2YjZlODRmMzFhOTdhNDM4NGVhNTNmZDNlMzBkMWMzOTI3MGViNjMxMmNiMWJjYTVmMzM1OGE2MjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlZTZiMjBkNzQ2Y2UzYTdiNThhMmM5ZmFiMWM5OGVmOTQwZWVkMWNhZmM2NWFlOTc5ZDVmNjYzOTFhZWJjYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_99df39eb2de646b2a23c592856871afa",
+      "statement": "docs/ER_DIAGRAM.md 是当前 schema 的权威转述：它自述依据 src/entities/*.entity.ts 与 src/database/migrations/*（16 个迁移）推导出 18 张表（16 张有实体 + 无实体的 destroy_receipts + TypeORM 簿记表 typeorm_metadata），并声明全库 0 个 FOREIGN KEY、关联全靠代码保证；该结论可与源码复核（迁移中无任何 FOREIGN KEY，16 个实体文件与 16 个迁移一一对上），且 conversations.e2e_pair_key 这类生成列只在迁移里存在、不在 Conversation 实体上，因此这张图是「实体 ∪ 迁移」的并集而非实体清单的翻译。",
+      "evidence": [
+        {
+          "resource": "repo://docs/ER_DIAGRAM.md#L1-L14",
+          "version": "repo-lines-v1:sha256:9a1efd4434549faa79e10ce3327bb501a19c08b4f05b86ac3569f2822512aa37:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmMGM3MWY1ZjNjYjVhYjU5Y2ExYzUxNGIxNjcwNGQwNWVhMGVmYzA1NjIxY2ExNTlkYmRlNjZmZmY3MTIyZDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxM2Y1OWQyYjZlNjRhZmE1M2ZiOWU4MjBmNmU2Yjg1MjEzZDczOTJmZTY1ZDdlYmU5OTZlY2QzMmQwNzYyYjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwMWYyZWMxNzU5M2MxMDU0ZWI0NjM2N2Q4NDUzZWYyNGExNzNjZTk2YjcxMTdkOTFmOWE2OGQ0NGZlZjhiMDEifQ"
+        },
+        {
+          "resource": "repo://docs/ER_DIAGRAM.md#L308-L329",
+          "version": "repo-lines-v1:sha256:bfdf83f80ac5c2619e1443f5f1b8e1a848d35a8d9d4a328258c6182f279f6282:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjNjlmOWE0ZTQ5NDIwZTdhOGFlY2Y5NmIyNzU1Mzk1NjMwNDc0ZGZiZWZlMGVhMzE1NzcyZmY3ZjVkMDlhNjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhODQ4ZDBkZDE5ZDhkYjk4YWYwOGQzZTM0ZmMzZGEyZDBkNGVhZmJlODU5MjNjODFjMGY4YjNjYWMyMWY1ZTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAwMWYyZWMxNzU5M2MxMDU0ZWI0NjM2N2Q4NDUzZWYyNGExNzNjZTk2YjcxMTdkOTFmOWE2OGQ0NGZlZjhiMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/database/migrations/1709000000000-AddDestroyReceipts.ts",
+          "version": "repo-file-v1:sha256:4444f4ec3b3659e096ccd3c96606be932025abaa56014314389da2799e3ddbea"
+        },
+        {
+          "resource": "repo://src/database/migrations/1768200000000-AddSecretChatFields.ts#L36-L60",
+          "version": "repo-lines-v1:sha256:42e1cc4bafe9e1ce57cb1de8189e858c24ee421025cafe3d4f79442b04a2dd56:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxODA3N2FiNDg0MTJjZWZmOWVlNjlhYmRkOGE5YzgwNDdlMjRhNTNkNGRmM2NkODQ3NDc0MWMzNDUxNzFjMDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwZjExOGE3ZGU2YzU2NjAyZjQwMzQ3NzVmZTQzMWVjNjE3ZmU5MGFmZTI2YWM1OTQzNjQyMGFjM2Q1NjZiNmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM0Zjc4OGFiODA4Njk1NTA0NTAzYjFmNjcwOGFjMzg4ZTk1Mzg1N2MxMmNhZjc0NDAwZTVjNTlkYjUxZmI2M2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwNWJkOGRlYWU4ZGQ3MjFiNTljNjE2ZTQ4ODg4Yjk3M2YwYTc5YzkwMDk1MjVjN2ZlNGZhN2UyYTUxNGU2YzIifQ"
+        },
+        {
+          "resource": "repo://src/database/migrations/1768200003000-AddTypeormMetadata.ts#L1-L45",
+          "version": "repo-lines-v1:sha256:b10df5e34e962caa9e6ebf957160a4fbb1db939f2456f60f51c78a87851732a6:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1NTE2YjcxY2M5OTcxNTc2Nzg5YTdlZGQ0NjYwOTUzZmRiNDkwMGYxOGFhYjZmMzhjODU1N2FkMzA2ZTc2ODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5MTcwMDhhZGY3Y2Y3YzgyNDllZWYzYTlhN2NlZWNhMTU2MzBhODE4OTkzNTRmOWY2Yjc2NGE3YWM1MWU4NGQifQ"
+        },
+        {
+          "resource": "repo://src/entities/conversation.entity.ts#L52-L90",
+          "version": "repo-lines-v1:sha256:0bb92fe463638781d3f9a570c28875f3ba51bc13cbbaa0880d9da7729ffb568e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY4NjZkMGY5YjY1NTE4ZWMzODgwYWViMDQ4MTMyNmM4MzBhY2QyNjM2NzVmZWE4N2RhMjk0NGMwNTNlYzIzMjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiY2JkMGMxOTY3Yjc2MmI2ODNhNTA2MDU4YmEyMzJlNGYxMWJkM2NlOTJjZDQzMWViYmVmYmU0ZWMyMGJjODcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1d0d6a3c58e743bc91c06367afc766ba",
+      "statement": "docs/ER_DIAGRAM.md 记录的三态删除语义与源码一致：账号走 app_users.deleted_at 软删除、群走 conversations.dissolved_at 软解散（消息留作审计）、会话行与消息走物理删除（私密会话关闭与焚毁），因此同一个库里「删」有三种语义，按图写清理逻辑前必须先确认是哪一种。",
+      "evidence": [
+        {
+          "resource": "repo://docs/ER_DIAGRAM.md#L10-L14",
+          "version": "repo-lines-v1:sha256:9bb5e10a62d91d0841ae534687a12202c6665f804db86633918cee0a36f55f03:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWQzMjE4NjI3OTk2NGQ5MmUxNDljMTU2NjQ3OGY3N2VhOTM3Y2VkYzI2NjVkNjhkYmI0N2U3OGU5M2Y2YWM3MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEzZjU5ZDJiNmU2NGFmYTUzZmI5ZTgyMGY2ZTZiODUyMTNkNzM5MmZlNjVkN2ViZTk5NmVjZDMyZDA3NjJiMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTI3OTgyYmY2NDU3ODZlMjRkNTE0OTVkZDZmY2UyMjQ2OTg3MzI1ZTc1ZTQ5MWU0M2ZlMmJkYWRhNzk5MDdiNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDAxZjJlYzE3NTkzYzEwNTRlYjQ2MzY3ZDg0NTNlZjI0YTE3M2NlOTZiNzExN2Q5MWY5YTY4ZDQ0ZmVmOGIwMSJ9"
+        },
+        {
+          "resource": "repo://src/entities/app-user.entity.ts#L60-L70",
+          "version": "repo-lines-v1:sha256:e1fd396e92777af499d5bf50745d0e9531c965f820f6f319393daf593e53d6f5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzMmYzZTRjOTNkM2EwZDUyYzkwYzgyNTc4MmMwNGZkNWFiZTMxY2JhZWMzYWI4ZmVmYTQ5ODI4ZTkwYzQ1NzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzNjMzZmUyYjczMjMyNzhlNzc2YjEwMjcxNDk0MjZlMjhiNTRkMjU0YTM5Yzc4MDg0ZDY5MDRmNWZjMjNkNDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1NzZmN2QyNGRhZWRjNTg0ZTk2MGVlYmNhMjVmMmU3YzM2YTVjZWIxYjVkZTI0YWI0YTllYzMwMjgyYTU0ZDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIxNTkxYTY0ZTFjYjIxOGQ5NzMwYTE1NDI1ODZlYTg3ZWI4YzAzMmUxNTZlYjM2OWEyMjE5NGFmNTM4YmMzOGEifQ"
+        },
+        {
+          "resource": "repo://src/entities/conversation.entity.ts#L40-L47",
+          "version": "repo-lines-v1:sha256:0bc0a260b83404946449326cbad77d6a1e96b7ec63a2562408aed72142890036:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmNmMzRiNTAwYjgxMWQ5MjZhYmExNmU0OGE2NGRmNDNkMWMxZmFjZWM3YmEwZTIyZGMxNjIxNDg0YjZlZGU0ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2E1NjI5NTg0M2UyOGNlYmY0YTdmYWQwMDEwNDM1ZDhmOGM4Y2YzY2YzNjljNzNiM2VkNzhhMjA2MDMzNDZjZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGU3OWY5OTYyNjUzNTQzYWFiOGU2ZTYzOTJjNGNiNzBlZGYzNTgyZTEzYjU5NzI2ZTMwZTQ2OTIxOGJkMWM2MCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_478b4cb6cbaf45df9a88990205a8906c",
+      "statement": "AGENTS.md §6 的文档更新义务表未收录 docs/ER_DIAGRAM.md（收录的是 openapi.yaml、docs/websocket-events.md、各 *_DESIGN/专题、MIGRATION_RUNBOOK、DEVICE_UA、E2E_LIFECYCLE、通话文档组与 DEPLOY_HANDOFF），改 schema 时没有流程会提醒刷新这张图，只能靠自查；同时 docs/技术方案.md、docs/详细设计.md、docs/需求分析.md、docs/验收报告.md 都把它当数据依据引用，因此它的「18 张表 / 16 张有实体 / 无数据库外键」是跨文档一致性的锚点。",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L189-L207",
+          "version": "repo-lines-v1:sha256:716297890f0fe98d88bb55acd960b19939fb0d40b9b4424fae31eafcd964b03c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyZWY0ZThjYzhkNTUzMGM0ZGY0NDVmZGI5MWU1NDc1N2Y3MzBkYzExOGRkNjVlMDQ1MDExNmU3NjIxOTY0MDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAwMWYyZWMxNzU5M2MxMDU0ZWI0NjM2N2Q4NDUzZWYyNGExNzNjZTk2YjcxMTdkOTFmOWE2OGQ0NGZlZjhiMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJiMWJjZGYyMmI2MDgyNWRkMDcxNzhmMWI2OTAxYTVjMzNhYzBlOGQxZTViZmQ5Y2Q1MmJkNDA0MGM5MTIyNDAifQ"
+        },
+        {
+          "resource": "repo://docs/%E6%8A%80%E6%9C%AF%E6%96%B9%E6%A1%88.md#L716-L716",
+          "version": "repo-lines-v1:sha256:73a400aa1d0e28b6e8fb17406d7a0642aa39e783acff34da5f8473a4abf78cdf:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzNhNDAwYWExZDBlMjhiNmU4ZmIxNzQwNmQ3YTA2NDJhYTM5ZTc4M2FjZmYzNGRhNWY4NDczYTRhYmY3OGNkZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzNhNDAwYWExZDBlMjhiNmU4ZmIxNzQwNmQ3YTA2NDJhYTM5ZTc4M2FjZmYzNGRhNWY4NDczYTRhYmY3OGNkZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzI3OWE4NmY4ZTQ5ZmNiZDFlMDI2OWYzNjQ4YjZiNDRkYThiN2E5MTFkMWVmZWQ4NzRkNDBjNmNmZWI4NWE4NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmM2ZDRmMmE4N2E3Y2MyZTM1NjI0YjkyZWFlY2EwYzMyOGQ2OWJjMTJjYzA2ZDc3NjYzM2U4ZTMxMzAxNTRiMyJ9"
+        },
+        {
+          "resource": "repo://docs/%E8%AF%A6%E7%BB%86%E8%AE%BE%E8%AE%A1.md#L205-L205",
+          "version": "repo-lines-v1:sha256:e7a332c62e8522170eb0794b7261a41ca49d3c2dc6a35bd6323faba6f5e9aaa6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTdhMzMyYzYyZTg1MjIxNzBlYjA3OTRiNzI2MWE0MWNhNDlkM2MyZGM2YTM1YmQ2MzIzZmFiYTZmNWU5YWFhNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTdhMzMyYzYyZTg1MjIxNzBlYjA3OTRiNzI2MWE0MWNhNDlkM2MyZGM2YTM1YmQ2MzIzZmFiYTZmNWU5YWFhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGIzNmRjZTg5ZTdlMDIzMDdjNmUxZmY3YTQwNWQ0NzNmYzFjN2YxZGM5OGYxMGM1ZjhmY2U1NDkwY2ZlZTk1ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzViODNkMzgxNjNlZjI1MzJkZmJlOWY1NDAwZjg3NjhiYzFlNTgzMTNjMjEyNzA4ODIxNTAzYWU2YWUyMjA4MiJ9"
+        },
+        {
+          "resource": "repo://docs/%E9%AA%8C%E6%94%B6%E6%8A%A5%E5%91%8A.md#L27-L27",
+          "version": "repo-lines-v1:sha256:f296b55dd1ff7b159bff9e56147ea8b78964e43d069900af60f0e0c17c241277:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjI5NmI1NWRkMWZmN2IxNTliZmY5ZTU2MTQ3ZWE4Yjc4OTY0ZTQzZDA2OTkwMGFmNjBmMGUwYzE3YzI0MTI3NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjI5NmI1NWRkMWZmN2IxNTliZmY5ZTU2MTQ3ZWE4Yjc4OTY0ZTQzZDA2OTkwMGFmNjBmMGUwYzE3YzI0MTI3NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGNlNDc5YzZmZjVkNDc0ZTExZTU4MDZhYTEzMzE5YzQyMWJhN2UyNDI1OTg1MDk0NDNhMTUzZjEzOTRjODg2ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzJlMDVmZGNjYjE0NzU1MTg0ZGVjZDQxZTY3NDUxNTI0MGQwZmFlNWZkYWE0N2YwZDJkNTk3NTg2NDljNTI1MyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_05e2bbdd361e423487e6af817c9b04f8",
+      "statement": "V7.2 的 e2e_other_device 已在三处同步，不再算「文档过期」：docs/E2E_SECRET_CHAT.md §6.3.1 给出 JSON 示例与设计要点（挂在对端用户维度而非那条加密会话上、一次批量聚合、前端按其真值一键 POST /conversations/{conversation_id}/e2e-close），docs/详细设计.md 的会话列表返回字段清单已列出该字段，openapi.yaml 的 Conversation schema 也有 e2e_other_device（object + nullable，含 conversation_id/device_id/device_name/device_type/online/last_seen_at）；残留的仅是 GET /conversations 的 description 仍停在 V6.2 未提 V7.2，说明同一份 yaml 内部同样分层——字段是否存在读 schema，设计动机才读 description。",
+      "evidence": [
+        {
+          "resource": "repo://docs/E2E_SECRET_CHAT.md#L409-L437",
+          "version": "repo-lines-v1:sha256:a094e2a2a8cc0bcc7856750ab2b21f7b24de3b804529bab74a42f933555d1c0c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjNjkyNjQ1M2NhZjM1MWI4YmU2NjQ5ZTBmYTIwY2I3ZmVhZTQyZThlMWQyZWYxYzk3NzZmNjgwZWUyNjUxYjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MmQ3MTExMDNkNTBhNDM3ODMwYzZmYmNkMDRmYjRiYWI0OWEwZjgyZjZkMjZkMWM3OTFjNmU4NDg4ZGQwOTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4MDkxOGFjNjQzMDcwNDAzMDA0MzI3OGFiYjE2NzAwMWM2ODM0M2ZjNWEzYWRmN2Y4MmI2MTY5NTI5Yjg0YWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkZTkxOTYyZTYxOGFjMjc4MzhhMzk0MzA0ZmZkZDNkMTY0MmFjM2I1ZjZhNDg0MzEwYWQwMGMxYjUzYzdmNzQifQ"
+        },
+        {
+          "resource": "repo://docs/%E8%AF%A6%E7%BB%86%E8%AE%BE%E8%AE%A1.md#L500-L507",
+          "version": "repo-lines-v1:sha256:cc2b7e66e8f27f6ebc9c94a20752e6c7940573d66a76443f775213828364a574:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2NmOWQwZWUxMWYyMWMzMWFkMWI4ZTY1MGVjMDdlNzU3YWFiYTZmZWFhY2U0MGJlZjY4MGQ5YmE1NWUwMDk5OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTUzYjJiMTA0ZWQ4N2YxNDE0ZmU1ZjYyMWU0MzA1NjZhMWIzYzMzZDRlOTliOThkYmM1MTgwYzVjMDBkNzY5ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjdmNWYyNGY1MmJjNTdjNGI1M2JmNDg4NzA4ZmY5ZjlhYWMwYTlmNzIzODc2MjBlOTgzY2YwYmMzMGU3MTI1MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWU5MjlkMWM4NDAwNzg2ZjVmMjQ5OTg5OTFmYjVmZDBmNTY0MjNlMmNhOWZkNzc0N2FhMTBkN2UxOGVhYTRmZiJ9"
+        },
+        {
+          "resource": "repo://openapi.yaml#L2506-L2530",
+          "version": "repo-lines-v1:sha256:57262a35ed7279d53e75ba5c91780ba75f306d9feb5a40833ed7b9a99d9a2602:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMzMxODkzODlhM2I3MTNkYmQzZTMxYTEwZjMwMTBhYzg5ZjFkMGJlMTczMTQ2NjI4NGRiNjZhODc2NDA1NzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczNjdmZDMyYWFkNmY2ZDI5M2JjZGEzMmYzODcxMTcyNDAxM2I2YjYzOGY1NDk0MGNmOTc4Njk4NmFmYzEwMWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiMDc3MDQyZTdmYzA0NDAwMzY1NzkyNjMzYjVkOTM1OGVmMzM0OWYyOTlmY2EwMDI5NmM3N2MzMjBmYWM3NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkZWU5MzY3YjY5ZDUyNmVjNjM5MjVkNWZlMWZhYzM0ZTc1ZmYyMjliZGEwYmE3MjE3NDc2MjU4MGJiYjNhMDQifQ"
+        },
+        {
+          "resource": "repo://openapi.yaml#L6849-L6880",
+          "version": "repo-lines-v1:sha256:483721b9dd1de6b8e4d441297c983e235e98f165acc8616ff93692fa0baa5a2d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0MzQyMzE4Y2ZjMDI1ZWQzODNkMTQ5ZDVmYmFiMjAwMTQ2MDUxZWQ2MDYyM2M3ZGE2NWE0NTZmOGQwOTM4ZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3N2E1Y2Y2YzgzZGI5MzNiZTZjZTA2ZTRlMGMwMzc2ZmExMjc5ZDg0NDUwMmNjMzU1MDQxZGI1ZDFmMTM3ODMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmNWRiMWE1MjdjMGIwODhjNDdiZDI3YjFmZTc3NzEzMDE3MjQ3MjU2NTBiYWZkZDQ0NGY0MWM0ODlhYzNjOTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxYWZlNjIwNDZlNjE2MDZhOTM3MTBiYmVlNzUzOTM1NmQxZjBkY2M0ZjM4OWM2YjE5MTNiYjIzMDNhM2U0ODYifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T05:22:49.699Z"
+    "at": "2026-12-19T13:49:47.487Z"
   }
 }

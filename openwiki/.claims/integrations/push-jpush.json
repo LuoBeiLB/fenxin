@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1b2dda11d33b92291530bab69e95510f54664e5b88f15a1d09ca074af3841ff0",
+  "pageVersion": "sha256:ff66178affc02b141922bbc5f940af0e43685557e57171b0662e71254beb36dd",
   "claims": [
     {
       "id": "claim_b6156ff493684b6781eec09c6d6f0c13",
       "statement": "离线推送是发消息主流程的非阻塞旁路：MessageService.sendMessage 在 WS 广播后用 void 调用 PushService.notifyNewMessage 且不 await，PushService 整体包在 try/catch 内，JpushProvider 在非 2xx 与 fetch 异常时返回 false 而不抛错，因此推送慢或失败不会影响发消息。",
       "evidence": [
         {
-          "resource": "repo://src/modules/message/message.service.ts#L364-L376",
+          "resource": "repo://src/modules/message/message.service.ts#L366-L378",
           "version": "repo-lines-v1:sha256:37b5c902918cae37f0e4294f6f8875aef4e2da3b393aa8737f214a6f49d12854:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0ZTQyMDhjZDZmZmI4YzRhMzU0N2IyZjU0YWRhMTk5NzhjM2YzNjVlNzhmOTUwMmVmNTE0NWNkZDJhYTg1NDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiYWRmNjU3MWVjMjU3OWFhYjVkZDE0M2UyY2MzOGYxY2NiOTY2MGY2M2M3NGY0ODcyZWY4YjMwODc0OTM4NzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIxYjIwODk2NmQ3OTk3MTU4Nzc5MmNkZDRlZDMwMmIwMGU4MTdkYzAyYTg4YTYyMDIzNDZjNTM2ZTNiZDFjNTcifQ"
         },
         {
@@ -29,7 +29,7 @@
       "statement": "私密会话（conv.e2e_mode === 1）的消息完全不做离线推送，因为 alias=userId 的投递会通知该用户的所有设备，等于向未绑定设备泄露「存在一条加密消息」，破坏私密会话的设备级隔离。",
       "evidence": [
         {
-          "resource": "repo://src/modules/message/message.service.ts#L367-L377",
+          "resource": "repo://src/modules/message/message.service.ts#L369-L379",
           "version": "repo-lines-v1:sha256:d51207bd95c110658394ac978035a35def4e93961112ca927ac086f5f76382e9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0YTMyMjVhODQwMTIxNmQxYWFjZjMxZWQxZjRlNWJhM2RhODMxMDI4OWVhNTU4YWFmNGQyMWFkN2MwNzIxZDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3OTNhMzMzYzBlMjQ0ZDQ1Yjg4NjFkNTNjZmI4Yjk4ZDEyYTdjYmI5YWU3Y2I0YzZlMjI2MGE2MjRjMzNiZGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQwM2Q1YzQ4NGRiZWY5MTQ2ZGJmMTJhZWUwNzYyMGJjMjA1NmNhZjcwYzkzZThkYjlhZTY0Y2NhYTNkMzRjMWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1OTJjNWNiMmJjNDQ2NzRmNWYxOTcwZmQ1OTU1NmJlNWYxN2U4MzhiNGRiNTEzMzQ5MmZiMDFiMmMwODA1NjMifQ"
         }
       ]
@@ -120,7 +120,7 @@
     },
     {
       "id": "claim_5eb7b7808403457696a00e40545f53c6",
-      "statement": "推送内容脱敏是红线且由 PushService.buildContent 单点决定：焚毁消息（burn_ttl_seconds != null）正文恒为「你有一条阅后即焚消息」、加密消息恒为「你有一条加密消息」、附件类只给「[图片]/[语音]/[视频]/[文件] 发送者名」不带文件名、文本类为「发送者：前 30 字」；标题取会话名，回落到发送者名再回落到「焚信」。焚毁判定先于加密判定。",
+      "statement": "推送内容脱敏是红线且由 PushService.buildContent 单点决定：焚毁消息（burn_ttl_seconds != null）正文恒为「你有一条阅后即焚消息」、加密消息恒为「你有一条加密消息」、附件类只给「[图片]/[语音]/[视频]/[文件] 发送者名」不带文件名、其余消息（文本与 type='call' 的通话摘要）走默认分支「发送者：前 30 字」；标题取会话名，回落到发送者名再回落到「焚信」。焚毁判定先于加密判定。",
       "evidence": [
         {
           "resource": "repo://src/modules/push/push.service.ts#L114-L164",
@@ -177,10 +177,86 @@
           "version": "repo-lines-v1:sha256:ac2618761c1f8947cd7718561df5633af85adb28e5c3db34ceb190c90f0be046:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDJjODVkNzFlYWY0NTIyZDdkMWEzMjA0NDliZGNhNzBhMTFlZDJlYjJkOTZiZTc3MWQyN2Q1YWI4ZWFkN2FiOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjc2MTM2ZjI1ZTAxOGZlMTM0MWY1ODAyM2VmOWMzY2U2NGE1NzY5MGFjZGVkYmJjYjdmYzgyMjQyZWExYTdiMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDlmYjcwMjFlZDc2MTkyMDk0YWYzYzc2OTFiYjgyNzMwZTkyMzI5YmE4YTM1OGJkNDE0NjE4YTc5MWRlYzJkNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGIxZDk2ZDQyZmFhMzY4OGVlMzM0YjI3NzlkNzU1NDcwODRkNDVhMTc0ODg0YmY0NmZjMDAyZGM2NmYyYTRiNyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_4a15a740d80c4ed4a51f08fab406be4a",
+      "statement": "通话记录摘要也会进入离线推送链路：CallService.finish 与 CallService.markRejected 都调用 writeRecord，后者通过 MessageService.sendMessage 以 type='call' 写入「语音通话 · 01:23 / 视频通话 · 未接听 / 视频通话 · 已拒接」摘要，因此非私密会话中每通电话结束、被拒接或未接听都会给当时离线的对端产生一条推送；私密会话因 sendMessage 中 e2e_mode !== 1 的门控而仍然整条跳过。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/call/call.service.ts#L446-L498",
+          "version": "repo-lines-v1:sha256:b2c5026ab64cf6a6966f113b4ad2e68874459160fd3aa7655311b16119948013:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNkNzMxOWFiOTI1NjQ1YmUxNTI4Zjk1YTI1OGVlMmJmYmUxY2JlMGExYmM3MGM5ZjEzYjQ1OWQxMmRkZDdkZmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1ZDYyYmNkZmYwMjY0YjNlNTA0ZDExYjZhYmNhNWNiMGJlNDhmMjA4YjM4ZjBjYjNhYzZjZDEzODE2OWJhZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxYzhiYzExNWU4YjlmYWVmMzYyZmJjYjA0NWNiN2U3ZTk1OTNkZGIzMmYzNzZjODVhNDVkOWE2YjA5NThjMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkM2FiZDBhMjE4N2I2MzVjMThmNDgzMDA5NjZhYWFmNDg0OTU4ZjM5MjYyMTUwN2JjZTgwZGVmMDdkY2FiYmEifQ"
+        },
+        {
+          "resource": "repo://src/modules/call/call.service.ts#L503-L525",
+          "version": "repo-lines-v1:sha256:7b171f264238d800c875fc22cb8563733cda6349f80e1901b16652f701e0560f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5MjZhYmI4ZGE0MTk1NTRjNGQ3MTRhZGNjYWI2YTJiZTAxZGNhNTY3OGZhMzVhMjc1NjJhOTJiMjYzNTRiMzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkZjc1OTU2ZGYyMWY4MGE5NzZiNDQyNTU0OWI4M2IwZTdmMTYzZTNjNmMyYzhjNjQzNGE0MTVhNzUwZjg2ZmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ1NTlkN2E2MzdiYWNhYWVlNjdkOTJiZWYyYTc1NmE0MTMyMmQwNjM2NDk0MDljZjM0MWY4YjFhM2VmZWZlNzUifQ"
+        },
+        {
+          "resource": "repo://src/modules/message/message.service.ts#L364-L377",
+          "version": "repo-lines-v1:sha256:940f308a08b677fba1c22ea5d28848e042e37252e0e4b0288e831fbc58b341d1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwNjU3ZDIwZDY1ZGQzMWY4ZjllOTRkZjc0YTQ1OWI5NmZjNjNmOWI2MzNkNTE3YmZmZGQ3MDdhZTJhNTU3OTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxOTY3Yzg3MjZiODc5NDgwODI0ODk1ODVhYTEyNDRiZjY1OTM3NDI3NjQ2Mjg2MWZkNTIzOWRlZmQyYjI4N2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0MTk1ZTMxZmVlZDIyNmE0MzBmNGU4ZDdkOTM4ZDQxNDFkMmQyZDg4M2NiMmMwYzdjZjMzYzgyN2Q2ZDI2ZjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_08354dcbfa674d5790dc339affc0b74a",
+      "statement": "buildContent 的 switch 只处理 image/voice/video/file，没有 call 分支，因此通话摘要落入默认分支；而摘要本身短于 30 字截断阈值，主叫展示名 + 通话类型 + 时长或未接听/已拒接状态会完整出现在锁屏与极光请求体里。docs/PUSH_JPUSH.md 的正文规范表与 push.service.spec.ts 的脱敏用例都未覆盖 type='call'，所以这处暴露面没有测试或文档兜底。",
+      "evidence": [
+        {
+          "resource": "repo://docs/PUSH_JPUSH.md#L598-L617",
+          "version": "repo-lines-v1:sha256:7a0bb2bd1c9c82175046a7ac80f57da7a387df338cbcadda48eae40cbf3043f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MmQ3MTExMDNkNTBhNDM3ODMwYzZmYmNkMDRmYjRiYWI0OWEwZjgyZjZkMjZkMWM3OTFjNmU4NDg4ZGQwOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MmQ3MTExMDNkNTBhNDM3ODMwYzZmYmNkMDRmYjRiYWI0OWEwZjgyZjZkMjZkMWM3OTFjNmU4NDg4ZGQwOTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1MTE0OTc3OGE5MTM3NzQ2MTdjM2M0MDVkZTE0ZDRmYzJkZjJhMmE2Yjk4ODI5NjcyZTJkYzM2YzJmOWRhZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkN2E4NzcyNjNkZDcyODI4OWIyOWNkMzQ0ODViMDJkNjE5MjQzMzRkZDczZjFlYjk2MWZjODBkZWI0OWNiOTIifQ"
+        },
+        {
+          "resource": "repo://src/entities/message.entity.ts#L3-L3",
+          "version": "repo-lines-v1:sha256:fdfc75ae0cac2e5fd2a097f4fc3aabda15f2ff8ddd3780e98e1ebd823c1fe96e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmRmYzc1YWUwY2FjMmU1ZmQyYTA5N2Y0ZmMzYWFiZGExNWYyZmY4ZGRkMzc4MGU5OGUxZWJkODIzYzFmZTk2ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmRmYzc1YWUwY2FjMmU1ZmQyYTA5N2Y0ZmMzYWFiZGExNWYyZmY4ZGRkMzc4MGU5OGUxZWJkODIzYzFmZTk2ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDFjNWE3ZWJiMDI0ZGJkMzBjY2RjYmVjMDZhMmZjOWVjNDg1ZGUxN2QxNmMwMzgzNWRmODRiODZjZTk4ZGUyOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODZkMGE2YjFjNDIyZWUxYWY5MTVmNTE2YjkxMjllODZiOWRiNDdkMzFkYTQ0NjI4ZWRiNjZhY2YyYzRkOTc4MSJ9"
+        },
+        {
+          "resource": "repo://src/modules/push/push.service.ts#L145-L164",
+          "version": "repo-lines-v1:sha256:b3efb11431e3fc84c40ffe345dd8d654ab571579a2f650b889b2a1b503bb9512:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzNDVhNjVmZDM0ZWYzN2Q1NzdmNTIzY2ZkZWMzMzJjZmI5YjYxYTQ1ZDk3Yjk5NTZmNjRjYWQ4YTBiYjk3MjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3NjBiNzc3MWM4YmNmMTQ0NGQwNDU0YTQwZTg1ZTAxYmNiZWI2ZjkwOWM3NWIyMDQ3M2NhNmI0NTg4Yjc0YWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        },
+        {
+          "resource": "repo://test/modules/push/push.service.spec.ts#L74-L123",
+          "version": "repo-lines-v1:sha256:21a029d2d3ac115edf44a126c0579cdf63afed47115de6d1a861dbe7a40bebd7:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxYzlmMWQ5YjlkYWRjNzNjODQ3MWQwYjk0ZTA5NDkzY2JiN2Y3NWI4ZGY4MWI5ZjZmZmM0MGY2MjhlZTFhODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkOThhNWM0YTIxMWM4MmIxMzQzM2VkMDEyYzg1N2JiZDlmNDNiZjQ5MjQ4MzY4NDYxMmY3ODY5NGIzZjdiMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3MmRlOWNiYTg4NWI1NjA0MzY0YWQzMDc0ZmVkM2JkZjlkZTNlMmQwMTkzYWJmZmRmOTEyOTQxNTBlNWRiZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5MTc5MDdiMDMzM2UwYzlmNTExODgzMmI1ZjZkODRiODhiZTFiNWFmOGZlNzcxY2RmN2YwMjNlNjA1YjMzMzYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3a934e6eedab47889961f10db592a57b",
+      "statement": "devices.is_online 的第二个业务读方是 CallService.pickCalleeDevice：普通会话按 is_online = 1 选对端最近活跃设备，选不到就抛 409 CALL_PEER_OFFLINE；显式 to_device_id 与私密会话绑定设备分支也用 !dev.is_online 拒绝并返回「对方设备当前不在线」。因此 is_online 判错同时损害推送与通话可达性——该在线被置 false 会让通话直接被拒，而残留的 is_online = 1 会让主叫打通一台收不到 call:incoming 的设备。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/call/call.service.ts#L194-L244",
+          "version": "repo-lines-v1:sha256:0a8ecf2ee49f2da6c6ca769aa33b607ec59e70ebd14597ffcf3953e0bd0569a0:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5YWIzOTZhZmUzYTBmZDMxODhjOGExMjc1ZTljYzQxYmZjMzY4N2MzYzU4NDhiN2IxYWViNDMzMjA0M2RkMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5YmU1MzAwNzg2ZjQ3MGEzNmMwNWZkNjBiNDkwMTg5MTk1MGEzMTMwMzVjMjVhOWY2ZGZiMmFiMmViYmJmY2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgwNmRkZjQxNzljYWQzNzEzYTA3MGUxZTI4NjE0YjdhYzhjNmQ1YzBlNGNlNWRhY2EwNDkwZWI2ZDllNjkyYzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwMzc5ZjliMmRjM2ZjNDg2ZjY0N2ZlMjlhNDlmN2U2MzMwMmY1ZmU3N2VlMmYxNTBmMzdhMzdhZjFjNjFjOWUifQ"
+        },
+        {
+          "resource": "repo://src/modules/push/push.service.ts#L95-L112",
+          "version": "repo-lines-v1:sha256:25374eb19000d2dde9936ccea7722d94d6de3510a9d789d7914738f0b733a173:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmMmEyZjk5NmYwOGU2ODBiZDI5MjEzNWE2ZmE0OTc4YmRhMjZlNjAyZDg0ZjMzY2IxZDU5NDc3NWQ0MzA0YjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3ZDg2MzJlNTRlOTI5OGFiYjk1ODcyN2UyZDUxNDA4YWJhZjEzNjYwMzUzNzkxMDE0MGFiZjY1YjMwYWI2MTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1MDZhNjc0OWU5M2JlMzZiMDQ1MmZkNmQzNWI3ZmQ0ZmE2NmQyNzJmOWRiZWEyZTFhNGY1OTViMDc1MDY3YzgifQ"
+        },
+        {
+          "resource": "repo://test/modules/call/call.service.spec.ts#L160-L172",
+          "version": "repo-lines-v1:sha256:267ee435a74360b42a2b515c300b810d91f71d00c1541fd99973cf2fc1a36d7e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyZDExY2FmNDNlOTdlZjM2OWU2YmVlZDFhMjY4YmQwNTgzOGYyOWI5ZGQyNTRiZjY5YmE2NDg4NDE0NzIzNGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkYWZhZDVhMTEzOWZjMjRlY2JkMjM5ODI1ZjFjNjJjNzIzMzdhZjYwYWU1NTFjOTZiNDBhMjZmZGVmNWFjNGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkN2IzZDdhY2FmNzY5MmU3MWNhNGVlMWI1OTE1ZTU5MTI5NGE4ZWE4OWZmNjZiZjYzMjRjZWExNGMwMDdiNzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5OWQ4OWEwODQ0YzEyMDAyYjQyZTJmY2RmODE0ZDgxZDIwZDQyZWNkOTdkY2EwZWMyZTdlN2E2MmM2ZjliMjcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_36818b2109df42d98c96309d78f1b560",
+      "statement": "AuthService 的登录与 heartbeat 都会把设备的 is_online 置为 true，而心跳走 HTTP、不要求 WS 连接；这种 socket_count = 0 但 is_online = 1 的设备只在 last_active_at 超过 ONLINE_TTL_SECONDS（150s）后才会被 PresenceScheduler 清成离线，所以只要客户端持续打心跳就永远被判在线、永远收不到推送。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/auth/auth.service.ts#L109-L140",
+          "version": "repo-lines-v1:sha256:40d4d65d3b30b03e86deda4340a1b1c25dbbbc904ba12bc1145641b0499fd2e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5MDRlODUwZTE4YWY4YzFmNTUwNzQwZDlmZDc1YjU1MGViNmIyYWI1NThiYjhmNjEwY2I5MDU1YjE2Mzk4ZWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1ZTZhNWU2MDFjMjg4NGEwYjE2N2E1NzMxMTg5MGFjNTMxNDAzMDNjOGZiMWM4YTYwMjEzYTdkZTQ1ZDU4N2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRjOTVlZjkxZWY4NTI4OGYxNWU5Mzk3NDQ1MTZhNzQ1NTkwNDdmMzA4ZTM2YmNkYWZmZjk4MWY0YzMyMDM0Y2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMzYzU2ZDJlZDEwOGM2MDBlYjhjZDY1ZDQ0YjYyM2UyNDU4NDdjYjRmM2Q3MzVlMTQ1M2Q4YTJiMmFmYmVmMWQifQ"
+        },
+        {
+          "resource": "repo://src/modules/auth/auth.service.ts#L363-L377",
+          "version": "repo-lines-v1:sha256:78476498b4cccadd12ddc48049b7cc86d02baf1e0e4b69780986aea8a156ae11:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNkZjk5ZDNjOWJjMWE0YTgxNTQ3NDIxZDMzMjEyZGU3MWIyNGI5YzI0MjI0OWMwNjEzYjIwOTNmZDRhMjExMjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRiMDA5NGVlODI3MjFhYjVkYjE4OTU1YmEwMGFlM2RhYTBkMDczYWIwNjZhZmQ2YTFjMWFhY2EyYzIwZDk1YjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1MDcwNTMxN2EzOTVhMTdhOTlmZWQwMDE2NjFiNzFlNzFjOTExYWFhMTIxMzljNTRiMmVkZjYyMWZiMGQ0MWQifQ"
+        },
+        {
+          "resource": "repo://src/modules/auth/presence.scheduler.ts#L37-L50",
+          "version": "repo-lines-v1:sha256:7712851dfa90847c1da96cbd7348cbd32e4aabdeb4e3cf067c6e015c3dcc7d9c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxNTY4MzRiNTFhODQ2NzIyNDA2NWVlODk4Zjg2MGE1ZjY3YTU2ZmM1MWI1NjIyZTY1MmRmODVlNWI1NTJhZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3ZWM2YTkxMGZiMzU0NTRlNTAzMWMyMTc0NTRmYjM2MzNiMjhjMWUxNGNkOGFiZGU1ZmNkNWNiZjcxNjVjZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxOGZlZDZmZmY4NTg5OTcxNjI2ZjBkNzNlNDFiM2NmNzE5ZGE0YTQ1Yzc5MWQ1YzJiNDQxMTE3MmI1ZTBmMjEifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-10T06:51:51.918Z"
+    "at": "2026-12-19T13:49:47.487Z"
   }
 }

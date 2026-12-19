@@ -1,11 +1,11 @@
 ---
 type: overview
 title: Quickstart — 焚信 BurnMsg 后端代码 Wiki 导览
-description: 焚信（BurnMsg）NestJS 后端 wiki 的入口页：本服务是什么、四条不可违反的仓库红线（核心链路不可断、不做向后兼容、schema 只走幂等迁移、DB_SYNC=false），以及按任务类型（改消息、加接口、动表结构、调 WS、查推送、做 V7 通话）分流的阅读地图。
+description: 焚信（BurnMsg）NestJS 后端 wiki 的入口页：本服务是什么、五条不可违反的仓库红线（核心链路不可断、不做向后兼容、schema 只走幂等迁移、DB_SYNC=false、删设备前必须先回收私密会话与通话）、证据优先级，以及按任务（改消息、加接口、动表、调 WS、查推送、私密会话、通话、部署、测试）分流的阅读地图。
 tags: [quickstart, orientation, invariants, navigation, nestjs, burnmsg, calls]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T05:22:49.699Z
+    at: 2026-12-19T13:49:47.487Z
 sources:
   - id: openwiki-source-5f5b95b3d6a215fa02ceb945
     resource: repo://.env.example
@@ -13,6 +13,8 @@ sources:
     resource: repo://AGENTS.md
   - id: openwiki-source-b79fbbd921df689b4bbdc82f
     resource: repo://docker-compose.yml
+  - id: openwiki-source-fc283225a65b356b2a30a8bd
+    resource: repo://docs/ER_DIAGRAM.md
   - id: openwiki-source-61e4a7ebebd58424d9453a8a
     resource: repo://docs/websocket-events.md
   - id: openwiki-source-827e7e3d0b1e5569b0a4c3da
@@ -39,6 +41,8 @@ sources:
     resource: repo://src/database/seed.service.ts
   - id: openwiki-source-d4189bbeecb62806cb297b5a
     resource: repo://src/main.ts
+  - id: openwiki-source-642fa756087803386d459712
+    resource: repo://src/modules/account/account.service.ts
   - id: openwiki-source-0b8174028dbe5d5c051e8686
     resource: repo://src/modules/admin/admin-message.service.ts
   - id: openwiki-source-2158d263fb4ad3ca9a43283e
@@ -51,6 +55,8 @@ sources:
     resource: repo://src/modules/call/call.service.ts
   - id: openwiki-source-c34a6d1fbba74a443ee6112f
     resource: repo://src/modules/call/turn.service.ts
+  - id: openwiki-source-a7de1fad895495e358b88462
+    resource: repo://src/modules/conversation/conversation.service.ts
   - id: openwiki-source-3c8f1a9f2ef40d8edbec1e87
     resource: repo://src/modules/e2e/e2e.service.ts
   - id: openwiki-source-bfd70ba958cc4ad8a6a63901
@@ -63,7 +69,9 @@ sources:
     resource: repo://src/modules/message/message.service.ts
   - id: openwiki-source-9cf9d00fd090429c1467fac9
     resource: repo://test/jest.setup.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
+  - id: openwiki-source-edf6bb1282a7491be8dce4cc
+    resource: repo://test/modules/secret-chat/device-cleanup.spec.ts
+generated: { by: "openwiki/0.9.0", at: "2026-12-19T13:49:47.487Z" }
 ---
 
 # Quickstart — 焚信 BurnMsg 后端代码 Wiki 导览
@@ -74,9 +82,9 @@ V7.0 加入的 1:1 语音/视频通话也没有改变这个形态：媒体流走
 
 本页只做两件事：把**红线**讲清楚，然后给一张**按任务分流**的地图。
 
-## 四条红线
+## 五条红线
 
-这四条不是风格建议，而是仓库里被反复写进 `AGENTS.md`、迁移文件与代码注释的约束。违反其中任何一条，改动的性质就从「功能变更」变成「事故候选」。
+这五条不是风格建议，而是仓库里被反复写进 `AGENTS.md`、迁移文件与代码注释的约束。违反其中任何一条，改动的性质就从「功能变更」变成「事故候选」。
 
 ### ① 核心链路永远不能断
 
@@ -98,7 +106,18 @@ V7.0 加入的 1:1 语音/视频通话也没有改变这个形态：媒体流走
 
 同步模式会与迁移抢改表，并实测删掉迁移创建的索引（含 `messages` 全文索引）与生成列 `conversations.e2e_pair_key`。首次建库可以临时打开，建完立刻关掉；`main.ts` 在检测到 `DB_SYNC=true` 时会打印显眼警告但**不退出**，所以启动成功不代表配置正确 —— 这一层没有自动保护。
 
-> 证据优先级：源码 > 测试 > `AGENTS.md` 规则 > `openapi.yaml` > `docs/` 设计文档 > 本 wiki。`docs/` 是权威的设计记录（协议、迁移 runbook、部署交接、通话加密封装都写在那里），但它随时落后于源码；两者冲突时，**以源码与测试为准**。完整的过期声明清单与判别方法见 [知识分层与可靠度](testing/knowledge-map.md)。
+### ⑤ 新增任何删设备路径，必须先回收私密会话与通话
+
+`devices` 行是这套系统的「会话终止原语」（JWT 守卫每请求校验设备是否仍存在），因此**删除设备行本身就是最容易漏掉级联的地方**。任何新增或改动的删除路径都必须在 `delete` 设备行**之前**做完两件事：
+
+1. 回收绑在这台设备上的私密会话（`E2eService.closeSecretChatsBoundTo`）—— 不是洁癖而是硬约束：私密会话只对两台绑定设备可见，设备行一删，会话行就变成谁也看不见的僵尸记录，而只要行还在，同一对用户再发起加密会话就会撞上 `E2E_PAIR_EXISTS`；
+2. 结束这台设备上进行中的通话（`CallService.endByDevice`），否则通话会挂在一个已不存在的设备上直到超时。
+
+现状：六条删设备路径（`removeDevice`、`SESSION_POLICY=single` 踢人、`MAX_DEVICES_PER_USER` 超限淘汰、账号停用、账号注销、管理员强制下线）都已补上私密会话回收，但其中**只有 `removeDevice` 同时结束了通话**；此外「失效鉴权缓存」与「删设备公钥」两项也仍未覆盖全部路径。动手前按 [设备与在线状态](concepts/devices-and-presence.md) 的「删除路径的级联矩阵」逐项对照，不要只照抄其中一条路径的实现。
+
+核心链路（①）与删设备级联（⑤）这两条在「登录 / 设备 / 会话」域是重叠的：**删设备删错，用户下次就登不上，或者登上了却永远建不起加密会话。**
+
+> 证据优先级：源码 > 测试 > `AGENTS.md` 规则 > `openapi.yaml` > `docs/` 设计文档 > 本 wiki。`docs/` 是权威的设计记录（协议、迁移 runbook、部署交接、通话加密封装都写在那里），其中 [docs/ER_DIAGRAM.md](../docs/ER_DIAGRAM.md) 是当前生产 schema 的权威转述，但它随时落后于源码；两者冲突时，**以源码与测试为准**。完整的过期声明清单与判别方法见 [知识分层与可靠度](testing/knowledge-map.md)。
 
 ```mermaid
 flowchart TD
@@ -106,12 +125,15 @@ flowchart TD
     B -->|"会"| M["写幂等迁移，DB_SYNC 保持 false — operations/migrations-and-schema.md"]
     B -->|"不会"| C{"落在哪条链上"}
     C -->|"登录 / 设备 / 会话 / 消息"| D["核心链路必过自测 — workflows/"]
+    C -->|"新增或改动删设备路径"| E["删行前先回收私密会话 + 结束通话，逐项对照级联矩阵 — concepts/devices-and-presence.md"]
     C -->|"通话 / 信令 / 媒体"| K["calls 子系统 — 见下文通话分流"]
     C -->|"配置 / 部署"| F["见 operations/"]
     C -->|"对外契约 / WS 事件"| G["同步 openapi.yaml 与 docs/websocket-events.md"]
 ```
 
-红线判定顺序：先看是否动表结构，再看是否落在核心链路上；通话改动两条都要过一遍。
+图：改动按「是否动表结构 → 是否落在核心链路或设备下线路径」两级分流。
+
+红线判定顺序：先看是否动表结构，再看是否落在核心链路上；通话改动与删设备路径的改动这几条都要过一遍。
 
 ## 按任务分流
 
@@ -121,7 +143,7 @@ flowchart TD
 
 - [消息发送与焚毁计时](workflows/message-send-and-burn.md) — `POST /messages` 的完整闸门（成员 / 设备绑定 / 加密三态 / 频道广播 / 提及过滤）、回执扇出、广播体为什么会是马赛克、路由声明顺序陷阱，以及 `type='call'` 这两个例外。
 - [焚毁语义](concepts/burn-semantics.md) — 为什么是「点开才焚」、`destroy_at` 怎么算、ttl 的解析优先级。
-- [两阶段销毁生命周期](workflows/burn-destruction-lifecycle.md) — 定时器标记 → WS 通知 → 客户端确认 → `DestroyService.purge` 唯一真删入口。改删除逻辑前必须先读这一页：仓库里不允许出现第二条物理删除路径。
+- [两阶段销毁生命周期](workflows/burn-destruction-lifecycle.md) — 定时器标记 → WS 通知 → 客户端确认 → `DestroyService.purge` 唯一真删入口。改删除逻辑前必须先读这一页：仓库里不允许出现第二条物理删除路径（管理端的手动焚毁也只做阶段①标记）。
 - [持久化模型](architecture/persistence-model.md) — 墓碑、回执、确认记录的数据形态与支撑它们的索引。
 
 ### 「我要加一个接口」
@@ -136,6 +158,7 @@ flowchart TD
 
 - [数据库迁移](operations/migrations-and-schema.md) — 命名与时间戳约定、`information_schema` 幂等模板、CLI DataSource 与运行时 DataSource 的分工（**应用进程永远不会自己跑迁移**）、生产执行/回滚/验证命令、`DB_SYNC` 事故的自愈方式。
 - [持久化模型](architecture/persistence-model.md) — 实体的字段与关系、每条索引服务哪个查询路径。
+- [docs/ER_DIAGRAM.md](../docs/ER_DIAGRAM.md) — 当前生产 schema 的权威转述：**18 张表**（16 张有实体 + 只有迁移的 `destroy_receipts` + TypeORM 簿记 `typeorm_metadata`）、**0 个数据库级外键**（ER 图上的连线全是逻辑外键，关联靠代码保证）、由 16 个迁移推导，并逐域标注删除策略（会话/消息物理删除、账号软删除、群软解散）。
 
 要点：运行时 `TypeOrmModule` 里没有 `migrations` 数组，所以「重启服务自动补表」不可能发生；生产跑迁移用的是编译产物 `dist/database/data-source.js`，不是 `src/`；历史上误开 `DB_SYNC` 导致索引与生成列丢失后，靠「删 `typeorm_migrations` 记录再 `migration:run`」自愈。
 
@@ -149,15 +172,17 @@ flowchart TD
 ### 「我怀疑推送 / 在线状态不对」
 
 - [离线推送 — 极光](integrations/push-jpush.md) — 启用条件、别名脱敏必须与客户端一致、基于 `is_online` 的仅离线投递、内容脱敏、以及「推送失败绝不影响 REST」的非阻塞契约。
-- [设备与在线状态](concepts/devices-and-presence.md) — `socket_count` 与心跳双轨维护 `is_online`、定时清扫、删除设备如何吊销 token 与私密会话。
+- [设备与在线状态](concepts/devices-and-presence.md) — `socket_count` 与心跳双轨维护 `is_online`、定时清扫、删除设备如何吊销 token 与私密会话，以及那张必须逐项对照的「删除路径的级联矩阵」。
 
 在线状态是推送触发的直接上游：`is_online` 判错 = 该推到的人没推、不该推的人收到推。V7 起它还多了一个消费方 —— 被叫设备选择直接读 `is_online`，离线即 `CALL_PEER_OFFLINE`。改这块时按「心跳 → 清扫任务 → 推送判定 / 通话选设备」的顺序顺着查。
 
 ### 「我在做端到端加密 / 私密会话」
 
-- [私密会话与设备绑定](concepts/secret-chat-device-binding.md) — `e2e_mode` / `e2e_state` 状态机、pending 与 active 的可见性、为什么没有 closed 状态，以及私密会话里只有两台绑定设备能呼叫/接听。
-- [私密会话生命周期](workflows/secret-chat-e2e.md) — request / accept / close 全时序，以及 logout、删设备、pending 过期、僵尸清扫四条清理触发（物理删除前会先强制结束其上进行中的通话）。
+- [私密会话与设备绑定](concepts/secret-chat-device-binding.md) — `e2e_mode` / `e2e_state` 状态机、pending 与 active 的可见性、为什么没有 closed 状态、私密会话里只有两台绑定设备能呼叫/接听，以及会话列表的 `e2e_other_device` 角标（按「对端用户」聚合，无则 `null`）。
+- [私密会话生命周期](workflows/secret-chat-e2e.md) — request / accept / close 全时序，以及 logout、pending 过期、僵尸清扫与**全部六条删设备路径**的清理触发（物理删除前会先强制结束其上进行中的通话），回到列表用 `e2e_other_device.conversation_id` 一键 `e2e-close` 的引导闭环。
 - [设备公钥服务](clients/keys-service.md) — `(user_id, device_id)` 公钥行、base64 padding 归一的用途、对端公钥查询被绑定在同一私密会话内；这里下发的 identity 公钥同时是客户端派生 `call_key` 的输入。
+
+要新增或改动一条「删设备」的代码路径，请直接跳到 [设备与在线状态](concepts/devices-and-presence.md) 的级联矩阵，并按红线⑤逐项作答。
 
 ### 「我要做语音/视频通话、信令或 TURN」
 
@@ -179,8 +204,10 @@ V7.0 的通话不是一个独立的传输系统，而是「HTTP 进、WS 出、�
 
 ### 「我要管理账号 / 群组 / 会话」
 
-- [会话、群组与频道](architecture/conversations-groups-channels.md) — 单聊去重、群只有 owner/member 两种角色（系统管理员可跨群操作）、频道仅群主可发布、以及**群主解散（即焚）与管理员强制解散（留痕）两套语义**。
+- [会话、群组与频道](architecture/conversations-groups-channels.md) — 单聊去重、群只有 owner/member 两种角色（系统管理员可跨群操作）、频道仅群主可发布、**群主解散（即焚）与管理员强制解散（留痕）两套语义**，以及会话列表的字段契约（见下条）。
 - [首次启动与管理端能力](operations/bootstrap-and-admin.md) — 初始管理员 seed 与强制改密、账号开通/导入/停用/软删除级联、公告与反馈、只读的保留策略展示、审计日志。
+
+会话列表这条最容易按旧印象改错：`ConversationService.listMyConversations` 已重写为**固定次数的批量查询**（会话行 → 未读数聚合 → 本页私聊对端成员 → 对端用户资料 → 「我的其他设备上的进行中加密会话」），查询次数与会话数无关，**不再是每个私聊查两次的 N+1**；每行除 `unread_count`、`is_bound_device`、`peer_device_id`、`e2e_expires_at` 外，还带 V7.2 的 `e2e_other_device` 角标（挂在「对端用户」维度上，无则显式 `null`）。字段完整口径与后端 SQL 层的设备可见性过滤见 [会话、群组与频道](architecture/conversations-groups-channels.md) 与 [私密会话与设备绑定](concepts/secret-chat-device-binding.md)。
 
 ### 「我要部署 / 改配置」
 
@@ -191,8 +218,8 @@ V7.0 的通话不是一个独立的传输系统，而是「HTTP 进、WS 出、�
 
 ### 「我要写测试 / 判断文档是否可信」
 
-- [测试策略](testing/test-strategy.md) — 只有一层 Jest + ts-jest 单元测试，全部不连 MySQL，靠替身 repository 撑分支；覆盖率盲区（登录锁定、refresh、心跳、`JwtAuthGuard` 本身）在哪里；必须 `--runInBand` 串行执行。
-- [知识分层与可靠度](testing/knowledge-map.md) — 源码 / 测试 / `AGENTS.md` / `openapi.yaml` / `docs/` 的优先级，以及一批已核实的「文档与源码不一致」实例（含通话文档里的过时默认值）。
+- [测试策略](testing/test-strategy.md) — 只有一层 Jest + ts-jest 单元测试，全部不连 MySQL，靠替身 repository 撑分支；覆盖率盲区（登录锁定、refresh、心跳、`JwtAuthGuard` 本身）在哪里；必须 `--runInBand` 串行执行。`test/modules/secret-chat/device-cleanup.spec.ts` 用调用顺序断言把「先回收私密会话、再删设备行」钉死，改删设备路径时它会先失败。
+- [知识分层与可靠度](testing/knowledge-map.md) — 源码 / 测试 / `AGENTS.md` / `openapi.yaml` / `docs/` 的优先级，以及一批已核实的「文档与源码不一致」实例（含通话文档里的过时默认值），并记录 `docs/ER_DIAGRAM.md` 作为 schema 权威转述的适用范围。
 
 ## 上手命令
 
@@ -211,16 +238,18 @@ node node_modules/typescript/bin/tsc --noEmit
 
 启动后：REST 基址 `http://<host>:9091/api/v1`，Swagger 在 `/api-docs`（需 `SWAGGER_ENABLED=true`），健康检查 `GET /api/v1/health`。首次启动若库中没有任何 admin，`SeedService` 会按 `INITIAL_ADMIN_PHONE` 创建初始管理员并把密码打印到启动日志（仅一次），该账号 `force_change_pwd=true`，只能访问改密白名单内的路由。
 
-只跑通话相关测试：
+只跑某个域的测试：
 
 ```bash
 node node_modules/jest/bin/jest.js --ci --runInBand test/modules/call
+node node_modules/jest/bin/jest.js --ci --runInBand test/modules/secret-chat
 ```
 
 ## 读这一页之后
 
 - 想先建立整体心智模型 → [系统概览](architecture/system-overview.md)
 - 想直接跑一遍真实链路 → [认证与设备会话](workflows/auth-and-device-sessions.md) 起点，再到 [消息发送与焚毁计时](workflows/message-send-and-burn.md)
+- 要动「删设备」这条路径 → [设备与在线状态](concepts/devices-and-presence.md) 的「删除路径的级联矩阵」，先按红线⑤逐项作答
 - 要接通话 → [通话信令与通话记录](workflows/call-signaling.md)，动手前先读 [通话加密边界](concepts/call-encryption-boundary.md)
-- 准备动表 → [数据库迁移](operations/migrations-and-schema.md)，不要从实体文件开始
+- 准备动表 → [数据库迁移](operations/migrations-and-schema.md)，不要从实体文件开始；要看全貌先翻 [docs/ER_DIAGRAM.md](../docs/ER_DIAGRAM.md)
 - 不确定某份文档能不能信 → [知识分层与可靠度](testing/knowledge-map.md)

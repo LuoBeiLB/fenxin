@@ -1,11 +1,11 @@
 ---
 type: workflow
 title: 通话信令工作流 — 1:1 语音/视频的建单、状态迁移与拆除
-description: 1:1 音视频通话的端到端执行路径：7 个 HTTP 信令接口与限流、ringing→active→ended/rejected/missed 状态机及其 409 守卫、发起时的八道有序闸门（会话存在 / 成员 / 未解散 / 仅 1:1 / 私密会话已建立 / 绑定设备 / 被叫设备选择含 V7.1 反向呼叫修复 / 忙线）、5 个 call:* WS 事件的设备房间扇出、每分钟超时清理与设备下线/私密会话关闭两条强制拆除入口，以及结束时落库的 type='call' 摘要消息与错误码词汇表。
+description: 1:1 音视频通话的端到端执行路径：7 个 HTTP 信令接口与限流、ringing→active→ended/rejected/missed 状态机及其 409 守卫、发起时的八道有序闸门（会话存在 / 成员 / 未解散 / 仅 1:1 / 私密会话已建立 / 绑定设备 / 被叫设备选择含 V7.1 反向呼叫修复 / 忙线）、5 个 call:* WS 事件的设备房间扇出、每分钟超时清理与设备下线/私密会话关闭两条强制拆除入口（设备删除路径中只有 AuthService.removeDevice 会调 endByDevice，踢人/超限/停用/管理员强制下线都不拆线），以及结束时落库的 type='call' 摘要消息与错误码词汇表。
 tags: [call-signaling, call-state-machine, ws-events, device-selection, busy-check, cron-cleanup, call-record, error-codes, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T05:22:49.699Z
+    at: 2026-12-19T13:49:47.487Z
 sources:
   - id: openwiki-source-cc0b101db5f3a323263f5adc
     resource: repo://docs/CALL_ENCRYPTION.md
@@ -13,6 +13,10 @@ sources:
     resource: repo://openapi.yaml
   - id: openwiki-source-0b835da2a1363844e36bb071
     resource: repo://src/database/migrations/1768300000000-AddCalls.ts
+  - id: openwiki-source-642fa756087803386d459712
+    resource: repo://src/modules/account/account.service.ts
+  - id: openwiki-source-0b8174028dbe5d5c051e8686
+    resource: repo://src/modules/admin/admin-message.service.ts
   - id: openwiki-source-2158d263fb4ad3ca9a43283e
     resource: repo://src/modules/auth/auth.service.ts
   - id: openwiki-source-e00680ea691cefc47e6be250
@@ -29,9 +33,15 @@ sources:
     resource: repo://src/modules/events/events.types.ts
   - id: openwiki-source-1472414fc0b326cfe44482d9
     resource: repo://src/modules/message/message.service.ts
+  - id: openwiki-source-6f310ef2539c2805ae18251e
+    resource: repo://test/common/auth-cache-invalidation.spec.ts
+  - id: openwiki-source-6f406b7369f6be0a972a45ea
+    resource: repo://test/modules/auth/session-policy.spec.ts
   - id: openwiki-source-62d1e4c91f9ac93591b6e58c
     resource: repo://test/modules/call/call.service.spec.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
+  - id: openwiki-source-943ccaa36af05df4df72b28c
+    resource: repo://test/modules/secret-chat/logout.spec.ts
+generated: { by: "openwiki/0.9.0", at: "2026-12-19T13:49:47.487Z" }
 ---
 
 # 通话信令工作流 — 1:1 语音/视频的建单、状态迁移与拆除
@@ -253,14 +263,14 @@ sequenceDiagram
 | 入口 | 触发者 | 选中范围 | `ringing` 行的终态 | `active` 行的终态 | 失败处理 |
 |---|---|---|---|---|---|
 | `sweepTimeouts()` `@Cron('* * * * *')` | `ScheduleModule`（每分钟） | `state='ringing' AND created_at < now - CALL_RING_TIMEOUT_SECONDS`；`state='active' AND accepted_at < now - CALL_MAX_HOURS`；每桶 `limit(100)` | `missed` + `call:rejected(timeout)` | `ended` + `call:ended(timeout)` | 进程内 `sweeping` 标志防重入，`finally` 复位 |
-| `endByDevice(deviceId)` | `AuthService.removeDevice()`（`logout()` 也经它） | `caller_device_id = d` **或** `callee_device_id = d` 的进行中通话 | `missed` | `ended` | 调用方 `try/catch` + `console.warn` |
+| `endByDevice(deviceId)` | `AuthService.removeDevice()`（**唯一调用点**；`logout()` 也经它） | `caller_device_id = d` **或** `callee_device_id = d` 的进行中通话 | `missed` | `ended` | 调用方 `try/catch` + `console.warn` |
 | `endByConversation(conversationId, reason)` | `E2eService.hardDelete()` 的第 ⓪ 步 | 该会话上的进行中通话 | `missed` | `ended` | 调用方 `try/catch` + `logger.warn` |
 
 三条入口最终都落在同一个 `finish()` 上（`endBy*`）或 `markRejected()`（超时）：前者推 `call:ended` 并写记录，后者推 `call:rejected` 并写记录。返回被结束的通话数，便于调用方日志。
 
 **调用方的 try/catch 不是防御性冗余，而是有意的解耦**：
 
-- `AuthService.removeDevice()` 先删除 `devices` 行，再 `await this.callService.endByDevice(deviceId)`，包在 `try/catch` 里只打 `console.warn`（[auth.service.ts](../../src/modules/auth/auth.service.ts#L281-L290)）。设备下线是用户可见的主流程，通话清理失败绝不能让它 5xx（设备下线 / 退出的完整链路见 [认证与设备会话](./auth-and-device-sessions.md)）。
+- `AuthService.removeDevice()` 先删除 `devices` 行，再 `await this.callService.endByDevice(deviceId)`，包在 `try/catch` 里只打 `console.warn`（[removeDevice](../../src/modules/auth/auth.service.ts#L300-L326)，其中 `endByDevice` 调用在 [#L303-L308](../../src/modules/auth/auth.service.ts#L303-L308)）。设备下线是用户可见的主流程，通话清理失败绝不能让它 5xx（设备下线 / 退出的完整链路见 [认证与设备会话](./auth-and-device-sessions.md)）。
 - `E2eService.hardDelete()` 把 `endByConversation(conversationId, 'session_closed')` 放在**第一步**（删附件、回执、消息之前），同样包在 `try/catch` 里（[e2e.service.ts](../../src/modules/e2e/e2e.service.ts#L627-L632)）。顺序很关键：通话必须先结束（此时会话行还在，记录消息才写得进去），随后 `hardDelete` 的删消息循环会连同刚写下的那条记录一起物理删除——即「私密会话关闭时通话记录不会留存」在实现上是顺序自然的结果（六种关闭触发见 [私密会话生命周期](./secret-chat-e2e.md)）。
 
 拆除链路里两个时序细节值得记住：
@@ -269,6 +279,21 @@ sequenceDiagram
 2. 若设备下线导致 caller 侧的 `caller_device_id` 已从 `devices` 表删除，随后 `writeRecord()` 在私密会话里会因"非绑定设备"被 `MessageService` 拒绝（`E2E_NOT_BOUND_DEVICE`）——这也被 `writeRecord` 自己吞掉了。
 
 `sweepTimeouts` 的单实例局限写在代码注释里：`sweeping` 只是进程内标志，多实例部署需要 Redis 锁；当前 WS 推送同样是进程内的，所以暂时不引入（[call.service.ts](../../src/modules/call/call.service.ts#L400-L444)）。
+
+### 只有 `removeDevice` 会拆线
+
+`endByDevice` 在全仓库只有一个调用点：`AuthService.removeDevice()`（[auth.service.ts](../../src/modules/auth/auth.service.ts#L303-L308)）。其余五条设备删除路径都只回收私密会话并删设备行，**不碰通话**：
+
+| 删除路径 | 实现位置 | 删行前后的动作 | 调 `endByDevice` |
+|---|---|---|---|
+| 用户下线某台设备 `POST /auth/devices/:deviceId/offline` | `AuthService.removeDevice`（[#L300-L326](../../src/modules/auth/auth.service.ts#L300-L326)） | 删行 → `endByDevice` → `closeSecretChatsBoundTo` + 删设备公钥 → 缓存失效 → `device:removed` → 审计 | ✅ |
+| 退出登录 `POST /auth/logout` | `AuthService.logout`（[#L338-L350](../../src/modules/auth/auth.service.ts#L338-L350)） | 先 `closeSecretChatsBoundTo(deviceId, 'logout')`，再委托 `removeDevice` | ✅（经 `removeDevice`） |
+| 单点登录踢人（`SESSION_POLICY=single`） | `applySessionPolicy`（[#L423-L442](../../src/modules/auth/auth.service.ts#L423-L442)） | `closeSecretChatsOf` → 删行 → 缓存失效 → `session:conflict` | ❌ |
+| 设备数超限淘汰（`MAX_DEVICES_PER_USER`） | `applySessionPolicy`（[#L455-L464](../../src/modules/auth/auth.service.ts#L455-L464)） | `closeSecretChatsOf` → 删行 → 缓存失效 → `device:removed` | ❌ |
+| 账号停用 / 注销 | `AccountService.toggleAccountStatus` / `softDeleteAccount`（[#L204-L210](../../src/modules/account/account.service.ts#L204-L210)、[#L236-L240](../../src/modules/account/account.service.ts#L236-L240)） | 逐台 `closeSecretChatsOfUser` → 批量删设备行 → 缓存失效 | ❌ |
+| 管理员强制下线 | `AdminMessageService.forceOfflineDevice`（[#L525-L545](../../src/modules/admin/admin-message.service.ts#L525-L545)） | `closeSecretChatsBoundTo` → 删行 → `device:removed` → 审计 | ❌ |
+
+因此「设备被踢 / 账号被停用时要立刻结束它正在进行的通话」目前只在用户自助下线这一条路径上成立。缺口实际落在**普通会话（`e2e_mode=0`）的通话**上：私密会话里的通话会被 `closeSecretChatsOf` / `closeSecretChatsOfUser` 顺带结束，因为 `closeSecretChatsBoundTo` 只处理 `e2e_mode = 1` 的会话、其 `hardDelete` 第 ⓪ 步正是 `endByConversation(..., 'session_closed')`（[e2e.service.ts](../../src/modules/e2e/e2e.service.ts#L510-L526)）；普通会话没有这个钩子，其中的 `ringing` / `active` 行只能靠 `CALL_RING_TIMEOUT_SECONDS` 振铃超时、`CALL_MAX_HOURS` 超长兜底，或由仍在线的另一端 `hangup` 收尾——期间被踢方收不到 `call:ended`，另一端则卡在一通无人应答（或看似仍在进行）的通话上直到超时。六条路径的完整语义对照见 [设备与在线状态](../concepts/devices-and-presence.md) 与 [认证与设备会话](./auth-and-device-sessions.md)。
 
 ## 结束后的通话记录消息
 
@@ -335,6 +360,7 @@ sequenceDiagram
 - **客户端可自定义 `end_reason`**：`HangupCallDto.reason` 允许传 `session_closed`，服务端不校验调用者身份是否真有资格用这个原因。
 - **跨实例投递**：`call:*` 全部走进程内 socket.io，主被叫落在不同实例时 `call:incoming` 根本到不了对端；多实例上线前必须接 socket.io Redis adapter。
 - **通话事件无离线兜底**：`emitToDevices` 无队列、无推送，主叫在 `call:accepted` 之前掉线就真的收不到，只能靠 `GET /calls/:id` 重新对齐。
+- **拆线只挂在一条删除路径上**：单点登录踢人、超限淘汰、账号停用/注销与管理员强制下线都不调 `endByDevice`（它们只回收私密会话），普通会话上的通话不会收到 `call:ended`，只能等超时兜底。补齐需要把这四条路径都接上 `endByDevice`，代价是登录/账号管理链路要与通话模块共享失败面。
 
 ## 测试锚点
 
@@ -350,3 +376,5 @@ sequenceDiagram
 | 拆除 | 振铃超时 → `missed` + `call:rejected(timeout)` + 「未接听」；`endByDevice` → `peer_offline` 且推双方；`endByConversation` → `session_closed`（`ringing` 行落 `missed`） | [#L349-L421](../../test/modules/call/call.service.spec.ts#L349-L421) |
 
 没被单测覆盖的路径：`sweepTimeouts` 本身（cron 只被间接验证——`expireRinging()` 单独测），`toView()` 的 `duration_seconds` 计算，以及控制器层的限流与路由顺序（`turn-credentials` 先于 `:id`）。改这些地方时没有测试兜底。
+
+另一处只有替身、没有断言的链路是 `removeDevice → endByDevice`：各 auth 相关 spec（[auth-cache-invalidation.spec.ts](../../test/common/auth-cache-invalidation.spec.ts#L89)、[logout.spec.ts](../../test/modules/secret-chat/logout.spec.ts#L49)、[session-policy.spec.ts](../../test/modules/auth/session-policy.spec.ts#L92)）都只注入 `{ endByDevice: jest.fn(async () => 0) }` 让构造函数跑通，从不断言它被调用；`call.service.spec.ts` 只验证 `endByDevice()` 自身的行为。因此把 `endByDevice` 从 `removeDevice` 里删掉、或把它挪到别的位置，回归测试不会告警。

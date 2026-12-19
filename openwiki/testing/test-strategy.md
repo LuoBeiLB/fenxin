@@ -1,11 +1,11 @@
 ---
 type: testing-strategy
-title: 测试策略 — Jest 布局、DB-free 单元测试与验证命令
-description: 本仓 Jest + ts-jest 的组织方式、以替身 repository 与顺序 QueryBuilder 结果为核心的 DB-free 范式、通话信令与 TURN 降级用例的具体写法、构造函数位置参数引发的连锁修改，以及必须 --runInBand 的验证命令与明确的未覆盖边界。
+title: 测试策略 — 单层 Jest 单测、替身风格与覆盖盲区
+description: 本仓只有一层 Jest + ts-jest 单元测试：不连 MySQL / Redis，靠替身 repository、替身 DataSource 与调用次序断言撑起业务分支；说明顺序约束与"查询次数"这类无 DB 验证手法、构造函数位置参数引发的连锁修改，以及必须 --runInBand 的验证命令与明确的未覆盖边界。
 tags: [testing, jest, unit-tests, call-signaling, load-testing]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T05:22:49.699Z
+    at: 2026-12-19T13:49:47.487Z
 sources:
   - id: openwiki-source-6d4b4e707b8d60b6ccfa3425
     resource: repo://.github/workflows/openwiki-update.yml
@@ -25,6 +25,10 @@ sources:
     resource: repo://package.json
   - id: openwiki-source-cae0868f8b7258675a4a2ca7
     resource: repo://src/common/cache/auth-cache.service.ts
+  - id: openwiki-source-642fa756087803386d459712
+    resource: repo://src/modules/account/account.service.ts
+  - id: openwiki-source-0b8174028dbe5d5c051e8686
+    resource: repo://src/modules/admin/admin-message.service.ts
   - id: openwiki-source-2158d263fb4ad3ca9a43283e
     resource: repo://src/modules/auth/auth.service.ts
   - id: openwiki-source-e4cde3030979011109e061e9
@@ -35,6 +39,8 @@ sources:
     resource: repo://src/modules/call/call.service.ts
   - id: openwiki-source-c34a6d1fbba74a443ee6112f
     resource: repo://src/modules/call/turn.service.ts
+  - id: openwiki-source-a7de1fad895495e358b88462
+    resource: repo://src/modules/conversation/conversation.service.ts
   - id: openwiki-source-85fc669a34afd02abda3c40c
     resource: repo://src/modules/message/burn.scheduler.spec.ts
   - id: openwiki-source-06d5b389064f738e08610da3
@@ -71,18 +77,20 @@ sources:
     resource: repo://test/modules/presence/presence.service.spec.ts
   - id: openwiki-source-a3cd4796809f2b6b54a28510
     resource: repo://test/modules/secret-chat/conversation-list.spec.ts
+  - id: openwiki-source-edf6bb1282a7491be8dce4cc
+    resource: repo://test/modules/secret-chat/device-cleanup.spec.ts
   - id: openwiki-source-9650c0c37ad5cdcf1438bc12
     resource: repo://test/modules/secret-chat/e2e.service.spec.ts
   - id: openwiki-source-943ccaa36af05df4df72b28c
     resource: repo://test/modules/secret-chat/logout.spec.ts
   - id: openwiki-source-98d5ddb014a0fd4d678f6f2a
     resource: repo://tsconfig.json
-generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-19T13:49:47.487Z" }
 ---
 
 # 测试策略
 
-本仓库只有一层自动化测试：**Jest + ts-jest 的单元测试**，全部不连 MySQL / Redis，靠替身 repository 与替身 `DataSource` 撑起业务分支。当前 33 个 spec 文件——`test/` 下 29 个按域分目录，`src/` 下 4 个与被测文件同目录。端到端与性能验证不落在 Jest 里，而是放在 `loadtest/` 下的 k6 脚本由人工执行。理解这条分工，是判断"某个改动应该用什么证明它没坏"的前提。
+本仓库只有一层自动化测试：**Jest + ts-jest 的单元测试**，全部不连 MySQL / Redis，靠替身 repository 与替身 `DataSource` 撑起业务分支。当前 34 个 spec 文件——`test/` 下 30 个按域分目录，`src/` 下 4 个与被测文件同目录。端到端与性能验证不落在 Jest 里，而是放在 `loadtest/` 下的 k6 脚本由人工执行。理解这条分工，是判断"某个改动应该用什么证明它没坏"的前提。
 
 ## 分层与职责分工
 
@@ -212,6 +220,37 @@ stateDiagram-v2
 - **配了 TURN** → `username` 形如 `<未来时间戳>:<userId>`，`credential` 由 `crypto.createHmac('sha1', secret).update(username).digest('base64')` 在用例内**重算一遍**再比较——即把与 coturn `use-auth-secret` 的一致性写成了可执行断言，而不是注释。
 - **缺 secret** → 视为未启用（`turn_enabled=false`、`credential=null`、`enabled()===false`），不报 503；`enabled()` 只在 secret 与地址都齐时为 `true`。
 
+### 顺序断言：先回收会话、再删设备（`device-cleanup.spec.ts`）
+
+[`test/modules/secret-chat/device-cleanup.spec.ts`](../../test/modules/secret-chat/device-cleanup.spec.ts)（4 条）是这套范式里唯一**用 Jest 调用顺序锁时序**的样本。它保护的不变量来自私密会话的可见性设计：会话只对绑定设备可见，设备记录一旦删除，会话行虽然还在，客户端却永远看不到它，而同一对用户再发起加密会话会撞上 `E2E_PAIR_EXISTS`。因此任何删设备的路径都必须先调 `e2eService.closeSecretChatsBoundTo(deviceId, 'device_removed')`，再删设备行。
+
+四条用例分别钉住三条管理/账号路径与一条负例：
+
+1. **管理员强制下线**：`new AdminMessageService(dataSource, events, audit, e2e)`（4 参，e2e 在最后）。断言 `closeSecretChatsBoundTo` 收到 `('dev-1', 'device_removed')` —— trigger 文案也是契约，写错就会让审计/通知口径漂移；`deviceRepo.delete` 收到 `{ id: 'dev-1' }`。
+2. **停用账号**：`new AccountService(dataSource, audit, authCache, groupService, e2e)`（5 参，e2e 在最后）。替身 `deviceRepo.find` 回两台设备，断言 `closeSecretChatsBoundTo` 被调 2 次且分别带上 `dev-1` / `dev-2`——因为 `closeSecretChatsOfUser` 是"先 `Device.find({ where: { user_id }, select: ['id'] })`，再逐台 close"的循环；随后才是 `delete({ user_id })`。
+3. **启用账号（负例）**：`toggleAccountStatus(USER, 'active', ...)` 时 `closeSecretChatsBoundTo` 与 `deviceRepo.delete` **都不得被调用**。这条防止把"改 status"写成"顺手清空设备"——启用账号并不吊销任何 token，删设备只属于停用/注销两条路径。
+4. **注销账号**：`softDeleteAccount` 同样先回收再删设备，并与第 1 条共用同一套顺序断言。
+
+顺序断言用的是 Jest 的全局递增调用序号，而不是断言调用次数：
+
+```ts
+const closeOrder = e2e.closeSecretChatsBoundTo.mock.invocationCallOrder[0];
+const deleteOrder = deviceRepo.delete.mock.invocationCallOrder[0];
+expect(closeOrder).toBeLessThan(deleteOrder);
+```
+
+关键点在于 `toHaveBeenCalledWith` 只能证明"调过"。如果实现被改成先 `delete` 再 `close`，僵尸会话照样产生，而只断言"调过"的用例仍然全绿；`invocationCallOrder` 是跨 mock 可比的全局序号，才能直接表达"在删之前"。同一族断言在其它 spec 里也有呼应：`session-policy.spec.ts` 的 `single` 分支（踢两台 → close×2 + delete×2）与设备数上限分支（只对该被淘汰的那台 close 恰好 1 次），以及 `logout.spec.ts` 里 trigger 换成 `'logout'` 且"关闭抛错不阻塞退出"。
+
+### 没有数据库怎么验证查询次数（`conversation-list.spec.ts`）
+
+[`test/modules/secret-chat/conversation-list.spec.ts`](../../test/modules/secret-chat/conversation-list.spec.ts) 的 V7.2 断言回答一个只有 DB 才能"看见"的问题：会话列表有没有 N+1。既然没有 MySQL、没有 query log 也没有 `EXPLAIN`，唯一可用的证据就是**替身 repo 上的调用计数与调用形状**。手法有三层：
+
+- **按序号分流两次 `createQueryBuilder`**：`ConversationService.listMyConversations` 会调两次 `Conversation` 的 QueryBuilder（第 1 次取会话行并带设备可见性过滤，第 2 次是 `loadOtherDeviceSecretChats` 查"我在其他设备上的进行中加密会话"）。替身用一个自增 `call` 计数器决定返回 `conversations` 还是 `otherDeviceConvs`，所以"列表本身"和"角标查询"不会互相串味。
+- **按 `where` 形状分流同一 repo 的多次 `find`**：`memberRepo.find` 里用 `typeof arg?.where?.user_id === 'string'` 区分第 1 次 `memberships` 查询（`{ where: { user_id } }`）与本页私聊对端批量查询（源码里是 `{ where: { conversation_id: In(...), user_id: Not(userId) } }`）——`Not()` 后 `where.user_id` 不再是字符串，分流条件正好对应源码入参。
+- **断言调用次数**：两个私聊会话时 `memberRepo.find` 恰好 2 次（1 次 memberships + 1 次对端批量）、`userRepo.find` 恰好 1 次、`userRepo.findOne` **从未被调用**。会话数从 1 增到 2 而查询次数不变，就是 N+1 的回归锁：一旦有人退回"每个私聊各查成员 + 各查用户"，`userRepo.findOne` 会被调 2 次，`not.toHaveBeenCalled()` 立刻红。
+
+同文件另有三条 V7.2 语义断言：命中时 `e2e_other_device` 挂在对端所在的会话行上，字段为 `{ conversation_id, device_id, device_name, device_type, online, last_seen_at }`（后两个来自 `Device.find` 的替身结果）；没有其他设备上的会话 → `null`；群会话没有对端 `user`，该字段恒为 `null`。要注意这类替身的代价：按调用次数分流的写法很脆，新增一次 `find` 就会让计数断言失败（这是期望行为，说明查询数变了），改源码的 `where` 形状时必须同步改分流条件，否则替身会悄悄走错分支。文件里也保留了 B2 的三条旧断言（pending 返回 `e2e_expires_at = created_at + 7 天`、active 为 `null` 但带 `is_bound_device` / `peer_device_id`、非绑定设备视角下 `peer_device_id` 指向发起端），其中一条注释明确写了"真实过滤在 SQL 里……这里只校验返回字段的计算"——即 SQL 层的可见性过滤本身在单测里**不会被执行**，见下文盲区。
+
 ## 时间与 TTL 的处理
 
 到期类逻辑（鉴权缓存 TTL、焚毁倒计时窗口、通话时长）通过几招保持确定性：
@@ -239,12 +278,12 @@ stateDiagram-v2
 - 加密字段的**全填或全不填**强校验：只填 1 个或 2 个加密字段一律 `BadRequestException`，全填时 `content` 被强制占位为 `[加密消息]`。
 - 马赛克语义：未 reveal 前列表不下发内容、`is_blurred=true` 但 `mentions` 仍保留（"有人@我"提醒不受马赛克影响）。
 - 两阶段销毁：`BurnScheduler` 只做标记（`is_destroyed=1` + `destroyed_at` + `destroy_reason`）绝不 `DELETE`；`DestroyService.purge` 是唯一的物理删除入口，且只接受已标记的消息，重复调用直接返回 `false`。
-- 私密会话生命周期：发起 / 接受 / 拒绝 / 关闭的状态机与"关闭即物理删除"，以及退出登录时兜底关闭该设备绑定的加密会话（关会话抛错也不能阻塞退出）。
+- 私密会话生命周期：发起 / 接受 / 拒绝 / 关闭的状态机与"关闭即物理删除"，以及退出登录时兜底关闭该设备绑定的加密会话（关会话抛错也不能阻塞退出）；凡是删设备的地方（管理员强制下线、停用账号、注销账号、`SESSION_POLICY=single` 踢旧设备、设备数上限淘汰）都必须先按 `device_removed` 回收该设备绑定的加密会话，且**顺序在删设备之前**，而启用账号这类不吊销 token 的操作则两者都不得发生。
 - 通话信令的准入：非成员 403、群聊 400、私密会话未建立 409、非绑定设备 `CALL_NOT_BOUND_DEVICE`、对方离线 `CALL_PEER_OFFLINE`、双方或同会话已有进行中通话 `CALL_BUSY`；只有被叫**那一台**设备能 `accept` / `reject`。
 - 离线推送红线：焚毁消息与加密消息的推送正文**不含任何内容**；在线用户不推、发送者本人不推；推送失败不影响主流程。
 - 守卫与拦截器的边角：无 `@Roles` / `@Roles([])` 放行、`user` 缺失时抛 `ForbiddenException`；`TransformInterceptor` 对 `undefined` 输出 `data: null` 而不吞字段。
 
-也有若干**回归型**用例，直接对应历史上出过的问题：FULLTEXT 索引缺失（MySQL 1191）时降级 `LIKE` 而不是 500；pending 私密会话必须返回 `e2e_expires_at`；WS 断连时 `socket_count` 归 0 立即置离线（用 `GREATEST` 防负数，并以 `socket_count = 0 AND is_online = 1` 双守卫避免多标签页误判）；私密会话反向呼叫必须由"另一台绑定设备"接听。这类用例的注释通常会写明"为什么需要这条"。
+也有若干**回归型**用例，直接对应历史上出过的问题：FULLTEXT 索引缺失（MySQL 1191）时降级 `LIKE` 而不是 500；pending 私密会话必须返回 `e2e_expires_at`；WS 断连时 `socket_count` 归 0 立即置离线（用 `GREATEST` 防负数，并以 `socket_count = 0 AND is_online = 1` 双守卫避免多标签页误判）；私密会话反向呼叫必须由"另一台绑定设备"接听；会话列表的 `e2e_other_device` 角标按"对端用户"维度聚合、私聊对端必须批量查询（查询数与会话数无关，见上一节）；设备行被删除前必须先把绑在其上的加密会话回收掉（否则留下不可见又阻断新会话的僵尸行）。这类用例的注释通常会写明"为什么需要这条"。
 
 ## 位置参数构造带来的连锁修改
 
@@ -261,7 +300,16 @@ new AuthService(
 
 代价是 `test/common/auth-cache-invalidation.spec.ts`、`test/modules/auth/auth.service.spec.ts`、`test/modules/auth/burn-preference.spec.ts`、`test/modules/auth/session-policy.spec.ts`、`test/modules/secret-chat/logout.spec.ts` 五个 spec 都要补最后两位，且补的必须是**无副作用**的空实现：`{ deleteDeviceKeyByDeviceId: jest.fn() }`、`{ closeSecretChatsBoundTo: jest.fn(), listMine: jest.fn(async () => []) }`、`{ endByDevice: jest.fn(async () => 0) }`。同理 `E2eService` 的第 4 参是 `{ endByConversation: jest.fn(async () => 0) }`（会话关闭时先结束其上的通话），`CallService` 三参依次是 `dataSource` / `events` / `messageService`。
 
-代价不止"编译不过"：如果空实现返回值类型不对（例如 `endByDevice` 忘记返回 `0` 而是 `undefined`），`logout` 的返回值断言会以"看起来像业务 bug"的方式失败。改构造函数时要么保持既有参数位置不变，要么一次性更新所有 `new ...` 调用点；`test/modules/secret-chat/logout.spec.ts` 的头部注释直接把"关会话抛错不阻塞退出"写成用例，正是为了让这个兜底逻辑在签名漂移后仍然被验证。
+另外两个同样按位置注入 e2e 依赖的服务，在 spec 里也要按位补齐：
+
+```ts
+new AccountService(dataSource, audit, authCache, groupService, e2eService)  // 5 参，e2e 最后
+new AdminMessageService(dataSource, events, audit, e2eService)              // 4 参，e2e 最后
+```
+
+`AccountService` 的调用点在 `test/modules/secret-chat/device-cleanup.spec.ts`（三处）与 `test/common/auth-cache-invalidation.spec.ts`，`AdminMessageService` 的调用点在 `device-cleanup.spec.ts`（管理员强制下线用例）——这两处替身清单里 e2e 只需要 `{ closeSecretChatsBoundTo: jest.fn(async () => …) }`，因为被测路径只用到这一个方法。
+
+代价不止"编译不过"，而恰恰在于**有些错编译不出来**：参数**数量**不对 tsc 会拦（`Expected 8 arguments, but got 7`），但**位置错位不会报错**——所有替身都写成 `as any`，把 `e2eService` 与 `audit`、`keysService` 与 `callService` 互换位置照样能过 `tsc --noEmit`，只会在运行期以 `TypeError: xxx is not a function` 或一句莫名其妙的断言失败出现。同样地，空实现的**返回值类型**错了也不会编译失败（例如 `endByDevice` 忘记返回 `0` 而是 `undefined`），`logout` 的返回值断言会以"看起来像业务 bug"的方式失败。所以改构造函数时要么保持既有参数位置不变，要么一次性更新所有 `new ...` 调用点，并逐位对着 `src/` 里的构造签名核对；`test/modules/secret-chat/logout.spec.ts` 的头部注释直接把"关会话抛错不阻塞退出"写成用例，正是为了让这个兜底逻辑在签名漂移后仍然被验证。
 
 ## 运行与门禁
 
@@ -330,15 +378,18 @@ k6 脚本不属于 Jest 体系，它们需要服务真实跑在 `9091` 并连真
 - **通话摘要的失败降级**：`writeRecord` 吞掉 `sendMessage` 异常（"会话可能已被并发删除，不能影响信令主流程"）这条分支未覆盖。
 - **真实 WebRTC / TURN 握手**：coturn 的 `use-auth-secret` 是否真的接受签发的 `username`/`credential`、媒体是否真的经 TURN 中继、SDP/ICE 的端到端加解密——只能靠客户端实现与手工联调，参见 [TURN / STUN 与 coturn](../integrations/turn-stun-coturn.md)。
 - **cron 时序与多实例**：所有 `@Cron` 用例都是手工调用被调方法，`sweeping` 的进程内重入保护在多实例下不成立（注释里已写明需 Redis 锁）。
+- **加密会话回收的失败分支**：`AuthService.closeSecretChatsOf`、`AccountService.closeSecretChatsOfUser`、`AdminMessageService.forceOfflineDevice` 在 `closeSecretChatsBoundTo` 抛错时只 `logger.warn` 并继续删设备/继续处理下一台设备——这些 catch 分支都没有用例（`device-cleanup.spec.ts` 的替身永远成功，`logout.spec.ts` 只覆盖了 `logout` 那一条 catch）。
+- **会话列表的 SQL 层过滤与排序**：`active` 私密会话"仅两台绑定设备可见"、已解散群不出现、`last_message_at IS NULL` 排最后，这些条件写在 `createQueryBuilder` 的 `where` / `orderBy` 里，而替身 QueryBuilder 只回放预设结果、并不执行条件（spec 注释也写明"真实过滤在 SQL 里"）。V7.2 的"查询数与会话数无关"同样只是替身调用次数上的间接证据：真实 SQL 是否命中索引、是否真的一次查完，没有自动化验证。
 - **跨组件链路**：JWT 守卫、WS 握手、迁移、销毁调度的真实协同，证据来自 `loadtest/` 脚本与本地迁移演练，而不是单元测试。
 
 ## 扩展点与注意事项
 
 - **加新 spec**：放到 `test/<域>/` 或与被测文件同目录均可，用 `src/...` 导入路径；不接 DB，按上面的替身范式写；在文件头注释里写清覆盖的路径编号，与既有风格一致。
-- **改构造函数签名**：会同时打破多个 spec 的 `new XxxService(...)`。当前先例是 `AuthService` 8 参、`E2eService` 4 参、`CallService` 3 参；改动时要么保持参数位置稳定，要么一次性更新所有调用点并给空实现选无副作用的返回值。
+- **改构造函数签名**：会同时打破多个 spec 的 `new XxxService(...)`。当前先例是 `AuthService` 8 参、`E2eService` 4 参、`CallService` 3 参、`AccountService` 5 参（末位 `e2eService`）、`AdminMessageService` 4 参（末位 `e2eService`）；改动时要么保持参数位置稳定，要么一次性更新所有调用点并给空实现选无副作用的返回值。记住参数**数量**错会被 `tsc` 拦，**位置**错位和返回值类型错不会——它们只能靠断言抓。
+- **写"必须先做 A 再做 B"的用例**：`expect(...).toHaveBeenCalledWith(...)` 只证明调过，不证明先后；用 `mock.invocationCallOrder[0]` 的全局序号比较来锁顺序，否则把两步互换后用例仍然会绿。
 - **新增原生模块或 Node 侧 SDK**：记得用 `jest.mock` 整模块替换，并放在所有 import 之前。
 - **新增环境变量**：若模块在构造期读取，需要在 spec 内设置而非依赖 `test/jest.setup.ts`（那里只放全局必要项）；只读型服务（如 `TurnService`）用 `beforeEach` 删键 / `afterEach` 还原的写法最省事。
 - **写并发/顺序敏感的替身**：一次业务调用里出现多次 `createQueryBuilder` 时用顺序数组而不是固定返回值，否则新加的查询会静默复用旧结果。
 - **不要指望 Jest 验链路**：JWT 守卫、WS 握手、迁移、销毁调度、coturn 握手这些跨组件行为，证据来自 `loadtest/` 脚本与本地迁移演练。
 
-相关阅读：[文档与源码的核对顺序](knowledge-map.md)、[TURN / STUN 与 coturn](../integrations/turn-stun-coturn.md)、[实时事件与 WebSocket 契约](../architecture/realtime-events.md)、[请求处理管线](../architecture/request-pipeline.md)、[迁移与 Schema 运维](../operations/migrations-and-schema.md)、[发消息与焚毁流程](../workflows/message-send-and-burn.md)、[私密会话端到端流程](../workflows/secret-chat-e2e.md)、[快速开始](../quickstart.md)。
+相关阅读：[文档与源码的核对顺序](knowledge-map.md)、[设备与在线态](../concepts/devices-and-presence.md)、[私密会话与设备绑定](../concepts/secret-chat-device-binding.md)、[鉴权与设备会话](../workflows/auth-and-device-sessions.md)、[TURN / STUN 与 coturn](../integrations/turn-stun-coturn.md)、[实时事件与 WebSocket 契约](../architecture/realtime-events.md)、[请求处理管线](../architecture/request-pipeline.md)、[迁移与 Schema 运维](../operations/migrations-and-schema.md)、[发消息与焚毁流程](../workflows/message-send-and-burn.md)、[私密会话端到端流程](../workflows/secret-chat-e2e.md)、[快速开始](../quickstart.md)。

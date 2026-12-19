@@ -1,11 +1,11 @@
 ---
 type: concept
-title: 设备与在线状态 — 双轨 is_online、心跳与下线级联
-description: devices 行既是 JWT 与 WS 握手的鉴权锚点，也是在线状态的唯一数据源：is_online 由 WS socket_count 与心跳 last_active_at 双轨维护、PresenceScheduler 兜底清扫；删除设备行则触发一串级联（结束通话 → 关闭私密会话 → 删设备公钥 → 失效鉴权缓存 → 广播 device:removed），而 is_online/last_active_at 又直接决定通话能否振铃。
-tags: [devices, presence, heartbeat, online-status, revocation, call-signaling, user-agent, session-policy]
+title: 设备与在线状态 — 吊销、级联回收与在线读路径
+description: devices 行既是 JWT 与 WS 握手的鉴权锚点，也是在线状态的唯一数据源：is_online 由 WS socket_count 与心跳 last_active_at 双轨维护、PresenceScheduler 兜底清扫，is_online/last_active_at 又直接决定通话能否振铃；删除设备行则是全系统统一的会话终止原语，六条删除路径（removeDevice、logout、single 踢人、超限淘汰、账号停用/注销、管理员强制下线）现在都会在删行前回收私密会话，但结束通话、删设备公钥、失效鉴权缓存三项仍有明确缺口。
+tags: [devices, presence, heartbeat, online-status, revocation, cascade-cleanup, call-signaling, user-agent, session-policy]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T05:22:49.699Z
+    at: 2026-12-19T13:49:47.487Z
 sources:
   - id: openwiki-source-26942ed0660d0a2a0f1b89b1
     resource: repo://docs/DEVICE_UA.md
@@ -21,6 +21,8 @@ sources:
     resource: repo://src/database/migrations/1767900000000-AddDevicePresence.ts
   - id: openwiki-source-745c83e8243bcede404e0098
     resource: repo://src/entities/device.entity.ts
+  - id: openwiki-source-642fa756087803386d459712
+    resource: repo://src/modules/account/account.service.ts
   - id: openwiki-source-0b8174028dbe5d5c051e8686
     resource: repo://src/modules/admin/admin-message.service.ts
   - id: openwiki-source-dca8032cff00afa199d061e5
@@ -41,6 +43,8 @@ sources:
     resource: repo://src/modules/e2e/e2e.service.ts
   - id: openwiki-source-bfd70ba958cc4ad8a6a63901
     resource: repo://src/modules/events/events.gateway.ts
+  - id: openwiki-source-b22936119c2d1b66a59a14b9
+    resource: repo://src/modules/keys/keys.service.ts
   - id: openwiki-source-bc657f10a08e1b3990f1cbdd
     resource: repo://src/modules/presence/presence.controller.ts
   - id: openwiki-source-ceecc4ba51d4faf54cc0a202
@@ -59,10 +63,12 @@ sources:
     resource: repo://test/modules/events/events.gateway.spec.ts
   - id: openwiki-source-6a06bed9d6a7dc3c625f094d
     resource: repo://test/modules/presence/presence.service.spec.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
+  - id: openwiki-source-edf6bb1282a7491be8dce4cc
+    resource: repo://test/modules/secret-chat/device-cleanup.spec.ts
+generated: { by: "openwiki/0.9.0", at: "2026-12-19T13:49:47.487Z" }
 ---
 
-# 设备与在线状态 — 双轨 is_online、心跳与下线级联
+# 设备与在线状态 — 吊销、级联回收与在线读路径
 
 在这个系统里「设备」不是一条审计日志，而是一个**鉴权主体**：访问令牌的 payload 带 `deviceId`，`JwtAuthGuard` 每次请求都要确认 `devices` 表里那一行仍然存在，因此删除设备行就是吊销（见 [认证与设备会话](../workflows/auth-and-device-sessions.md)）。同一行还承载在线状态、通话振铃的落点、加密密钥归属与私密会话绑定。本页讲清三件事：设备行从哪来、在线状态由谁维护、以及它被删除时（以及被误判在线/离线时）会发生什么。
 
@@ -129,7 +135,7 @@ stateDiagram-v2
     Online --> Online : 另一标签页握手 socket_count 大于 1
     Online --> Offline : WS 断开后 socket_count 归 0
     Online --> Offline : PresenceScheduler 清扫 socket_count 为 0 且心跳过期
-    Offline --> Removed : 用户下线 或 管理员强制下线 或 单点登录踢人 或 超限淘汰
+    Offline --> Removed : 用户下线 或 管理员强制下线 或 单点登录踢人 或 超限淘汰 或 账号停用注销
     Online --> Removed : 上述任一删除路径
     Removed --> [*]
 ```
@@ -205,18 +211,35 @@ V7.0 起，`is_online` 不再只是「绿点」和「推不推」的问题，它
 
 ## 吊销：删行即失效
 
-设备行的删除是全系统统一的「会话终止」原语。入口有五条，但**只有走 `AuthService.removeDevice` 的那两条会做完整级联**：
+设备行的删除是全系统统一的「会话终止」原语。全仓一共只有六处 `devices` 的 `delete`，按入口分是：
 
-- 用户自助：`POST /auth/devices/:deviceId/offline`（`AuthService.removeDevice`）。
-- 退出登录：`POST /auth/logout`（`AuthService.logout`），会先兜底关闭该设备绑定的加密会话再复用 `removeDevice`。
-- 会话策略：`SESSION_POLICY=single` 踢掉其他设备，或 `MAX_DEVICES_PER_USER` 超限淘汰最久未活跃的设备（`applySessionPolicy` 内直接 `delete`）。
-- 管理端强制下线：`POST /admin/devices/:deviceId/offline`（`AdminMessageService.forceOfflineDevice`）。
+- **用户自助下线**：`POST /auth/devices/:deviceId/offline` → `AuthService.removeDevice`；这是唯一做完整级联的路径。
+- **退出登录**：`POST /auth/logout` → `AuthService.logout`，先兜底关闭本设备绑定的加密会话拿到计数，再复用 `removeDevice`。
+- **会话策略 `single` 踢人**：`applySessionPolicy` 内逐台 `closeSecretChatsOf` + `delete`。
+- **`MAX_DEVICES_PER_USER` 超限淘汰**：同函数内淘汰最久未活跃的设备，同样先回收会话再 `delete`。
+- **账号停用 / 账号注销**：`AccountService.toggleAccountStatus('disabled')` 与 `softDeleteAccount` 按 `user_id` 批量删行。
+- **管理员强制下线**：`POST /admin/devices/:deviceId/offline` → `AdminMessageService.forceOfflineDevice`。
 
 删除后有三层吊销同时生效，缺一层就会出现「设备已删但仍能发消息」的窗口：
 
 1. **`JwtAuthGuard`**：缓存 miss 时查 `devices` 行，不存在即 `401 设备已下线，请重新登录`。
 2. **`AuthCacheService.invalidate(userId, deviceId)`**：守卫有 30s TTL（`AUTH_CACHE_TTL_MS`），必须精准失效该设备的条目，否则缓存窗口内旧令牌仍然通过。key 是 `${userId}:${deviceId}`，所以踢一台不影响同账号其它设备。
 3. **WS**：`handleConnection` 握手时校验设备行存在，否则直接 `client.disconnect(true)`——已经建立的连接不会主动断，但重连会被拒；`removeDevice` 另外 `emitToUsers(DEVICE_REMOVED, ...)` 推给该用户全部设备（含被删的那台，用于立即跳登录页）。
+
+### 删除路径的级联矩阵
+
+六条删除路径的清理动作不完全相同，这张表是维护本页时最该先看的东西（✘ = 明确未做）：
+
+| 删除路径 | 私密会话回收 | 结束通话 `endByDevice` | 删设备公钥 | 鉴权缓存失效 | WS 事件 | 审计 action |
+|---|---|---|---|---|---|---|
+| `removeDevice`（自助下线） | ✔ `closeSecretChatsBoundTo(device_removed)` | ✔ | ✔ | ✔ `invalidate(userId, deviceId)` | ✔ `emitToUsers(device:removed)` | `remove_device` |
+| `logout` | ✔ `closeSecretChatsBoundTo(logout)` + `removeDevice` 内再关一次 | ✔（经 `removeDevice`） | ✔（经 `removeDevice`） | ✔（经 `removeDevice`） | ✔（经 `removeDevice`） | `logout` + `remove_device` |
+| `single` 踢人 | ✔ 删行前 `closeSecretChatsOf` | ✘ | ✘ | ✔ `invalidate(userId, d.id)` | ✔ `emitToDevices(session:conflict, kicked_by_new_login)` | `session_kicked_by_new_login` |
+| 超限淘汰 | ✔ 删行前 `closeSecretChatsOf` | ✘ | ✘ | ✔ `invalidate(userId, d.id)` | ✔ `emitToDevices(device:removed)` | `device_limit_exceeded` |
+| 账号停用 / 注销 | ✔ 对该用户全部设备逐台回收 | ✘ | ✘ | ✔ `invalidate(targetUserId)`（整账号） | ✘ | `disable_account` / `delete_account` |
+| 管理员强制下线 | ✔ 删行前 `closeSecretChatsBoundTo(device_removed)` | ✘ | ✘ | ✘ | ✔ `emitToUsers(device:removed)` | `admin_force_offline_device` |
+
+两点用表时容易看漏的细节：账号停用/注销的缓存失效是**整账号粒度**（`invalidate(userId)`，无 deviceId），其余路径都是单设备粒度；账号停用/注销**不推任何 WS 事件**，被停用设备不会收到 `device:removed`，要等它下一次请求撞上 401 才知道。
 
 ### `removeDevice` 的级联顺序
 
@@ -256,23 +279,32 @@ sequenceDiagram
 
 ### 不走 `removeDevice` 的删除路径（已知缺口）
 
-`applySessionPolicy` 与管理端的强制下线都是自己 `delete` 设备行，因此级联程度各不相同：
+`SESSION_POLICY=single` 踢人、超限淘汰、账号停用/注销、管理员强制下线都不复用 `removeDevice`，它们各自 `delete` 设备行，因此级联只覆盖了一部分。**私密会话回收已经补齐到全部六条路径**——理由是硬约束而非洁癖：私密会话只对绑定设备可见，设备行一删，会话在客户端就永远不可见，但只要行还在，同一对用户再发起新会话就会撞上 `E2E_PAIR_EXISTS`，变成谁也看不见又谁也建不了新的僵尸记录。因此四条非 `removeDevice` 路径都在删行**之前**先回收会话：
 
-- **`single` 踢人 / 超限淘汰**：删行 + `invalidate` + `emitToDevices`（`session:conflict(kicked_by_new_login)` 或 `device:removed`），并写 `session_kicked_by_new_login` / `device_limit_exceeded` 审计。**不**结束通话、**不**关闭私密会话、**不**删设备公钥。
-- **管理端强制下线**（`forceOfflineDevice`）：只做 `delete` + `emitToUsers(DEVICE_REMOVED)` + `admin_force_offline_device` 审计。**没有** `invalidate`，也没有任何通话/私密会话/公钥清理——尽管 `AdminPresenceController` 的注释写着「删设备记录 + 失效鉴权缓存 + WS 通知 + 审计」。`AdminMessageService` 甚至没有注入 `AuthCacheService`。
+- **`single` 踢人 / 超限淘汰**：`applySessionPolicy` 对每台 `closeSecretChatsOf(d.id)` → `delete` → `invalidate` → `emitToDevices`，审计写 `session_kicked_by_new_login` / `device_limit_exceeded`。
+- **账号停用 / 注销**：`AccountService.closeSecretChatsOfUser` 先 `select(['id'])` 列出该用户全部设备，逐台 `closeSecretChatsBoundTo(id, 'device_removed')` 后按 `user_id` 批量删行（停用时只在 `status === 'disabled'` 分支删；启用账号不回收、不删设备）。
+- **管理员强制下线**：`forceOfflineDevice` 先 `closeSecretChatsBoundTo(deviceRecordId, 'device_removed')`，再 `delete`。
 
-这带来两个可观测的后果：第一，强制下线后最长 `AUTH_CACHE_TTL_MS`（默认 30s）内，被删设备的旧 access token 仍能命中缓存通过守卫，REST 接口照常可用；第二，该设备参与的通话不会被结束，只能等 `CALL_RING_TIMEOUT_SECONDS`（振铃 45s）或 `CALL_MAX_HOURS`（最长时长）兜底，被叫会看到一个永远没人接的来电界面。
+回收全部包在各自的 `try/catch` 里，失败只 `logger.warn`（`AuthService.closeSecretChatsOf` 用 `Logger('Auth')`，`AccountService` 用 `Logger('Account')`，`AdminMessageService` 用 `Logger('AdminMessage')`），**不阻塞**登录、下线或停用主流程；`closeSecretChatsOfUser` 是每台设备单独 try/catch，单台失败不影响其余设备。delete 之前回收这个顺序也被测试钉死（`expect(closeOrder).toBeLessThan(deleteOrder)`）。
 
-私密会话这一项有补偿机制：`E2eService.closeGoneDeviceChats`（每小时，最多 200 条）会把「绑定设备行已不存在，或最后活跃早于 `E2E_DEVICE_GONE_DAYS`（默认 7 天）」的进行中私密会话以 `device_gone` 触发器关闭。所以会话不会被永久悬挂，但**设备公钥不会**被这个清扫删除——被强制下线的设备可能长期留在可加密目标列表里。
+但另外三项清理仍有缺口，且缺口形状各不相同：
 
-加固方向很直接：让 `forceOfflineDevice`（以及 `single` 踢人、超限淘汰）复用 `removeDevice`，或把级联抽成一个共享的「设备下线钩子」供所有删除路径调用。V7.0 的通话清理就是这么漏掉的——新增一条删除路径而没有同步级联，症状要等到「有人正通话时被管理员踢下线」才会暴露。
+1. **结束通话（`endByDevice`）**：只有 `removeDevice` 调。四条路径删行后，该设备正在进行的通话不会被结束，只能等 `CALL_RING_TIMEOUT_SECONDS`（振铃 45s）或 `CALL_MAX_HOURS`（最长时长）兜底，被叫会看到一个没人接的来电界面。注意 `CallService.endByConversation` 在会话 `hardDelete` 的第 ⓪ 步会被调用，所以**私密会话上的通话**会随会话回收被顺带结束，缺口实际只落在普通会话的通话上。
+2. **设备公钥（`KeysService.deleteDeviceKeyByDeviceId`）**：同样只有 `removeDevice` 调。`KeysService.deleteDeviceKeyByDeviceId` 的注释写着「用于管理员强制下线 / 会话策略踢人」，但全仓只有 `src/modules/auth/auth.service.ts` 一处调用点——注释与实现漂移，别被它误导；同一个 service 里还有一个带 `userId` 的 `deleteDeviceKey(userId, deviceId)`，**全仓零调用**。后果是这些设备的 `device_keys` 行长期残留：`getPeerDeviceKey` 只按 `(user_id, device_id)` 查 `device_keys`、不校验 `devices` 行是否还在，所以那些还没被 `closeGoneDeviceChats` 扫到的旧会话仍能取到已下线设备的公钥继续加密。
+3. **鉴权缓存（`AuthCacheService.invalidate`）**：`single` 踢人、超限淘汰、账号停用/注销都有；**管理员强制下线仍然没有**，`AdminMessageService` 只注入 `dataSource / EventsGateway / AuditService / E2eService`，根本没有 `AuthCacheService`——尽管 `AdminPresenceController.forceOffline` 的注释仍写着「删设备记录 + 失效鉴权缓存 + WS 通知 + 审计」。后果是强制下线后最长 `AUTH_CACHE_TTL_MS`（默认 30s）内，被删设备的旧 access token 仍能命中缓存通过 `JwtAuthGuard`，REST 接口照常可用。
+
+还有一处结构性差别值得记：`removeDevice` 把「关闭私密会话 + 删设备公钥」放在**同一个** `try/catch` 里（前一步抛错会跳过删公钥），而三条非 `removeDevice` 路径的会话回收各自独立 try/catch，因为它们本来就没有后续的公钥清理可连坐。
+
+私密会话这一项仍有最后一道兜底：`E2eService.closeGoneDeviceChats`（`@Cron('0 * * * *')`，每小时，每次最多 200 条）会把「绑定设备行已不存在，或最后活跃早于 `E2E_DEVICE_GONE_DAYS`（默认 7 天）」的进行中私密会话以 `device_gone` 触发器关闭。它还有一个容易被忽略的筛选前置：只取 `created_at` 早于同一 cutoff 的会话，所以刚刚建立的会话即使绑定设备已被删，也要等满 `E2E_DEVICE_GONE_DAYS` 才会进入清扫视野。并且**它完全不清理设备公钥**——全仓没有任何定时任务会删 `device_keys`，被强制下线、被踢或已注销账号的设备公钥只能靠 `removeDevice` 那条路径清掉，否则永久残留。
+
+接下来最直接的加固方向：让 `forceOfflineDevice` 补上 `authCache.invalidate(device.user_id, deviceRecordId)`（它已经有 `device` 行，`user_id` 现成可用），并把 `endByDevice` + `deleteDeviceKeyByDeviceId` 下沉成一个共享的「设备下线钩子」，供所有删除路径调用。历史教训是：V7.0 的通话清理就是这样漏掉的——新增或修改一条删除路径而没有同步级联，症状要等到「有人正通话时被管理员踢下线」或「同对用户再也建不了加密会话」才会暴露。
 
 ## 扩展与改动时的注意点
 
-- **加删除路径 = 加全级联**：本页最重要的规则。任何新的「删 `devices` 行」代码都必须回答四个问题——鉴权缓存失效了吗？进行中通话结束了吗？绑定的私密会话与设备公钥清理了吗？WS 收到 `device:removed` 了吗？少答一个就是上一节列出的那类缺口。
-- **模块依赖**：`AuthService` 通过构造函数注入 `CallService`，所以 `AuthModule` 显式 `imports: [E2eModule, KeysModule, CallModule]`（`CallModule` 导出 `CallService`，自身只依赖 `MessageModule`）。新增下线级联的外部依赖时，沿这条链补 import；`CallModule` 不得反向依赖 `AuthModule`，否则成环。
+- **加删除路径 = 加全级联**：本页最重要的规则。任何新的「删 `devices` 行」代码都必须回答五个问题——私密会话在删行**之前**回收了吗？鉴权缓存失效了吗？进行中通话结束了吗？设备公钥删了吗？WS 收到 `device:removed` 了吗？少答一个就是上一节列出的那类缺口。截止目前，被反复漏掉的是「结束通话」与「删设备公钥」两项。
+- **模块依赖**：`AuthService` 通过构造函数注入 `CallService` / `E2eService` / `KeysService`，所以 `AuthModule` 显式 `imports: [E2eModule, KeysModule, CallModule]`（`CallModule` 导出 `CallService`，自身只依赖 `MessageModule`）；`AccountService` 与 `AdminMessageService` 都注入了 `E2eService`，因此它们所在模块也必须 import `E2eModule`。新增下线级联的外部依赖时，沿这条链补 import；`CallModule` 不得反向依赖 `AuthModule`，否则成环。
 - **多实例部署**：`socket_count` 在 DB 里做 `increment/decrement`，多实例下计数仍然正确；但 `emitToUsers` / `emitToDevices` 依赖进程内 socket.io 的 `to(room).emit`，跨实例会失效，需要 socket.io Redis Adapter。目前是单实例设计，鉴权缓存也是进程内 `Map`。
 - **改在线字段前先查读方**：`is_online` 的读侧至少有 `PresenceService`、`AdminMessageService`、`StatsService` 的 `online_devices`/`online_users`、`PushService.pickOffline`，以及 **`CallService.pickCalleeDevice`** 这个「不显眼但要命」的一侧。新增「在线」判定必须在这些地方同步，尤其不能漏掉推送（静默丢消息）与通话（打不通 / 空振铃）两条。
 - **改 `last_active_at` 的写入时机前先想振铃**：它是普通会话选被叫设备的排序键，不只是展示字段。
 - **迁移的存量修正**：`1767900000000-AddDevicePresence` 在建完 `socket_count` / `online_at` / `offline_at` 与 `idx_devices_online` 之后，无条件把历史 `is_online = 1` 全部刷成 0（`socket_count` 也归零），由真实连接与心跳重建；迁移用 `information_schema` 判断做幂等。上线时若前端还没接心跳，会让所有人「一直离线」，平滑手段是先把 `ONLINE_TTL_SECONDS` 调大再改回。UA 列由 `1768200004000-AddDeviceUaFields` 单独追加，存量行保持 `NULL`。
-- **测试落点**：UA 解析的错误恢复与优先级在 `test/common/ua-parser.spec.ts`（含 iPadOS 桌面模式伪装、鸿蒙、微信/UC、`curl` 不抛错）；在线读接口在 `test/modules/presence/presence.service.spec.ts`；断连即离线在 `test/modules/events/events.gateway.spec.ts`；设备下线的缓存失效在 `test/common/auth-cache-invalidation.spec.ts`（断言 `removeDevice` 精确调用 `invalidate(userId, deviceId)`）；下线结束通话在 `test/modules/call/call.service.spec.ts` 的 `endByDevice` 用例，但「`removeDevice` 真的调了 `endByDevice`」目前只靠各 spec 里的 mock 存在性，没有端到端断言；会话策略与淘汰顺序在 `test/modules/auth/session-policy.spec.ts`；退出登录的加密会话兜底在 `test/modules/secret-chat/logout.spec.ts`。测试分层原则见 [测试策略](../testing/test-strategy.md)。
+- **测试落点**：UA 解析的错误恢复与优先级在 `test/common/ua-parser.spec.ts`（含 iPadOS 桌面模式伪装、鸿蒙、微信/UC、`curl` 不抛错）；在线读接口在 `test/modules/presence/presence.service.spec.ts`；断连即离线在 `test/modules/events/events.gateway.spec.ts`；设备下线的缓存失效在 `test/common/auth-cache-invalidation.spec.ts`（断言 `removeDevice` 精确调用 `invalidate(userId, deviceId)`）；下线结束通话在 `test/modules/call/call.service.spec.ts` 的 `endByDevice` 用例，但「`removeDevice` 真的调了 `endByDevice`」目前只靠各 spec 里的 mock 存在性，没有端到端断言；会话策略、淘汰顺序与 `single`/淘汰路径的私密会话回收在 `test/modules/auth/session-policy.spec.ts`；管理端强制下线、停用账号、注销账号三条路径的会话回收顺序（先关会话再删设备）在 `test/modules/secret-chat/device-cleanup.spec.ts`——该用例同时断言「启用账号不回收、不删设备」；退出登录的加密会话兜底在 `test/modules/secret-chat/logout.spec.ts`。注意没有用例覆盖 `forceOfflineDevice` 缺少的鉴权缓存失效，也没有用例断言任何非 `removeDevice` 路径的 `device_keys` 清理，所以这几处缺口不会被回归测试挡住。测试分层原则见 [测试策略](../testing/test-strategy.md)。

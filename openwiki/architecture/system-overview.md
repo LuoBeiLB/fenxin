@@ -1,11 +1,11 @@
 ---
 type: architecture
 title: 系统概览 — NestJS 单体、模块边界与运行时拓扑
-description: 焚信服务端如何被组装成一个 NestJS 单体：AppModule 的依赖图与全局提供者链（限流 → JWT → 角色 → 封套 → 异常）、main.ts 的 bootstrap 顺序（/api/v1 前缀、ValidationPipe、CORS、Swagger）、@Global 共享模块、进程内定时任务（含通话超时清扫），以及「单实例」这一隐含前提在多实例部署下具体会碎在哪里。
+description: 焚信服务端如何被组装成一个 NestJS 单体：AppModule 的依赖图与全局提供者链（限流 → JWT → 角色 → 封套 → 异常）、main.ts 的 bootstrap 顺序（/api/v1 前缀、ValidationPipe、CORS、Swagger）、@Global 共享模块、模块间 12 条单向 imports 依赖边与「禁止成环」约束（E2eModule 现被 Auth/Account/Admin 三个删除设备入口共同依赖）、无外键无队列的持久化前提、进程内定时任务（含通话超时清扫），以及「单实例」这一隐含前提在多实例部署下具体会碎在哪里。
 tags: [architecture, nestjs, module-graph, bootstrap, global-providers, single-instance, deployment, call-signaling]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T05:22:49.699Z
+    at: 2026-12-19T13:49:47.487Z
 sources:
   - id: openwiki-source-5f5b95b3d6a215fa02ceb945
     resource: repo://.env.example
@@ -13,6 +13,8 @@ sources:
     resource: repo://docker-compose.yml
   - id: openwiki-source-bb1ebe868e35e9e500714501
     resource: repo://Dockerfile
+  - id: openwiki-source-fc283225a65b356b2a30a8bd
+    resource: repo://docs/ER_DIAGRAM.md
   - id: openwiki-source-023eccd1264ca0acc2f6f030
     resource: repo://docs/ONLINE_PRESENCE.md
   - id: openwiki-source-827e7e3d0b1e5569b0a4c3da
@@ -33,6 +35,10 @@ sources:
     resource: repo://src/main.ts
   - id: openwiki-source-c5063c27a89dd22a097675d9
     resource: repo://src/modules/account/account.module.ts
+  - id: openwiki-source-642fa756087803386d459712
+    resource: repo://src/modules/account/account.service.ts
+  - id: openwiki-source-0b8174028dbe5d5c051e8686
+    resource: repo://src/modules/admin/admin-message.service.ts
   - id: openwiki-source-7a1379ffda8f093e137193cb
     resource: repo://src/modules/admin/admin.module.ts
   - id: openwiki-source-e2d5e36cc8c6759dea8fd851
@@ -53,6 +59,10 @@ sources:
     resource: repo://src/modules/call/call.service.ts
   - id: openwiki-source-c34a6d1fbba74a443ee6112f
     resource: repo://src/modules/call/turn.service.ts
+  - id: openwiki-source-fd1302f3db4750e8edd0c83f
+    resource: repo://src/modules/conversation/conversation.module.ts
+  - id: openwiki-source-a7de1fad895495e358b88462
+    resource: repo://src/modules/conversation/conversation.service.ts
   - id: openwiki-source-170311a9acbfa2bd5c3b2b23
     resource: repo://src/modules/e2e/e2e.module.ts
   - id: openwiki-source-3c8f1a9f2ef40d8edbec1e87
@@ -77,7 +87,7 @@ sources:
     resource: repo://test/modules/call/call.service.spec.ts
   - id: openwiki-source-78f73fe3efd74421674e534c
     resource: repo://test/modules/call/turn.service.spec.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-19T13:49:47.487Z" }
 ---
 
 # 系统概览 — NestJS 单体、模块边界与运行时拓扑
@@ -141,9 +151,11 @@ providers: [
 
 其中 `SeedService` 是唯一直接列在根模块 `providers` 里的业务类，实现 `OnApplicationBootstrap`：系统内不存在任何 `admin` 时按 `INITIAL_ADMIN_PHONE` 创建初始管理员（密码留空则随机生成并**只打印一次**到启动日志），`force_change_pwd` 置 `true`。它是幂等的 —— 已有 admin 就直接 return。
 
+**没有外键，也没有队列**：MySQL 是本进程之外唯一的共享状态，而库里 [18 张表一个数据库外键都没有](../../docs/ER_DIAGRAM.md)（其中 16 张有实体，`destroy_receipts` 只有迁移、`typeorm_metadata` 是 TypeORM 簿记）。所有关联 —— 包括下文各模块互相写入的 `conversation_id` / `device_id` / `user_id` —— 靠应用层代码与「逻辑外键」维持，写入顺序与级联清理（例如「删设备前先关闭其私密会话」）因此全部是**代码约定**，数据库不会替你拦。表结构本身见 [持久化模型](./persistence-model.md)，schema 参考见 [`docs/ER_DIAGRAM.md`](../../docs/ER_DIAGRAM.md)。
+
 ## 三、模块依赖图
 
-大部分模块是「controller + service + `TypeOrmModule` 全局注入的 `DataSource`」，彼此不 import。真正写在某个模块 `imports` 里的跨模块边共 **10 条**，全部单向，且没有任何 `forwardRef`：
+大部分模块是「controller + service + `TypeOrmModule` 全局注入的 `DataSource`」，彼此不 import。真正写在某个模块 `imports` 里的跨模块边共 **12 条**，全部单向，且没有任何 `forwardRef`：
 
 ```mermaid
 flowchart TD
@@ -183,7 +195,9 @@ flowchart TD
     MSG -->|"离线成员极光推送"| PUSH
     MSG -->|"附件直传"| OSS
     ACCOUNT -->|"注销时级联解散其群主的群"| GROUP
+    ACCOUNT -->|"停用/注销删设备前关闭其私密会话"| E2E
     ADMIN -->|"管理端动作留痕"| AUDIT
+    ADMIN -->|"强制下线删设备前关闭其私密会话"| E2E
 ```
 
 图注：箭头方向即 `imports` 方向；`EventsGateway` 由 `@Global` 的 `EventsModule` 提供，所以 `CallModule` 里只 import `MessageModule`，看不到任何 `EventsModule`。
@@ -199,7 +213,34 @@ flowchart TD
 | `MessageModule → PushModule` | 发送后给离线成员推极光（异步、不阻塞，`notifyNewMessage` 不 `await`） |
 | `MessageModule → OssModule` | 附件直传/删除复用 `OssService` |
 | `AccountModule → GroupModule` | 注销账号级联解散其为群主的群；`GroupService` 注释确认「无反向依赖」 |
+| `AccountModule → E2eModule` | 停用/注销账号会批量删除设备记录，删前逐个设备 `closeSecretChatsBoundTo(..., 'device_removed')` 回收私密会话 |
 | `AdminModule → AuditModule` | 管理端动作留痕 |
+| `AdminModule → E2eModule` | 管理端「强制下线」删除设备记录前同样回收该设备的私密会话 |
+
+### 设备回收的三处入口都收敛到 `E2eService`
+
+「删设备」在本仓库有三个入口，删之前都必须回收该设备绑定的私密会话 —— 会话行只对绑定设备可见，设备一删它既谁也看不见、又因 `E2E_PAIR_EXISTS` 阻断同对用户重新发起。三处分别是：
+
+| 入口 | 调用点 | 说明 |
+| --- | --- | --- |
+| `AuthService.removeDevice` / `logout` | `E2eModule` 的 `closeSecretChatsBoundTo(deviceId, 'device_removed' / 'logout')` | 单设备下线；同时删设备级公钥、结束其在进行的通话 |
+| `AccountService.toggleAccountStatus('disabled')` / `softDeleteAccount` | 私有方法 `closeSecretChatsOfUser()` 遍历该用户全部设备逐个关闭 | 停用/注销会批量 `delete({ user_id })`，所以必须按设备循环 |
+| `AdminMessageService.forceOfflineDevice` | `closeSecretChatsBoundTo(deviceRecordId, 'device_removed')` | 管理端强制下线，删设备前回收 |
+
+三处都用 `try/catch` 只 `warn` 不抛（`AuthService` 的注释写明了理由：私密会话清理失败不能阻塞登录/下线主流程）。代价是**这条依赖失效时不会报错**，只会表现成「僵尸私密会话」—— 这也让下面这条成环约束比普通依赖更容易被悄悄违反。
+
+### 新增两条边的方向与成环约束
+
+`AccountModule → E2eModule` 与 `AdminModule → E2eModule` 都指向下游的 `E2eModule`，与既有的 `AuthModule → E2eModule` 同向：**谁删设备，谁 import `E2eModule`**，`E2eModule` 反过来不感知任何「删除者」。与 `MessageModule → OssModule`、`AdminModule → AuditModule` 那种指向 `@Global` 模块的冗余边不同，`E2eModule` **没有**标 `@Global()`，所以这两行 `imports` 是必需的：删掉后 `tsc` 不会报错，只有在运行时 `Nest can't resolve dependencies of AccountService/AdminMessageService` 才炸。要守住这条方向，需要认清 `E2eModule` 的**传递闭包**：
+
+```
+E2eModule → CallModule → MessageModule → { OssModule, BurnSettingModule, PushModule }
+```
+
+也就是说 `AccountModule` / `AdminModule` 的依赖闭包围已经随之扩大 —— `E2eService` 现在直接或间接依赖 `CallService`、`MessageService`、`OssService`、`BurnSettingModule`、`PushService`。两点推论：
+
+- **`E2eModule` 的传递闭包中不能出现 `AccountModule`、`AdminModule`、`AuthModule`。** 举例：若 `E2eService` 日后需要账号能力（比如关闭私密会话时顺带处理所属账号而要注入 `AccountService`），或 `CallService` / `MessageService` 反过来需要账号/管理端能力，立刻构成 `AccountModule → E2eModule → … → AccountModule` 的循环。成环后只能靠 `forwardRef` 兜底，所以新增反向边前应优先抽出共享的低层 service，保住这份无环性质。
+- **不是所有「看得见的跨模块引用」都是模块边。** 例如 [`ConversationService`](../../src/modules/conversation/conversation.service.ts) 大量读写 `e2e_mode` / `e2e_state` / `e2e_device_a` 等列，但它只 `import` 了纯常量的 `e2e.constants`（`E2E_STATE`、`pendingExpiresAt`），`ConversationModule` 的 `imports` 是空的 —— 这类 TS import 不进 Nest 依赖图，也就不会成环；判断成环风险时以 `imports` 数组为准，不要被 service 层的 `import` 误导。
 
 两条容易看错的边：
 
@@ -277,7 +318,7 @@ Jest 配置（[`jest.config.js`](../../jest.config.js)）排除 `/e2e/`、把 `s
 1. 新建 `src/modules/<name>/<name>.module.ts`，`controllers` + `providers`；实体放 `src/entities/*.entity.ts`（通配加载，无需改 `TypeOrmModule`）。
 2. 需要推送事件 → 直接注入 `EventsGateway`，**不要**在 `imports` 里加 `EventsModule`（它已 `@Global`）。通话模块就是这么做的。
 3. 需要鉴权 → 默认就有（全局 `JwtAuthGuard`）。要公开就在方法/类上 `@Public()`；要管理端就 `@Roles('admin')`；敏感写接口在控制器上加 `@Throttle` 单独收紧（参考 `CallController` 的建链 10 次/60s）。
-4. 需要导出给别的模块用 → 在 `exports` 里显式列出，并在下游模块 `imports` 里引用（参考 `BurnSettingModule` → `MessageModule`、`CallModule` → `AuthModule`/`E2eModule`）；**不要**为了省一行 `imports` 就标 `@Global()`。
+4. 需要导出给别的模块用 → 在 `exports` 里显式列出，并在下游模块 `imports` 里引用（参考 `BurnSettingModule` → `MessageModule`、`CallModule` → `AuthModule`/`E2eModule`、`E2eModule` → `AuthModule`/`AccountModule`/`AdminModule`）；**不要**为了省一行 `imports` 就标 `@Global()`。
 5. 需要「被其它模块强制结束」这类反向调用能力 → 导出 service 方法而不是事件（参考 `CallService.endByDevice` / `endByConversation`），并保持单向依赖；上游模块 import 下游是允许的，反向就会成环。
 6. 在 `AppModule.imports` 里追加模块类 —— 这是唯一必须改根模块的地方。
 7. 有后台作业 → 用 `@Cron`（`ScheduleModule` 已全局打开），并想清楚多副本会重复执行、是否会重复写业务数据（`CallService.sweepTimeouts` 是现成的反面教材）。

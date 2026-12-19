@@ -1,24 +1,32 @@
 ---
 type: concept
-title: 私密会话与设备绑定 — e2e_mode/e2e_state 的可见性与设备级隔离
-description: 私密会话就是一条绑定了 devices.id 一对的 conversations 行，e2e_mode=1 加 e2e_state 决定谁能在会话列表、消息读写、销毁确认、全局搜索与通话里看见它；终止一律物理删除该行，因此没有 closed/rejected/expired 状态；通话侧只有 e2e_device_a/b 能建立通话（pending 直接 409 CALL_STATE_INVALID），被叫恒为「不是主叫的那台」另一台绑定设备（V7.1 修正反向呼叫）。
-tags: [secret-chat, e2e, device-binding, conversation-visibility, call-authorization, physical-delete, device-keys]
+title: 私密会话与设备绑定 — e2e 状态机与设备级可见性
+description: 私密会话就是一条绑定了 devices.id 一对的 conversations 行，e2e_mode=1 加 e2e_state 决定谁能在会话列表、消息读写、销毁确认、全局搜索与通话里看见它；终止一律物理删除该行，因此没有 closed/rejected/expired 状态；会话列表还会按「对端用户」聚合出 V7.2 的 e2e_other_device 角标（我与该对端的进行中加密会话绑在我的另一台设备上），而任何删设备路径都必须在删行前 closeSecretChatsBoundTo，否则会话行变僵尸并对双方不可见、同对用户再撞 E2E_PAIR_EXISTS。
+tags: [secret-chat, e2e, device-binding, conversation-visibility, call-authorization, physical-delete, device-keys, e2e-other-device]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T05:22:49.699Z
+    at: 2026-12-19T13:49:47.487Z
 sources:
   - id: openwiki-source-cc0b101db5f3a323263f5adc
     resource: repo://docs/CALL_ENCRYPTION.md
+  - id: openwiki-source-2af3421ebc474ea55fea8a3b
+    resource: repo://openapi.yaml
   - id: openwiki-source-ed9b407405655e68c13269bd
     resource: repo://src/database/migrations/1768200000000-AddSecretChatFields.ts
   - id: openwiki-source-9f991ebb83807504634c9aa6
     resource: repo://src/entities/conversation.entity.ts
+  - id: openwiki-source-642fa756087803386d459712
+    resource: repo://src/modules/account/account.service.ts
+  - id: openwiki-source-0b8174028dbe5d5c051e8686
+    resource: repo://src/modules/admin/admin-message.service.ts
   - id: openwiki-source-2158d263fb4ad3ca9a43283e
     resource: repo://src/modules/auth/auth.service.ts
   - id: openwiki-source-b7f2c8b0f746f9715c6b752e
     resource: repo://src/modules/call/call.service.ts
   - id: openwiki-source-a7de1fad895495e358b88462
     resource: repo://src/modules/conversation/conversation.service.ts
+  - id: openwiki-source-e9ca6282b4d9f03fc384da33
+    resource: repo://src/modules/e2e/dto/response.ts
   - id: openwiki-source-13db5825060476e47f46223e
     resource: repo://src/modules/e2e/e2e.constants.ts
   - id: openwiki-source-ea10549cefe90ee13bd7f4bc
@@ -35,12 +43,14 @@ sources:
     resource: repo://test/modules/call/call.service.spec.ts
   - id: openwiki-source-a3cd4796809f2b6b54a28510
     resource: repo://test/modules/secret-chat/conversation-list.spec.ts
+  - id: openwiki-source-edf6bb1282a7491be8dce4cc
+    resource: repo://test/modules/secret-chat/device-cleanup.spec.ts
   - id: openwiki-source-9650c0c37ad5cdcf1438bc12
     resource: repo://test/modules/secret-chat/e2e.service.spec.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-19T13:49:47.487Z" }
 ---
 
-# 私密会话与设备绑定 — e2e_mode/e2e_state 的可见性与设备级隔离
+# 私密会话与设备绑定 — e2e 状态机与设备级可见性
 
 私密会话（Secret Chat）不是「加密的私聊」，而是**绑定到两台具体设备**的会话：一条私密会话 = 发起设备 `A1` ↔ 接受设备 `B2`。两端各自的其余设备与这条会话没有关系——会话列表查不到、消息读写被拒、销毁确认被拒、全局搜索不命中，也不能发起或接听这通电话。
 
@@ -79,7 +89,7 @@ stateDiagram-v2
 
 | 出口 | 位置 | 行为 |
 |---|---|---|
-| 会话列表 | [conversation.service.ts](../../src/modules/conversation/conversation.service.ts) `listMyConversations` | SQL 三段 `OR`：`e2e_mode = 0` 放行 / pending 且 `:uid IN (user_a,user_b)` 放行 / active 且 `:deviceId IN (e2e_device_a, e2e_device_b)` 放行 |
+| 会话列表 | [conversation.service.ts](../../src/modules/conversation/conversation.service.ts) `listMyConversations` | SQL 三段 `OR`：`e2e_mode = 0` 放行 / pending 且 `:uid IN (user_a,user_b)` 放行 / active 且 `:deviceId IN (e2e_device_a, e2e_device_b)` 放行；另有按对端聚合的 `e2e_other_device` 角标，见下 |
 | 单个会话 | 同上 `getConversation` | active 且当前 `deviceId` 不是绑定设备 → 403 |
 | 消息读写 | [message.service.ts](../../src/modules/message/message.service.ts) `assertDeviceAccess` / `sendMessage` | pending → 403 `E2E_STATE_INVALID`；非绑定设备 → 403 `E2E_NOT_BOUND_DEVICE` |
 | 销毁确认 | [destroy.service.ts](../../src/modules/message/destroy.service.ts) `assertDeviceVisible` | 同一条规则，且把「非绑定」与「非 active」合并判为一个 403 |
@@ -94,6 +104,27 @@ stateDiagram-v2
 - **fail-closed 的 `deviceId` 入参**。所有判定都写成 `!!deviceId && (…)`，漏传参数不是「放行」而是拒绝。`deviceId` 只从 JWT 取（`AuthPayload.deviceId`），控制器用 `@CurrentUser()` 注入，请求体永远不能指定绑定设备；`listMyConversations` 里缺失时用 `deviceId ?? ''` 参与 SQL 比较，同样落到「看不见」。
 - **pending 不等于 active**：pending 阶段双方任意设备能看到请求、能接受、能拒绝，但**不能读写消息、不能通话**（消息侧 403 `E2E_STATE_INVALID`，通话侧 409 `CALL_STATE_INVALID`）。
 - **列表返回的辅助字段是判定结果的一部分**：`is_bound_device`、`peer_device_id` 与 pending 的 `e2e_expires_at` 让前端不必自己推断绑定关系；服务端把它们放在同一份响应里，正是为了避免客户端写出第二套规则。
+
+### 列表角标 `e2e_other_device`（V7.2）：按「对端用户」聚合，挂在可见行上
+
+`GET /conversations` 的每一行都可能带一个 `e2e_other_device`：**我和该行对端之间，是否还存在一条绑定在我另一台设备上的进行中加密会话**。它是本页可见性规则的一个直接推论，也是这套规则最容易放错位置的地方。
+
+- **为什么不能挂在「那条加密会话」上**：active 会话只对两台绑定设备可见，在当前设备上根本不会出现在列表里（SQL 三段 `OR` 的 active 分支已把它滤掉），所以角标只能按对端用户聚合成 `Map<peerId, OtherDeviceSecretChat>`，再挂到用户**看得见**的那一行——通常是与同一对端的普通私聊，或那条 `pending` 请求行。没有对端的行（群 / 频道）恒为 `null`。
+- **聚合口径**（`ConversationService.loadOtherDeviceSecretChats`）：`e2e_mode = 1 AND e2e_state = ACTIVE`，且会话双方是「我 + 本页某个对端」（`(user_a = :uid AND user_b IN peers) OR (user_b = :uid AND user_a IN peers)`），并排除当前设备绑定的那条（`e2e_device_a <> :deviceId AND e2e_device_b <> :deviceId`——active 会话两侧设备必然非空，这个不等条件语义才安全）。**只聚合 active**：`pending` 请求本身就出现在双方所有设备的列表里，不需要角标。由于 `uk_e2e_pair` 限制同对用户最多一条进行中会话，每个对端至多命中一条。
+- **字段语义**：`OtherDeviceSecretChat`（与 [openapi.yaml](../../openapi.yaml) 中同一字段定义、[E2E_SECRET_CHAT.md §6.3.1](../../docs/E2E_SECRET_CHAT.md) 一致）六个字段如下。
+
+| 字段 | 含义 |
+|---|---|
+| `conversation_id` | 那条加密会话的 id，可直接用于 `POST /conversations/{id}/e2e-close` |
+| `device_id` | **我这一侧**的绑定设备 id（不是对端的设备）；我为 `user_a` 取 `e2e_device_a`，否则取 `e2e_device_b` |
+| `device_name` / `device_type` | 该设备的名称与类型（web / android / ios） |
+| `online` | `devices.is_online`，设备行缺失时回落 `false` |
+| `last_seen_at` | `last_active_at ?? online_at ?? null` |
+
+- **`null` 而非缺字段**：没有 `deviceId`（`loadOtherDeviceSecretChats` 直接返回空 Map）、本页没有私聊对端、或该行没有对端（群 / 频道）时，字段值是 `null`。前端永远可以按 `c.e2e_other_device` 的真假分支。
+- **固定 +2 次查询**：一次会话查询 + 一次 `Device` 查询（用于补齐设备信息），与会话数无关；本页私聊对端的批量查询同样固定（[conversation-list.spec.ts](../../test/modules/secret-chat/conversation-list.spec.ts) 用 `memberRepo.find` 恰 2 次、`userRepo.find` 恰 1 次、`userRepo.findOne` 零次钉死这一点）。
+- **一键结束是可用的**：撞到这条角标通常意味着用户换了设备，而 `closeSecretChat` 的 `user` / `logout` / `device_change` 档允许参与者的**任意设备**关闭，所以当前设备直接调 `e2e-close` 就能回收旧设备上的会话（见下文权限矩阵）。
+- **它同时是僵尸会话的探针**：如果设备行已删而会话行还在，角标会给出 `device_id` 但 `device_name` / `last_seen_at` 全空、`online: false`——这是下一节那条删设备顺序不变式的可见症状。
 
 ## 通话子系统的设备级隔离（V7.0 / V7.1）
 
@@ -171,7 +202,7 @@ V7.1 修的就是这条分支。早期实现固定取 `e2e_device_b` 当被叫�
 3. `e2e_device_a` / `e2e_device_b` 任一为空 → 409 `CALL_PEER_OFFLINE`「对方尚未绑定设备」；
 4. 设备行必须同时命中 `id` 与 `user_id = calleeUserId`，再要求 `is_online = 1`，否则 409 `CALL_PEER_OFFLINE`。
 
-规则 1 让客户端「指定对端设备」的期望在私密会话里也成立，但传入第三方设备 id 会被静默忽略并回落到规则 2——私密会话没有第三台设备可选。设计稿同一段推理见 [CALL_ENCRYPTION.md §6.1](../../docs/CALL_ENCRYPTION.md#L117-L133)。普通会话（`e2e_mode = 0`）走另外两条分支：显式 `to_device_id` 校验归属（否则 400 `CALL_DEVICE_INVALID`），或取对端最近活跃的在线设备（`last_active_at IS NULL` 排最后）——因此「哪台设备响铃」由心跳维护的活跃时间决定，见 [设备与在线状态](./devices-and-presence.md)。
+规则 1 让客户端「指定对端设备」的期望在私密会话里也成立，但传入第三方设备 id 会被静默忽略并回落到规则 2——私密会话没有第三台设备可选。设计稿同一段推理见 [CALL_ENCRYPTION.md §6.1](../../docs/CALL_ENCRYPTION.md)。普通会话（`e2e_mode = 0`）走另外两条分支：显式 `to_device_id` 校验归属（否则 400 `CALL_DEVICE_INVALID`），或取对端最近活跃的在线设备（`last_active_at IS NULL` 排最后）——因此「哪台设备响铃」由心跳维护的活跃时间决定，见 [设备与在线状态](./devices-and-presence.md)。
 
 ### 接听侧：绑定关系被冻结在 `calls` 行上
 
@@ -243,9 +274,9 @@ flowchart TD
 | `device_removed` / `device_gone` | 参与者**或**绑定设备（服务端按设备维度清理） |
 | `admin` | 不限（管理员强制 / pending 过期清理） |
 
-非参与者调用仍然是 403 `E2E_NOT_BOUND_DEVICE`。注意 `device_gone` 分支传进来的 `deviceId` 就是 `e2e_device_a`，所以「参与者或绑定设备」这一档实际上同时兜住了「设备行已删但会话还在」的情形。
+非参与者调用仍然是 403 `E2E_NOT_BOUND_DEVICE`。`device_gone` 分支传进来的 `deviceId` 就是 `e2e_device_a`，「参与者或绑定设备」这一档因此同时兜住了「设备行已删但会话还在」的情形（见下一节）。
 
-配套的「让用户看得见自己的旧会话」能力由 `GET /conversations/e2e-mine` 提供（`listMine`）：它**不按当前设备过滤**，而是列出该用户名下全部 `e2e_mode=1 AND e2e_state IN (1,2)` 的会话（`limit 200`、按 `created_at` 倒序），再按 `bound_device=all|this|other` 二次筛选。每条返回 `bound_device_id` / `bound_device_name` / `bound_device_online` / `bound_device_last_seen_at` / `is_bound_device` / `peer_device_id` / pending 的 `expires_at`，以及服务端时间戳 `as_of`（前端算「几天前」必须用它，不能信本机时钟）。同一份数据复用在三处：登录响应里的 `e2e_on_other_devices`（查询失败返回 `[]`，绝不阻塞登录）、锁面板、以及退出登录前的二次确认。
+配套的「让用户看得见自己的旧会话」能力由 `GET /conversations/e2e-mine` 提供（`listMine`）：它**不按当前设备过滤**，而是列出该用户名下全部 `e2e_mode=1 AND e2e_state IN (1,2)` 的会话（`limit 200`、按 `created_at` 倒序），再按 `bound_device=all|this|other` 二次筛选（`other` 的判据是 `bound_device_id` 非空且 `!is_bound_device`，因此含已丢失设备）。每条返回 `state` / `peer_user_id` / `peer_name` / `bound_device_id` / `bound_device_name` / `bound_device_online` / `bound_device_last_seen_at` / `is_bound_device` / `peer_device_id` / `created_at` / pending 的 `expires_at`，以及服务端时间戳 `as_of`（前端算「几天前」必须用它，不能信本机时钟）。源码里还多返回一个 `device_browser`（浏览器名，非浏览器为 `null`，定义在 `SecretChatMineView`），[openapi.yaml](../../openapi.yaml) 的 `e2e-mine` 响应 schema 尚未列出该字段——以源码为准。同一份数据复用在三处：登录响应里的 `e2e_on_other_devices`（查询失败返回 `[]`，绝不阻塞登录）、锁面板、以及退出登录前的二次确认。
 
 409 撞车也带上了同样的信息：`requestSecretChat` 在 `E2E_PAIR_EXISTS` 响应体里给出 `conversation_id` / `e2e_state` / `bound_user_id` / `bound_device_id` / `bound_device_name` / `bound_device_online` / `bound_device_last_seen_at`，让前端能提示「你已在【电脑A】有一条与该用户的加密聊天」。
 
@@ -267,6 +298,25 @@ sequenceDiagram
 
 图注：换设备后的兜底路径——登录时告知，新设备上批量结束。
 
+## 删设备的不变式：会话行不能比设备行活得久
+
+这是本页最需要背下来的一条约束：**任何删除 `devices` 行的路径，都必须在删行之前调 `closeSecretChatsBoundTo(deviceId, …)` 回收它绑定的 `pending` / `active` 会话**。理由不是洁癖，而是三条后果同时发生：
+
+1. **会话对双方都不可见**：active 行的可见性依赖 `deviceId IN (e2e_device_a, e2e_device_b)`，而那个 `deviceId` 已经没有任何设备能提供——发起方、接受方的其余设备全部看不见这条会话（`listMyConversations` 的 active 分支不命中、`getConversation` / `assertDeviceAccess` 一律 403）。`pending` 行虽然仍按 `user_a/user_b` 出现在双方所有设备上，但被邀请方即使接受，`e2e_device_a` 侧的设备已不存在，会话注定无法真正启用。
+2. **同一对用户被永久锁死**：`e2e_pair_key` 与 `uk_e2e_pair` 只看会话行，不 join `devices`。行还在 → `requestSecretChat` 的 `findActiveOrPending` 预检必然命中 → 再发起只会得到 409 `E2E_PAIR_EXISTS`，而用户又看不到那条会话、关不掉它。
+3. **角标与列表出现残缺条目**：`e2e_other_device` 会给出 `device_name: null` / `online: false` / `last_seen_at: null` 的僵尸信息，`listMine` 亦然（`bound_device_*` 全空）。
+
+各条删设备路径的现状：
+
+| 路径 | 顺序 | 备注 |
+|---|---|---|
+| `POST /auth/logout`（`AuthService.logout`） | 先 `closeSecretChatsBoundTo(deviceId, 'logout')`，再 `removeDevice` | 返回 `closed_secret_chats` 计数；`removeDevice` 内的第二次回收已是空操作 |
+| 管理端强制下线（`AdminMessageService.forceOfflineDevice`） | 先 `closeSecretChatsBoundTo(deviceRecordId, 'device_removed')`，再 `Device.delete` | [device-cleanup.spec.ts](../../test/modules/secret-chat/device-cleanup.spec.ts) 用 `invocationCallOrder` 断言这个先后 |
+| 账号停用 / 注销（`AccountService.closeSecretChatsOfUser`） | 先 `Device.find` 列出全部设备，逐台 `closeSecretChatsBoundTo(id, 'device_removed')`，再按 `user_id` 批量删行 | 单台失败只 `warn`，继续处理其余设备；启用账号不回收、不删设备 |
+| 单设备下线（`AuthService.removeDevice`） | **唯一「先删行、随后按 `deviceId` 回收」的路径** | 仍能命中，因为 `closeSecretChatsBoundTo` 直接拿 `conversations.e2e_device_a/b` 做字符串匹配、不 join `devices` 表；代价是两步之间崩溃会留下僵尸行，兜底只剩 `closeGoneDeviceChats`（且它先按 `created_at < now - E2E_DEVICE_GONE_DAYS` 预筛，刚建立的会话要等满窗口才被捞到） |
+
+`closeSecretChat` 的 `device_removed` / `device_gone` 档把「参与者**或**绑定设备」都放行，正是为这类「设备行已经没了、只有 deviceId 字符串还在」的清理路径留的口子；`closeGoneDeviceChats` 传进来的 `deviceId` 就是 `e2e_device_a`，同理。设备吊销、在线态与各条下线路径的完整对照表见 [设备与在线状态](./devices-and-presence.md)，认证侧的链路见 [认证与设备会话](../workflows/auth-and-device-sessions.md)。
+
 ## 设备公钥：设备维度的加密身份
 
 私密会话之所以能用「设备」做配对锚点，前提是密钥也按设备存。旧的 `user_keys`（一用户一行、后登录覆盖）已整张表删除，改为 `device_keys`，唯一键 `(user_id, device_id)`。实现集中在 [keys.service.ts](../../src/modules/keys/keys.service.ts)，细节见 [设备公钥服务](../clients/keys-service.md)。
@@ -275,7 +325,7 @@ sequenceDiagram
 
 1. **取对方公钥的路径参数是 `conversationId`，不是对方的 `userId`/`deviceId`**。服务端按会话的绑定关系反查对方设备（`getPeerDeviceKey`）：`e2e_mode !== 1` 直接 400，`e2e_state !== 2`（pending）返回 404「私密会话尚未建立」，然后调用方必须是绑定设备之一，否则 403。这样客户端不需要知道对方设备 ID，URL 里也不会暴露。
 2. **公钥编码在服务端归一化**。`normalizePubkey` 去掉尾部 `=`，按 43 位无填充存储；否则同一把钥匙的 padding 差异会被前端 TOFU 逻辑误判为「密钥轮换」，弹出「对方安全密钥已变更」告警。这条归一化**不能**搬到通信号令上：通话的 `eph_pub` 参与 `call_key` 的 salt 拼字符串，必须原样透传，见 [通话加密边界](./call-encryption-boundary.md)。
-3. **设备下线即密钥失效**。`AuthService.removeDevice` 先删设备行，然后在 `try/catch` 里依次调 `closeSecretChatsBoundTo(deviceId, 'device_removed')` 与 `deleteDeviceKeyByDeviceId(deviceId)`（中间还先调 `endByDevice` 结束该设备参与的通话），清理失败不阻塞设备下线主流程。这条链路的意义是：删除设备行同时终止了它的私密会话与加密身份，即使客户端还留着本地私钥也无法再解密新消息。设备吊销本身的语义见 [设备与在线状态](./devices-and-presence.md)。
+3. **设备下线即密钥失效**。`AuthService.removeDevice` 先删设备行，然后在 `try/catch` 里依次调 `closeSecretChatsBoundTo(deviceId, 'device_removed')` 与 `deleteDeviceKeyByDeviceId(deviceId)`（中间还先调 `endByDevice` 结束该设备参与的通话），清理失败不阻塞设备下线主流程。这条链路的意义是：删除设备行同时终止了它的私密会话与加密身份，即使客户端还留着本地私钥也无法再解密新消息。这条路径是「先删行、随后按 deviceId 回收」的特例，代价与其它路径的对照见上一节；设备吊销本身的语义见 [设备与在线状态](./devices-and-presence.md)。
 
 ## 绑定相关的错误契约
 
@@ -328,6 +378,8 @@ sequenceDiagram
 - **私密会话的「必须加密」检查里那个 `type !== 'call'` 例外不要单独删掉**：删掉只会让通话摘要静默丢失（`writeRecord` 吞异常），而不是变安全；要改就同时给出摘要的替代通道。
 - **新增终止触发方需要同时更新两处**：`SecretChatTrigger` 联合类型与 `closeSecretChat` 里的权限矩阵；`POST /conversations/e2e-close-all` 的 `reason` 另有 DTO 白名单（`user` / `logout` / `device_change`），服务端内部的 `device_removed` / `device_gone` / `admin` 不允许客户端显式传入。
 - **要真正减少痕迹，改日志而不是加删除语句**：当前 `secret chat closed conversation=<uuid>` 一类日志仍保留会话 id。
+- **新增任何删除设备行的路径，都必须在 `delete` 之前调 `closeSecretChatsBoundTo`**（并像现有路径那样各自 `try/catch`，失败只告警不阻塞删行）；不要指望 `closeGoneDeviceChats` 兜底，它的 `created_at` 预筛意味着僵尸会话可能存活一整个 `E2E_DEVICE_GONE_DAYS` 窗口。
+- **`loadOtherDeviceSecretChats` 只能聚合 `active`**：把 `pending` 也塞进角标只会与列表里本就可见的 pending 行重复，并且会把「请求」误报成「绑在别处的进行中会话」；反过来，也不要为了「让当前设备看得见」而放弃 `e2e_device_a <> :deviceId AND e2e_device_b <> :deviceId` 这个排除条件，否则角标会重叠在自己的会话上。
 
 ## 相关测试
 
@@ -335,7 +387,8 @@ sequenceDiagram
 
 - [e2e.service.spec.ts](../../test/modules/secret-chat/e2e.service.spec.ts) — 发起（自聊 400 / 无共同会话 403 / 409 带绑定设备信息）、接受（410 且删行、404 而非 500）、拒绝、关闭（幂等成功、非参与者 403、**非绑定设备也能关闭**、删除顺序含 OSS 先删、pending 撤回推 `request_gone` 而非 `closed`）、设备下线联动、`listMine` 的 `bound_device` 三档、批量结束的 `onlyOtherDevices`、僵尸清理（设备记录缺失 / 8 天未上线 / 最近活跃不动）。
 - [logout.spec.ts](../../test/modules/secret-chat/logout.spec.ts) — 先结束会话再删设备、无会话时 `closed=0`、关闭抛错不阻塞退出、`deviceId` 为空时不做任何操作。
-- [conversation-list.spec.ts](../../test/modules/secret-chat/conversation-list.spec.ts) — pending 返回 `e2e_expires_at`，active 返回 `null` 但带 `is_bound_device` / `peer_device_id`，非绑定设备视角的取值。
+- [conversation-list.spec.ts](../../test/modules/secret-chat/conversation-list.spec.ts) — pending 返回 `e2e_expires_at`（恰为 `created_at + PENDING_TTL_DAYS`），active 返回 `null` 但带 `is_bound_device` / `peer_device_id`，非绑定设备视角的取值；以及 V7.2 的 `e2e_other_device`——命中时挂在**对端所在的普通私聊行**上且六个字段取值完整、无其他设备会话时为 `null`、群会话行为 `null`，并用 `memberRepo.find` 恰 2 次 / `userRepo.find` 恰 1 次 / `userRepo.findOne` 零次把「私聊对端批量查询」钉死。注意它只校验返回值计算，SQL 层的设备可见性过滤仍需集成验证。
+- [device-cleanup.spec.ts](../../test/modules/secret-chat/device-cleanup.spec.ts) — 删设备的三条管理路径（管理员强制下线、停用账号、注销账号）都用 `invocationCallOrder` 断言「先回收会话、后删设备行」，停用按全部设备逐一回收、启用账号不回收。
 - [call.service.spec.ts](../../test/modules/call/call.service.spec.ts) — 通话侧的绑定矩阵：非成员 403、群聊 400、**pending 私密会话 409**、非绑定设备 403 `CALL_NOT_BOUND_DEVICE`、非被叫设备接听 403；以及 V7.1 的反向呼叫四例（`device_a` 呼叫 → 被叫 `device_b`、`device_b` 呼叫 → 被叫 `device_a`、显式 `to_device_id` 生效、非绑定 `to_device_id` 回落），加「缺 `e2e_device_b` → 409 对方尚未绑定设备」「对端绑定设备离线 → 409 对方设备当前不在线」。
 
 加密与解密流程本身（密钥交换、TOFU 比对、客户端加解密、`call_key` 派生）不在本页范围内，见 [通话加密边界](./call-encryption-boundary.md) 与 [设备公钥服务](../clients/keys-service.md)。
