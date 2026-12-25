@@ -1,11 +1,11 @@
 ---
-type: "参考"
-title: "请求管线 — 鉴权、限流、响应封套与错误码"
-description: "服务端所有 HTTP 接口共享的横切层：AppModule 注册的守卫/拦截器/过滤器顺序、每 IP 限流与 @Throttle 逐路由收紧（含 /calls 各端点的 10/30/200/6/120 限额）、身份与设备 ID 只来自 JWT、ValidationPipe 层的 DTO 尺寸上限，以及 {code:0} 成功封套、{code:<httpStatus>} 错误封套与业务错误码字符串的真实语义。"
-tags: [request-pipeline, authentication, rate-limiting, response-envelope, error-codes, call-signaling]
+type: architecture
+title: 请求管线 — 限流、JWT 设备校验、鉴权缓存与统一响应
+description: "服务端所有 HTTP 接口共享的横切层：AppModule 注册的守卫/拦截器/过滤器顺序、每 IP 限流与 @Throttle 逐路由收紧（含 /calls 各端点的 10/30/200/6/120 限额）、JwtAuthGuard 如何靠「账号 active + 设备行存在」在每请求吊销 token、AuthCacheService 的 30s 窗口与必须主动失效缓存的业务动作（含目前缺失的一处管理端强制下线），以及 {code:0} 成功封套、{code:<httpStatus>} 错误封套与业务错误码字符串的真实语义。"
+tags: [request-pipeline, authentication, rate-limiting, response-envelope, error-codes, auth-cache, token-revocation, call-signaling]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T05:22:49.699Z
+    at: 2026-12-25T15:27:17.537Z
 sources:
   - id: openwiki-source-2af3421ebc474ea55fea8a3b
     resource: repo://openapi.yaml
@@ -33,6 +33,8 @@ sources:
     resource: repo://src/modules/account/account.controller.ts
   - id: openwiki-source-642fa756087803386d459712
     resource: repo://src/modules/account/account.service.ts
+  - id: openwiki-source-0b8174028dbe5d5c051e8686
+    resource: repo://src/modules/admin/admin-message.service.ts
   - id: openwiki-source-3eede7090e4c6ad942b87c41
     resource: repo://src/modules/app-version/app-version.controller.ts
   - id: openwiki-source-acd473c84f08cfc0d3ad8e46
@@ -65,16 +67,14 @@ sources:
     resource: repo://test/common/auth-cache.service.spec.ts
   - id: openwiki-source-3d357010f158beb07eea7255
     resource: repo://test/common/http-exception.filter.spec.ts
-  - id: openwiki-source-79fa126687a9be03b713dc12
-    resource: repo://test/common/roles.guard.spec.ts
   - id: openwiki-source-2eda573db77c1564b26b8bc8
     resource: repo://test/common/transform.interceptor.spec.ts
   - id: openwiki-source-9cf9d00fd090429c1467fac9
     resource: repo://test/jest.setup.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-25T15:27:17.537Z" }
 ---
 
-# 请求管线 — 鉴权、限流、响应封套与错误码
+# 请求管线 — 限流、JWT 设备校验、鉴权缓存与统一响应
 
 服务端所有 HTTP 接口共享同一套横切层，注册点在 [`AppModule`](../../src/app.module.ts)，启动期装配在 [`main.ts`](../../src/main.ts)。控制器里几乎看不到鉴权、限流、响应包装的代码——它们全部由全局管道 / 守卫 / 拦截器 / 过滤器承担。因此**改动这一层会同时改变全部接口的行为**（包括 V7.0 新增的通话信令 `/calls/*`），是仓库里影响面最大的代码之一。
 
@@ -136,9 +136,9 @@ CORS → ThrottlerGuard → JwtAuthGuard → RolesGuard → ValidationPipe(参�
 
 1. **公开路由短路**：`reflector.getAllAndOverride(IS_PUBLIC_KEY, [handler, class])`，命中则直接放行（`@Public()` 只标在 `/health`、`/auth/login`、`/auth/refresh-token`、App 版本检查这四处）。
 2. **取 token 并验签**：必须 `Authorization: Bearer <token>`，缺失抛 401 `Missing or invalid authorization header`；`TokenService.verifyAccessToken()`（`JWT_SECRET`，TTL 由 `ACCESS_TOKEN_TTL` 控制，默认 7200s）失败抛 401 `Invalid or expired token`。refresh token 用独立密钥 `JWT_REFRESH_SECRET` 且带 `type: 'refresh'`，不能被当作 access token 使用。
-3. **查账号与设备**：优先命中 `AuthCacheService`（键 `${userId}:${deviceId}`）；未命中才查库。账号必须存在、`status === 'active'`、`deleted_at` 为空，否则 401 `账号已被停用或不存在`；设备行必须同时匹配 `id = payload.deviceId` 且 `user_id = payload.userId`，否则 401 `设备已下线，请重新登录`。
-4. **强制改密门**：命中缓存的 `user.force_change_pwd === true` 时，只有 `FORCE_CHANGE_PWD_WHITELIST` 里的 `(method, path)` 组合能通过；其余一律抛 `ForbiddenException({ code: 'FORCE_CHANGE_PASSWORD', ... })`。
-5. **挂载上下文**：写 `req.user = payload`（`AuthPayload` 含 `userId / phone / role / deviceId`，供 `RolesGuard` 与 `@CurrentUser()` 使用），并把完整 `user` / `device` 挂到 `req.authUser` / `req.authDevice`。
+3. **查账号与设备（每请求，但命中缓存时 0 次 SQL）**：先 `authCache.get(payload.userId, payload.deviceId)`（`jwt-auth.guard.ts` L80）；**未命中才查库**（L94–L119）——`users` 必须存在、`status === 'active'`、`deleted_at` 为空，否则 401 `账号已被停用或不存在`（L95–L101）；`devices` 行必须同时匹配 `id = payload.deviceId` 且 `user_id = payload.userId`，否则 401 `设备已下线，请重新登录`（L102–L108）；通过后把判权最小集写回缓存（L118）。**命中缓存时 `status` / `deleted_at` / 设备行都不再核对**——重建出来的 `user` / `device` 直接来自缓存条目，只有 `force_change_pwd` 会被继续使用。这是 30s 窗口的根源，也是「删设备记录 = 立即吊销 token」必须配合主动失效才成立的原因（见下文「鉴权缓存与 30s 窗口」）。
+4. **强制改密门**：`user.force_change_pwd === true` 时（该值同样可能来自缓存），只有 `FORCE_CHANGE_PWD_WHITELIST` 里的 `(method, path)` 组合能通过；其余一律抛 `ForbiddenException({ code: 'FORCE_CHANGE_PASSWORD', ... })`（L121–L134）。
+5. **挂载上下文**：写 `req.user = payload`（`AuthPayload` 含 `userId / phone / role / deviceId`，供 `RolesGuard` 与 `@CurrentUser()` 使用），并把完整 `user` / `device` 挂到 `req.authUser` / `req.authDevice`（L136–L141）。
 
 **身份唯一的来源是这些 JWT claim**。DTO 里不携带 `userId` / `deviceId`（`whitelist: true` 也会把它们剥掉），控制器一律用 `@CurrentUser() user: AuthPayload` 取身份；需要设备维度鉴权时用 `user.deviceId`。
 
@@ -210,22 +210,34 @@ Nest/Express 按**声明顺序**匹配同一前缀下的路由。`turnCredential
 - **键带 device 维度**：`${userId}:${deviceId}`，踢一台设备不影响同账号其它在线设备。
 - **TTL 默认 30000ms**，由 `AUTH_CACHE_TTL_MS` 控制；设为 `0` 即整体关闭（`isEnabled()` 为假，`get` 恒返回 `null`、`set` 不写），启动日志会打印 `AuthCache disabled`。压测对比用的就是这个开关：关缓存后业务读接口 p(95) 会从 <200ms 涨到 300-500ms。
 - **in-memory、进程内**：不依赖 Redis。多实例部署时每个实例有独立缓存，失效钩子只清本进程；替 Redis 的接口已被注释预留（`get` / `set` / `invalidate` 三方法语义兼容）。
-- `invalidate(userId?, deviceId?)` 三种粒度：双参数清单条、单 `userId` 清该用户全部设备、无参全清。`onModuleDestroy` 清空 Map。
+- **`invalidate` 的三种粒度**（`auth-cache.service.ts` L92–L112，返回值是清除条目数）：双参数按 `${userId}:${deviceId}` **精确删一条**；单 `userId` 按前缀 `${userId}:` **扫掉该用户全部设备**；无参**全清**（代码注释写明用于"紧急 / 测试"，生产代码里没有调用方）。`onModuleDestroy` 清空 Map。
 
-> **30s 窗口的语义**：缓存未命中后的判定依据是数据库，命中后 30 秒内不再回落数据库。假如没有任何主动失效，管理员停用账号或踢掉设备之后，该凭证最多还能继续通过鉴权 **30 秒**；`force_change_pwd` 翻回 `true`（重置密码）同样有这段延迟。仓库用「主动失效」把这段窗口压到接近 0，但**只能压到下一次请求为止的语义**——缓存里是数据库写入完成之后的再次查询结果，不存在"必然过期"的保证，所以任何**绕过 `AuthCacheService` 的写路径**（直接 SQL 改 `users.status` / 手工删 `devices` 行、脚本修数据）都会留下完整的 30s 盲区。
+### 「删设备记录 = 立即吊销 token」的成立条件
 
-主动失效钩子（每一处都紧跟对应的数据库写入之后）：
+链条两端必须一起看：
 
-| 触发动作 | 代码 | 失效粒度 | 为什么必须失效 |
+1. **守卫侧**：`JwtAuthGuard` 每请求都要求"账号 `active` 且未软删 + 该设备行存在"，但这段核对**只在缓存未命中时执行**（`jwt-auth.guard.ts` L94–L119）；命中缓存时守卫直接用缓存里的 `user` 去做 `force_change_pwd` 判断（L121–L134），不会回头查 `users.status` / `deleted_at`，也不会去 `devices` 表确认那行还在。
+2. **业务侧**：因此吊销的实际生效时刻 = `max(设备行被删的时刻, 该 (userId, deviceId) 缓存条目被清或过期的时刻)`。业务动作在写库之后紧跟 `authCache.invalidate(...)`，把延迟压到 0；TTL（默认 30s）是兜底上限。
+
+> **30s 窗口的语义**：缓存未命中后的判定依据是数据库，命中后 30 秒内不再回落数据库。假如没有任何主动失效，管理员停用账号或踢掉设备之后，该凭证最多还能继续通过鉴权 **30 秒**；`force_change_pwd` 翻回 `true`（重置密码）同样有这段延迟。仓库用「主动失效」把这段窗口压到接近 0，但**只能压到"下一次请求"为止的语义**——缓存里是数据库写入完成之后的再次查询结果，不存在"必然过期"的保证，所以任何**绕过 `AuthCacheService` 的写路径**（直接 SQL 改 `users.status` / 手工删 `devices` 行、脚本修数据、以及下面那处尚未接上失效的管理端删除）都会留下完整的 30s 盲区。
+
+必须主动失效的业务动作（每一处都紧跟对应的数据库写入之后）：
+
+| 触发动作 | 代码位置（失效调用所在行） | 失效粒度 | 为什么必须失效 |
 | --- | --- | --- | --- |
-| 用户自己改密 `changePassword` | [`auth.service.ts`](../../src/modules/auth/auth.service.ts) | `invalidate(userId)` | 缓存里 `force_change_pwd` 仍是 `true`，不清会让刚改密的用户继续被 403 拦截 |
-| 下线设备 `removeDevice`（含 `logout` 复用） | 同上 | `invalidate(userId, deviceId)` | 设备行已删，但该设备凭旧缓存仍能通过校验；`removeDevice` 同时会结束该设备参与的通话、关闭它绑定的私密会话并删除其设备公钥，这些清理失败只 `console.warn`、不阻塞主流程 |
-| 单点登录踢人 / 超出设备数上限 | 同上（登录流程内） | `invalidate(userId, d.id)` 逐台 | 被踢设备立即 401 |
-| 重置密码 `resetPassword` | [`account.service.ts`](../../src/modules/account/account.service.ts) | `invalidate(targetUserId)` | `force_change_pwd` 翻回 `true`，不清会让该用户 30s 内仍能正常用 |
-| 停用/启用账号 `toggleAccountStatus` | 同上 | `invalidate(targetUserId)` | 停用慢 30s = 被禁用户还能继续操作 30s；停用时同时删除该用户全部 `devices` 行作为第二道闸 |
-| 软删除账号 `softDeleteAccount` | 同上 | `invalidate(targetUserId)` | `deleted_at` 已写入，且同样删除全部 `devices` 行 |
+| 用户自己改密 `AuthService.changePassword` | [`auth.service.ts`](../../src/modules/auth/auth.service.ts) L192–L210（L207） | `invalidate(userId)` | 缓存里 `force_change_pwd` 仍是 `true`，不清会让刚改密的用户在所有设备上继续被 403 拦住 |
+| 下线设备 `AuthService.removeDevice`（`logout` 复用同一条） | 同上 L299–L326（L322） | `invalidate(userId, deviceId)` | 设备行已删但该设备凭旧缓存仍能通过校验；单条清除不误伤同账号其它在线设备。`removeDevice` 同时结束该设备参与的通话、关闭它绑定的私密会话并删除其设备公钥（`logout` 先自己关一次会话再调它），这些级联清理失败只 `console.warn`、不阻塞主流程 |
+| 单点登录踢人 `applySessionPolicy` 的 `single` 分支 | 同上 L407–L441（L428） | `invalidate(userId, d.id)` 逐台 | 被踢设备下次请求即 401（同时删设备行并推 `session:conflict`） |
+| 超出 `MAX_DEVICES_PER_USER` 淘汰设备 | 同上 L453–L469（L460） | `invalidate(userId, d.id)` 逐台 | 同上，按 `last_active_at DESC` 之后的尾部逐台删除 |
+| 重置密码 `AccountService.resetPassword` | [`account.service.ts`](../../src/modules/account/account.service.ts) L167–L190（L179） | `invalidate(targetUserId)` | `force_change_pwd` 翻回 `true`，不清会让该用户 30s 内仍能正常用 |
+| 停用 / 启用账号 `AccountService.toggleAccountStatus` | 同上 L192–L222（L213） | `invalidate(targetUserId)` | 停用慢 30s = 被禁用户还能继续操作 30s；停用分支在失效前还会先关私密会话、再删除该用户全部 `devices` 行作为第二道闸。启用方向只改 `status` 不删设备，此处失效属防御性（停用时设备行已删，本不该有缓存条目） |
+| 软删除账号 `AccountService.softDeleteAccount` | 同上 L225–L258（L242） | `invalidate(targetUserId)` | `deleted_at` 与 `status='disabled'` 已写入，且同样先关私密会话再删除全部 `devices` 行；失效之后才做群主群级联解散与审计 |
 
-这些链路由 [`test/common/auth-cache-invalidation.spec.ts`](../../test/common/auth-cache-invalidation.spec.ts) 断言（`changePassword → invalidate('u1')`、`removeDevice → invalidate('u1','d1')`、停用/启用/重置各调一次 `invalidate(userId)`），缓存自身行为由 [`test/common/auth-cache.service.spec.ts`](../../test/common/auth-cache.service.spec.ts) 覆盖（TTL 过期清条目、三种失效粒度、device 维度隔离、TTL=0 关闭）。单元测试环境在 [`test/jest.setup.ts`](../../test/jest.setup.ts) 里把 `AUTH_CACHE_TTL_MS=0` 以换取确定性。
+`AccountService` 的两个删除分支在删设备行之前都先调 `closeSecretChatsOfUser`（`account.service.ts` L46–L58）：用 `Device` 仓库的 `find({ where: { user_id } })` 逐台执行 `e2eService.closeSecretChatsBoundTo(id, 'device_removed')`，单台失败只告警。这也是 `AccountService` 构造函数要注入 `E2eService`（以及注销时解散群主群的 `GroupService`）的原因，与鉴权缓存本身无关。
+
+**已知缺口：管理端强制下线没有失效缓存。** [`AdminMessageService.forceOfflineDevice`](../../src/modules/admin/admin-message.service.ts)（L524–L554）会先关私密会话、再删设备行、推 `device:removed` 并记审计，但整个 `admin` 模块没有注入 `AuthCacheService`，删行之后**没有**调 `invalidate`（对比 `AuthService.removeDevice` 的 L322）。后果是：被强制下线的设备在缓存条目 TTL 到期前（默认最坏 30s）仍能通过 `JwtAuthGuard` 的鉴权，方法注释里的"token 立即失效"在缓存开启时不成立。修复只需在 delete 之后补一句 `authCache.invalidate(device.user_id, deviceRecordId)`。
+
+这条链路的自动化断言在 [`test/common/auth-cache-invalidation.spec.ts`](../../test/common/auth-cache-invalidation.spec.ts)：它覆盖 5 条路径——`changePassword → invalidate('u1')`、`removeDevice → invalidate('u1','d1')`、`toggleAccountStatus('disabled') → 删 device + invalidate('u1')`、`toggleAccountStatus('active') → 不删 device + invalidate('u1')`、`resetPassword → invalidate('u1')`（`softDeleteAccount` 与两处逐台踢人目前没有断言）。该 spec 不接 DB，靠 jest.fn 替身拼出构造依赖：`AuthService` 要 8 个参数（含 `EventsGateway` / `KeysService` / `E2eService` / `CallService` 的空实现），`AccountService` 第 5 个参数传 `{ closeSecretChatsBoundTo }` 作为 `E2eService` 替身，`Device` 仓库替身则额外补了 `find`——因为停用/注销链路要先用 `find` 列出设备再逐台关私密会话。**这些替身只是为了把被测方法跑通，并不表示缓存失效依赖它们**：生产里失效路径只有 `authCache.invalidate(...)` 这一个调用。缓存自身行为由 [`test/common/auth-cache.service.spec.ts`](../../test/common/auth-cache.service.spec.ts) 覆盖（TTL 过期清条目、三种失效粒度、device 维度隔离、TTL=0 关闭）。单元测试环境在 [`test/jest.setup.ts`](../../test/jest.setup.ts) 里把 `AUTH_CACHE_TTL_MS=0` 以换取确定性。
 
 ## 一个已认证请求的完整时序
 
@@ -243,38 +255,41 @@ sequenceDiagram
     participant F as HttpExceptionFilter
 
     C->>T: HTTP 请求 + Authorization Bearer
-    T-->>C: 超限即 429（{code:429, message}）
-    T->>J: 放行（IP 未超限）
-    J->>J: @Public 命中则直接放行
-    J->>J: verifyAccessToken(JWT_SECRET)
-    J-->>C: 验签失败即 401
-    J->>AC: get(userId, deviceId)
-    alt 缓存命中（30s 内）
-        AC-->>J: CachedAuthContext（0 次 SQL）
-    else 缓存未命中
-        AC-->>J: null
-        J->>DB: SELECT users(id, status, force_change_pwd, deleted_at)
-        J->>DB: SELECT devices(id, user_id)
-        DB-->>J: 账号 active 且设备存在
-        J-->>C: 否则 401（账号停用 / 设备已下线）
-        J->>AC: set(userId, deviceId, ctx)
+    Note over T: 每 IP 60s 内 300 次，超限 429
+    T->>J: 未超限，放行
+    alt 命中 Public 元数据
+        J->>H: 直接放行
+    else 需要鉴权
+        J->>J: 校验 Bearer 头并 verifyAccessToken 验签
+        J-->>C: 头缺失或验签失败 401
+        J->>AC: get(userId, deviceId)
+        alt 缓存命中（30s 内）
+            AC-->>J: CachedAuthContext，0 次 SQL
+            Note over J: 不再核对 status 与 deleted_at，也不查设备行
+        else 缓存未命中
+            AC-->>J: null
+            J->>DB: 查 users 的 id phone role status force_change_pwd deleted_at
+            J-->>C: 账号非 active 或已软删 401
+            J->>DB: 查 devices，id 与 user_id 需同时匹配
+            J-->>C: 设备行不存在 401
+            J->>AC: set(userId, deviceId, ctx)
+        end
+        opt force_change_pwd 为真
+            J->>J: 比对 FORCE_CHANGE_PWD_WHITELIST
+            J-->>C: 不在白名单 403 FORCE_CHANGE_PASSWORD
+        end
+        J->>R: 写入 req.user 与 req.authUser 后放行
+        R-->>C: 角色不满足 403 Admin access required
+        R->>H: 进入 handler，DTO 已由 ValidationPipe 校验
     end
-    alt force_change_pwd 为真
-        J->>J: 比对 FORCE_CHANGE_PWD_WHITELIST
-        J-->>C: 不在白名单即 403 FORCE_CHANGE_PASSWORD
-    end
-    J->>J: req.user = payload
-    J->>R: 放行
-    R-->>C: 缺角色即 403（Admin access required）
-    R->>H: 进入 handler（DTO 已由 ValidationPipe 校验）
-    H-->>I: 返回值
-    I-->>C: {code: 0, message, data}
-    Note over H,F: handler 内抛 HttpException 时不经过拦截器，直接落到过滤器
-    H-->>F: ForbiddenException 等
-    F-->>C: {code: httpStatus, message}
+    H->>I: 返回值
+    I-->>C: code 0 + message + data
+    Note over H,F: handler 抛出的异常不经过拦截器，直接落到过滤器
+    H->>F: HttpException 等
+    F-->>C: code 为 HTTP 状态码 + message
 ```
 
-图注：一次通过全部守卫的成功请求，与关键失败分支（429 / 401 / 403）的落点。缓存命中时 `DB` 不参与。`/calls/*` 与其它业务路由走的是完全相同的链路——通话专属的差异只有 `@Throttle` 限额、`@HttpCode(200)` 与 DTO 校验规则。
+图注：单个受保护请求的顺序与两条缓存分支。缓存命中时 `DB` 完全不参与，账号状态/设备存在性也不再核对——这正是主动失效钩子必须紧跟写库的原因。图的失败分支落在 429 / 401 / 403 三处。`/calls/*` 与其它业务路由走的是完全相同的链路——通话专属的差异只有 `@Throttle` 限额、`@HttpCode(200)` 与 DTO 校验规则。
 
 ## 响应封套
 
@@ -328,10 +343,11 @@ return next.handle().pipe(map((data) => ({ code: 0, message, data: data ?? null 
 
 ## 测试与运维要点
 
-- 这一层的单测集中在 `test/common/`：`roles.guard.spec.ts`（无注解 / 空数组放行、多角色其一、未登录受限）、`transform.interceptor.spec.ts`、`http-exception.filter.spec.ts`、`auth-cache.service.spec.ts`、`auth-cache-invalidation.spec.ts`。**`JwtAuthGuard` 本身没有独立单测**（`test/` 下没有任何 `JwtAuthGuard` 引用），其行为只被端到端链路与压测间接覆盖——改守卫时优先补一条针对"缓存命中 / 未命中 / 白名单 / 停用账号"的单测。
+- 这一层的单测集中在 `test/common/`：`roles.guard.spec.ts`（无注解 / 空数组放行、多角色其一、未登录受限）、`transform.interceptor.spec.ts`、`http-exception.filter.spec.ts`、`auth-cache.service.spec.ts`、`auth-cache-invalidation.spec.ts`（5 条业务 → 失效链路，见上文）。**`JwtAuthGuard` 本身没有独立单测**（`test/` 下搜不到任何 `JwtAuthGuard` 引用），"缓存命中即跳过账号状态与设备行核对""改密白名单正则"这些最容易改坏的判断只被端到端链路与压测间接覆盖——改守卫时优先补一条针对"缓存命中 / 未命中 / 白名单 / 停用账号"的单测。
 - `/calls` 侧的单测是 [`test/modules/call/call.service.spec.ts`](../../test/modules/call/call.service.spec.ts)，覆盖的是服务层分支（成员/群聊/私密会话绑定设备/对端离线/忙线、状态机、超时与设备下线清理），**不覆盖**控制器上的 `@Throttle`、`@HttpCode` 与路由顺序——这三者只能靠阅读控制器或手工请求验证。
-- `AUTH_CACHE_TTL_MS=0` 是唯一的运行时开关：调试鉴权问题、复现"已被停用却还能请求"的报告时，先关缓存再复现，能立刻区分是缓存窗口还是逻辑漏洞。
+- `AUTH_CACHE_TTL_MS=0` 是唯一的运行时开关：调试鉴权问题、复现"已被停用却还能请求"的报告时，先关缓存再复现，能立刻区分是缓存窗口还是逻辑漏洞；如果关掉缓存后现象消失，再回去查该业务动作是否漏了 `invalidate`（已知一处是管理端强制下线）。
 - 加新的 `@Public()` 接口意味着跳过账号/设备校验；登录、刷新 token、版本检查、健康检查之外应避免使用。
+- 新增任何会写入 `users.status` / `users.deleted_at` / `users.force_change_pwd` 或删除 `devices` 行的路径，都必须同步加 `authCache.invalidate(...)`，否则新接口会在 30s 窗口内成为绕过吊销的后门。
 - 调整 `setGlobalPrefix`、`ThrottlerModule` 默认值或 `ACCESS_TOKEN_TTL` 会同时影响白名单正则、压测脚本阈值与刷新节奏，需一并检查；调整通话限额时应同步 `openapi.yaml` 里对应的 429 / 403 描述与客户端退避策略。
 
-相关：整体模块拼装见 [系统概览](./system-overview.md)，设备与会话语义见 [设备与在线状态](../concepts/devices-and-presence.md)，认证/设备生命周期见 [认证与设备会话](../workflows/auth-and-device-sessions.md)，通话上行接口与状态机见 [通话信令流程](../workflows/call-signaling.md)，通话加密模型见 [通话加密边界](../concepts/call-encryption-boundary.md)，WS 推送通道见 [WebSocket 客户端](../integrations/websocket-clients.md)，测试分层见 [测试策略](../testing/test-strategy.md)。
+相关：整体模块拼装见 [系统概览](./system-overview.md)，设备与会话语义见 [设备与在线状态](../concepts/devices-and-presence.md)，私密会话的设备绑定见 [私密会话设备绑定](../concepts/secret-chat-device-binding.md)，认证/设备生命周期见 [认证与设备会话](../workflows/auth-and-device-sessions.md)，通话上行接口与状态机见 [通话信令流程](../workflows/call-signaling.md)，通话加密模型见 [通话加密边界](../concepts/call-encryption-boundary.md)，WS 推送通道见 [WebSocket 客户端](../integrations/websocket-clients.md)，测试分层见 [测试策略](../testing/test-strategy.md)。

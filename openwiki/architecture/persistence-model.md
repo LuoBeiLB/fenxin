@@ -1,16 +1,24 @@
 ---
 type: architecture-reference
-title: 持久化模型 — 实体、索引与两阶段销毁的数据形态
-description: 把 TypeORM 实体映射到 MySQL 表与关系，说明每个索引服务于哪条查询路径（焚毁扫描、purge 扫描、FULLTEXT 搜索、通话信令扫描、e2e 状态、设备唯一性），记录墓碑/确认/回执三类数据如何支撑两阶段销毁，以及 calls 表刻意不存什么、其实体装饰器与迁移在索引形状上的偏差。
-tags: [persistence, typeorm, mysql, indexes, soft-delete, tombstone, fulltext, migrations, calls]
+title: 持久化模型 — 18 张表、无外键约定与删除策略差异
+description: 数据库 schema 的权威说明：18 张表的构成（16 张有实体 + destroy_receipts 仅迁移 + typeorm_metadata 簿记）、uuid 主键与「全库无 FOREIGN KEY、关联靠应用保证」的前提、物理删除/软删除/软解散三类删除策略的落地位置，以及每个索引服务哪条查询路径、两阶段销毁的数据形态与 calls 表刻意不存什么。
+tags: [persistence, typeorm, mysql, schema, indexes, soft-delete, tombstone, fulltext, migrations, calls, er-diagram]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T05:22:49.699Z
+    at: 2026-12-25T15:27:17.537Z
 sources:
+  - id: openwiki-source-fc283225a65b356b2a30a8bd
+    resource: repo://docs/ER_DIAGRAM.md
   - id: openwiki-source-8f7fe5967c33ec70065500a4
     resource: repo://src/app.module.ts
+  - id: openwiki-source-8702013a1a0b1ec8366508d7
+    resource: repo://src/common/guards/jwt-auth.guard.ts
   - id: openwiki-source-297f7331187d24afb2b16eba
     resource: repo://src/database/data-source.ts
+  - id: openwiki-source-a7894ed4bb049ad9040374a3
+    resource: repo://src/database/migrations/1709000000000-AddDestroyReceipts.ts
+  - id: openwiki-source-b70faebdeb0bcfa9504a568a
+    resource: repo://src/database/migrations/1767300000000-AddAppVersions.ts
   - id: openwiki-source-cf9f6a01bcafeef595d51d71
     resource: repo://src/database/migrations/1767500000000-AddMessageMentions.ts
   - id: openwiki-source-26df33a71582f67dbb661f25
@@ -21,6 +29,10 @@ sources:
     resource: repo://src/database/migrations/1768100000000-AddMessagesFulltextIndex.ts
   - id: openwiki-source-ed9b407405655e68c13269bd
     resource: repo://src/database/migrations/1768200000000-AddSecretChatFields.ts
+  - id: openwiki-source-adb2ba960f234372e466b7ab
+    resource: repo://src/database/migrations/1768200001000-AddDeviceKeys.ts
+  - id: openwiki-source-d596c5ad4748aa6dce1d1cc5
+    resource: repo://src/database/migrations/1768200002000-DropUserKeys.ts
   - id: openwiki-source-20d6f300c66705d296838be1
     resource: repo://src/database/migrations/1768200003000-AddTypeormMetadata.ts
   - id: openwiki-source-0b835da2a1363844e36bb071
@@ -47,6 +59,8 @@ sources:
     resource: repo://src/entities/message.entity.ts
   - id: openwiki-source-d4189bbeecb62806cb297b5a
     resource: repo://src/main.ts
+  - id: openwiki-source-642fa756087803386d459712
+    resource: repo://src/modules/account/account.service.ts
   - id: openwiki-source-2158d263fb4ad3ca9a43283e
     resource: repo://src/modules/auth/auth.service.ts
   - id: openwiki-source-b7f2c8b0f746f9715c6b752e
@@ -55,10 +69,14 @@ sources:
     resource: repo://src/modules/call/dto/response.ts
   - id: openwiki-source-c34a6d1fbba74a443ee6112f
     resource: repo://src/modules/call/turn.service.ts
+  - id: openwiki-source-50a19673c80ffac2353e2f26
+    resource: repo://src/modules/channel/channel.service.ts
   - id: openwiki-source-3c8f1a9f2ef40d8edbec1e87
     resource: repo://src/modules/e2e/e2e.service.ts
   - id: openwiki-source-bb4012f260543f261bd37552
     resource: repo://src/modules/group/group.service.ts
+  - id: openwiki-source-b22936119c2d1b66a59a14b9
+    resource: repo://src/modules/keys/keys.service.ts
   - id: openwiki-source-287e86deb9630ba278195d56
     resource: repo://src/modules/message/burn.scheduler.ts
   - id: openwiki-source-06d5b389064f738e08610da3
@@ -69,14 +87,35 @@ sources:
     resource: repo://src/modules/message/dto/index.ts
   - id: openwiki-source-1472414fc0b326cfe44482d9
     resource: repo://src/modules/message/message.service.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-25T15:27:17.537Z" }
 ---
 
-# 持久化模型 — 实体、索引与两阶段销毁的数据形态
+# 持久化模型 — 18 张表、无外键约定与删除策略差异
 
-本页回答四个问题：数据库里到底有哪些表、表之间怎么连；每个索引是被“哪条 SQL”养着的，改动前会影响谁；两阶段销毁在数据层留下的三种形态（软删行、确认记录、墓碑）分别长什么样；以及 V7.0 的 `calls` 表为什么只有状态没有人看得懂的内容。
+本页回答五个问题：数据库里到底有哪些表、表之间怎么连；主键与关联列约定是什么、为什么全库都没有外键；各类数据在删除时分别走物理删除、软删除还是软解散；每个索引是被“哪条 SQL”养着的，改动前会影响谁；以及两阶段销毁在数据层留下的三种形态（软删行、确认记录、墓碑）与 V7.0 `calls` 表为什么只有状态、没有内容。
 
-所有表结构都以 `src/entities/*.entity.ts` 为「代码视角」的真相，以 `src/database/migrations/*` 为「生产库」的真相——两者**并不总是等价**，差异点集中在本页的《陷阱》一节。
+所有表结构都以 `src/entities/*.entity.ts` 为「代码视角」的真相，以 `src/database/migrations/*` 为「生产库」的真相——两者**并不总是等价**，差异点集中在本页的《陷阱》一节。另有一份派生参考 [docs/ER_DIAGRAM.md](../../docs/ER_DIAGRAM.md)，它是从实体与迁移整理出的 ER 图与表清单，本页是权威版本；两者冲突处集中登记在《与 docs/ER_DIAGRAM.md 的差异登记》一节。
+
+## 全库表清单：18 张表 = 16 张有实体 + 2 张仅迁移
+
+按 `src/entities/*.entity.ts` 与 `src/database/migrations/*` 逐个数，当前 schema 恰好 **18 张表**：
+
+| 类别 | 表 | 来源 | 说明 |
+| --- | --- | --- | --- |
+| 有实体（16 张） | `app_users` `devices` `device_keys` `conversations` `conversation_members` `messages` `message_receipts` `message_destroy_acks` `message_tombstones` `calls` `burn_settings` `announcements` `announcement_reads` `app_versions` `audit_logs` `feedbacks` | 16 个实体文件，一文件一表 | 表名由 `@Entity('...')` 声明，与文件名不总是同名（`message-destroy-ack.entity.ts` → `message_destroy_acks`、`app-user.entity.ts` → `app_users`） |
+| 仅迁移、无实体（1 张） | `destroy_receipts` | `1709000000000-AddDestroyReceipts.ts` | **全仓库唯一引用点就是这个迁移文件**：没有 entity、没有 repository、没有任何写入或查询方，因此已跑过迁移的库里是「有表无数据」 |
+| TypeORM 簿记（1 张） | `typeorm_metadata` | `1768200003000-AddTypeormMetadata.ts` | 只登记生成列 `conversations.e2e_pair_key` 的表达式，不含业务数据（见陷阱 2） |
+
+已退役的表：`user_keys` 由 `1768200002000-DropUserKeys.ts` 的 `up()` 删除，只在该迁移的 `down()` 里重建空表结构。所以在**完整跑完 16 个迁移**的库上，数出 19 张表说明还残留着 `user_keys`；数出 18 张才是常态。
+
+还需要知道「18 张」描述的是**生产库现状**，不是「只跑迁移的空库」：迁移链里 `CREATE TABLE` 只覆盖 8 张表（`destroy_receipts`、`app_versions`、`message_tombstones`、`message_destroy_acks`、`burn_settings`、`device_keys`、`typeorm_metadata`、`calls`），其余 10 张基础表（`app_users`、`devices`、`conversations`、`conversation_members`、`messages`、`message_receipts`、`announcements`、`announcement_reads`、`audit_logs`、`feedbacks`）历史上由 `synchronize` 建立，迁移只做后续的 `ALTER`。原因与后果见 [迁移与表结构变更](../operations/migrations-and-schema.md)。
+
+> 核对结论：[docs/ER_DIAGRAM.md](../../docs/ER_DIAGRAM.md) 声称的「18 张表 = 16 张有实体 + `destroy_receipts` + `typeorm_metadata`」与实体文件、迁移文件**完全对得上**（16 个实体文件、16 个迁移文件、表名逐一对齐）。该文档与代码的其它分歧见文末《差异登记》。
+
+### 主键形态与「全库无外键」
+
+- 全部主键都是 `varchar(36)` 的 uuid，**全库 0 个 `AUTO_INCREMENT`**。16 张实体表里 14 张用 `@PrimaryGeneratedColumn('uuid')`（uuid 由 TypeORM 在插入时生成）；例外是 `calls` 与 `message_tombstones`，两者用 `@PrimaryColumn({ length: 36 })`——前者的 id 由 `CallService.create()` 侧的 `randomUUID()` 生成，后者直接沿用原 `messages.id`（这也是墓碑能与已删消息一一对上的原因）。仅迁移的 `destroy_receipts` 同样是 `varchar(36)` 主键、无自增。
+- **全库 0 个 `FOREIGN KEY`**：`conversation_id` / `sender_id` / `message_id` / `device_id` / 通话的四个 user/device id 一律是裸 `varchar(36)`，ER 图上的连线只是逻辑外键，一律由应用代码维护。后果见陷阱 5 与下文《删除策略差异》。
 
 ## 两条建库通道：synchronize 与迁移
 
@@ -143,7 +182,7 @@ purge 前先写一条墓碑，主键沿用原消息 `id`。表里**没有任何�
 
 ### `conversations` — 普通会话与设备配对私密会话共用一张表
 
-`e2e_mode=0/1` 区分普通/私密；`e2e_state=0/1/2` 表示非私密/pending/active。设计上**终止动作是删除该行**，不存在 `closed` / `rejected` / `expired` 状态——迁移注释明确说那些字段「本身就是『曾经有过私密会话』的痕迹」。`dissolved_at` 用于群解散软删：解散时把全部未焚消息的 `destroy_at` 批量置为解散时刻，让内容流立即不可见，再交给调度器清理。
+`e2e_mode=0/1` 区分普通/私密；`e2e_state=0/1/2` 表示非私密/pending/active。设计上**终止动作是删除该行**，不存在 `closed` / `rejected` / `expired` 状态——迁移注释明确说那些字段「本身就是『曾经有过私密会话』的痕迹」。`dissolved_at` 用于群与频道的软解散（软删）：**群主/频道主自行解散**会在同一事务里把全部未焚消息的 `destroy_at` 批量置为解散时刻，让内容流立即不可见，再交给调度器清理；**管理员强制解散群**只写 `dissolved_at`，消息与成员记录保留供审计。差异细节见下文《删除策略差异》。
 
 ### `devices` / `device_keys` — 设备唯一性是业务约束
 
@@ -274,6 +313,28 @@ stateDiagram-v2
 
 失败与顺序语义：`purge()` 对「消息不存在」或「未标记焚毁」直接返回 `false`（幂等），所以 `ack` 里对已被别的设备删掉的 id 会自然跳过。真正的风险窗口在事务与附件删除之间——事务提交后进程崩溃会留下孤儿附件，不会留下孤儿行。
 
+## 删除策略差异：物理删除 / 软删除 / 软解散
+
+同一套库里三种删除语义并存，而且**没有一种依赖数据库级联**（全库无外键）：
+
+| 数据 | 策略 | 落地位置 |
+| --- | --- | --- |
+| 单条焚毁消息 | 两阶段：`is_destroyed=1` 软标记 → `DestroyService.purge()` 物理删除（同事务删回执、确认，写墓碑并断开 `reply_to_id`） | `burn.scheduler.ts` / `destroy.service.ts` |
+| 私密会话 | **物理删除**：先结束其上进行中的通话，再在事务里删回执 → 墓碑 → 消息 → 会话级 `burn_settings` → 成员 → 会话行；附件在事务外先删 | `e2e.service.ts` 的 `hardDelete()` |
+| 设备 | **物理删除**：被踢 / 退出登录删 `devices` 行（JWT 守卫每请求校验设备存在性，因此 token 立即失效），并删该设备的 `device_keys`、关闭其绑定的私密会话、结束其通话 | `auth.service.ts` 的 `removeDevice()` |
+| 账号 | **软删除**：`deleted_at = NOW()` + `status='disabled'`，历史消息 / 审计 / 反馈保留；同一路径还会删除其 `devices` 行、回收其设备绑定的私密会话、级联软解散其为群主的群。停用账号（`status='disabled'`）走同样的设备删除与私密会话回收，但不写 `deleted_at` | `account.service.ts` 的 `softDeleteAccount()` / `toggleAccountStatus()` |
+| 群 | **软解散**：写 `dissolved_at` / `dissolved_by`。群主自行解散在同一事务里把全群未焚消息的 `destroy_at` 置为解散时刻（走焚毁链路）；管理员强制解散只标记，消息与成员记录保留供审计 | `group.service.ts` 的 `dissolveGroupByOwner()` / `dissolveGroup()` |
+| 频道 | **软解散** + 批量置 `destroy_at`（仅频道主可解散，与群主解散同一条链路） | `channel.service.ts` 的 `dissolveChannel()` |
+| 公告阅读记录 | **物理删除**：删公告时按 `announcement_id` 删 `announcement_reads` | `announcement.service.ts` |
+| `message_tombstones` | 随私密会话硬删（`hardDelete()` 第 ③ 步）删除；单条焚毁的墓碑在 purge 事务里 upsert | `e2e.service.ts` / `destroy.service.ts` |
+| `calls` | **无删除路径**：只 `endByConversation()` / `endByDevice()` 改状态，会话硬删与设备下线都不删行 | `call.service.ts` / `e2e.service.ts` / `auth.service.ts` |
+| `destroy_receipts` | 无写入、无删除：只有建表迁移，没有代码路径接触它 | `1709000000000-AddDestroyReceipts.ts` |
+
+两条由「无外键」直接推出来的维护规则：
+
+1. 新增任何引用 `messages` / `conversations` 的表，必须把删除步骤**同时**补进 `DestroyService.purge()`（单条焚毁）与 `e2e.service.ts` 的 `hardDelete()`（私密会话关闭），否则留下的就是永久孤行。
+2. 现有手工清理并不覆盖所有路径：账号软删与停用都只 `DELETE devices`，不会删该用户的 `device_keys`（只有 `removeDevice()` 按设备删公钥），所以这条路径会留下孤立的公钥行。因为 `user_keys` 已退役、账号重建会得到新的 `user_id`，它不造成功能冲突，但属于无外键约定下的已知缺口。
+
 ## 陷阱清单
 
 以下每一条都能直接导致线上故障，且都不是「读实体定义」就能发现的。
@@ -310,11 +371,28 @@ CASE WHEN e2e_mode = 1 AND e2e_state IN (1, 2)
 
 后果：生产库按迁移建成 `(x_device_id, state)` 复合索引，`endByDevice()` 的两个设备谓词都在索引上；一旦 `DB_SYNC=true` 按实体重建，三个复合索引退化成单列，`caller_device_id` 彻底失去索引（`endByDevice()` 的一半谓词变成全表扫），同时凭空多出一个迁移从未创建的 `caller_user_id` 索引。因为索引名相同、可空性也逐列一致（见 `calls` 一节的三组表），这类偏差既不会让 TypeORM 报错，也不会出现在启动日志里——只有 `SHOW INDEX FROM calls` 或一次慢查询才会暴露。**改 `calls` 的索引必须改迁移文件**，实体装饰器不能当作依据。
 
+## 与 docs/ER_DIAGRAM.md 的差异登记
+
+[docs/ER_DIAGRAM.md](../../docs/ER_DIAGRAM.md) 是从实体与迁移整理的派生参考（ER 图、逻辑外键明细、18 张表速查），不是证据源。它的表清单与「全库 0 个外键」前提与代码一致；下面这些描述与实体 / 迁移 / 代码冲突，按 [知识分层与可靠度](../testing/knowledge-map.md) 的证据优先级一律以代码为准，本页对应段落已按代码书写：
+
+| 派生文档的说法 | 代码证据 | 结论 |
+| --- | --- | --- |
+| 「`conversations` → `calls`：会话删除 → 通话记录随会话一起删」 | `hardDelete()` 只调 `endByConversation(conversationId, 'session_closed')`，随后删的是回执 / 墓碑 / 消息 / 会话级设置 / 成员 / 会话行，**没有**对 `calls` 的 `delete` | 与代码相反：`calls` 行是审计性留存，保留期限由 DBA 侧决定（见上文 `calls` 一节） |
+| 「`conversations` → `message_tombstones`：**不级联**（墓碑用于审计）」 | `hardDelete()` 第 ③ 步执行 `MessageTombstone.delete({ conversation_id })` | 私密会话硬删**会**删墓碑；「不级联」不成立 |
+| `destroy_receipts` 被描述为在用的销毁回执（签名、审计留痕，V4.0 §M5.4） | 该表只在 `1709000000000-AddDestroyReceipts.ts` 中出现，无 entity、无 repository、无读写方 | 表存在但无数据；现有的销毁留痕实际落在 `message_tombstones` |
+| 「主键多为 uuid 字符串……`messages` / `calls` 部分表用自增或 uuid」 | 18 张表里 0 个 `AUTO_INCREMENT`；14 张实体为 `@PrimaryGeneratedColumn('uuid')`，`calls` / `message_tombstones` 为 `@PrimaryColumn({ length: 36 })` | 不存在自增主键，全部是 uuid |
+| 索引表写「`messages.idx_messages_conversation_*`（迁移建立）」 | 迁移在 `messages` 上只建 `idx_messages_burn_scan`、`idx_messages_purge`、`ft_messages_search`；`idx_messages_conversation_id` / `idx_messages_created_at` / `idx_messages_sender_id` 只存在于实体装饰器 | 归属写错（这也正是 `DB_SYNC=true` 会一并建/删这些基础查询索引的原因） |
+| 索引表写「`calls.idx_calls_caller` 服务于个人通话记录」 | 迁移建的是 `(caller_device_id, state)`，实体标的是 `caller_user_id`，且仓库没有「我的通话历史」接口 | 列与用途都不准，以陷阱 7 为准 |
+
 ## 相关页面
 
+- [数据库 ER 图（派生参考）](../../docs/ER_DIAGRAM.md) — 18 张表的 ER 图与速查表，与代码的分歧见上文《差异登记》
 - [焚毁语义](../concepts/burn-semantics.md) — `destroy_at` / `burn_at` / `burn_ttl_seconds` 的判定规则
 - [两阶段销毁生命周期](../workflows/burn-destruction-lifecycle.md) — 调度器、确认接口与 purge 的完整时序
 - [消息发送与焚毁](../workflows/message-send-and-burn.md) — 发送时如何算出落库值
 - [通话信令](../workflows/call-signaling.md) — `calls` 的状态机、信令接口与事件
 - [通话加密边界](../concepts/call-encryption-boundary.md) — 服务端为什么存不了、也解不了通话内容
+- [会话、群聊与频道](conversations-groups-channels.md) — `conversations` / `conversation_members` 上的查询模型、可见性过滤与软解散后的可见性
+- [私密会话与设备绑定](../concepts/secret-chat-device-binding.md) — `e2e_mode` / `e2e_state`、`uk_e2e_pair` 与设备级隔离
 - [迁移与表结构变更](../operations/migrations-and-schema.md) — 迁移执行顺序与 `DB_SYNC` 运维约束
+- [知识分层与可靠度](../testing/knowledge-map.md) — 源码 / 迁移 / 设计文档冲突时的证据优先级

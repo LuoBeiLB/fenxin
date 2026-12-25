@@ -1,12 +1,18 @@
 ---
 type: architecture
-title: 会话、群组与频道 — 群主权限、双语义解散与广播模型
-description: 除私密会话之外的会话域：私聊去重、群组成员与「群主唯一」管理模型、系统管理员跨群旁路、群主转让与主动退群、频道广播与订阅生命周期，以及「群主解散（消息焚毁）」与「管理员强制解散（留痕保留）」两条解散语义。
-tags: [conversation, group, channel, membership, dissolution, authorization, broadcast, websocket]
+title: 会话、群聊与频道 — 会话列表查询模型与可见性过滤
+description: 会话域的数据与查询模型：private/group/channel 三类会话的创建与成员模型、会话列表从 N+1 改为固定次数批量查询后的返回字段（unread_count、is_bound_device、peer_device_id、e2e_expires_at、e2e_other_device）与按设备可见性过滤语义，以及群主权限与双语义解散。
+tags: [conversation, group, channel, membership, dissolution, authorization, broadcast, websocket, e2e]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-10T06:51:51.918Z
+    at: 2026-12-25T15:27:17.537Z
 sources:
+  - id: openwiki-source-da98711f041c9085ed5ed1c7
+    resource: repo://docs/E2E_SECRET_CHAT.md
+  - id: openwiki-source-2af3421ebc474ea55fea8a3b
+    resource: repo://openapi.yaml
+  - id: openwiki-source-ed9b407405655e68c13269bd
+    resource: repo://src/database/migrations/1768200000000-AddSecretChatFields.ts
   - id: openwiki-source-290ed920686aef447d5abcbe
     resource: repo://src/entities/conversation-member.entity.ts
   - id: openwiki-source-642fa756087803386d459712
@@ -19,6 +25,10 @@ sources:
     resource: repo://src/modules/conversation/conversation.controller.ts
   - id: openwiki-source-a7de1fad895495e358b88462
     resource: repo://src/modules/conversation/conversation.service.ts
+  - id: openwiki-source-13db5825060476e47f46223e
+    resource: repo://src/modules/e2e/e2e.constants.ts
+  - id: openwiki-source-3c8f1a9f2ef40d8edbec1e87
+    resource: repo://src/modules/e2e/e2e.service.ts
   - id: openwiki-source-d4549db389c3da50e90c2802
     resource: repo://src/modules/group/group.controller.ts
   - id: openwiki-source-bb4012f260543f261bd37552
@@ -31,14 +41,33 @@ sources:
     resource: repo://test/modules/channel/channel-dissolve.spec.ts
   - id: openwiki-source-3eb1d51ff160d344e0a0c837
     resource: repo://test/modules/group/group-leave.spec.ts
-generated: { by: "openwiki/0.9.0", at: "2026-11-10T06:51:51.918Z" }
+  - id: openwiki-source-a3cd4796809f2b6b54a28510
+    resource: repo://test/modules/secret-chat/conversation-list.spec.ts
+generated: { by: "openwiki/0.9.0", at: "2026-12-25T15:27:17.537Z" }
 ---
 
-# 会话、群组与频道 — 群主权限、双语义解散与广播模型
+# 会话、群聊与频道 — 会话列表查询模型与可见性过滤
 
-`conversations` 表用 `type` 区分三种会话：`private`、`group`、`channel`。本页只覆盖私聊、群组、频道三者的成员模型、权限模型与解散语义；设备配对的私密会话（`e2e_mode=1`）见 [私密会话（Secret Chat）](../concepts/secret-chat-device-binding.md)，消息发送与焚毁计时见 [Workflow — 消息发送与焚毁](../workflows/message-send-and-burn.md)。
+`conversations` 表用 `type` 区分三种会话：`private`、`group`、`channel`。本页覆盖会话域的数据与查询模型：三类会话如何创建、会话列表 `GET /conversations` 如何用固定次数的批量查询产出返回字段、以及私密会话（`e2e_mode=1`）按**设备**收窄可见性的确切语义；后半部分沿用群主权限、频道广播与「群主解散（焚毁）/ 管理员解散（留痕）」两条解散链路。设备配对协议本身见 [私密会话（Secret Chat）](../concepts/secret-chat-device-binding.md)，消息发送与焚毁计时见 [Workflow — 消息发送与焚毁](../workflows/message-send-and-burn.md)。
 
 一个贯穿全页的设计取向：**会话域只做「谁能进、谁能写、谁能让它消失」三件事，其余（消息落库、回执、焚毁、WS 推送）全部复用 `message` 模块的同一条通道**。频道之所以能非常薄，就是因为它把收发完全交给 `MessageService.sendMessage`，自己只额外守一条「仅频道主可发」。
+
+## 会话实体上与会话域相关的列
+
+`Conversation` 实体中真正决定会话域行为的列：
+
+| 列 | 作用 |
+|---|---|
+| `type` | `'private' \| 'group' \| 'channel'`，唯一权威的会话类别标识 |
+| `owner_id` | 群主/频道主，私聊为 `null`；解散鉴权、转让乐观锁、广场 `is_owner` 都读它 |
+| `member_count` | 成员数，成员表是它的真源（群侧重算、频道侧幂等增量） |
+| `is_channel` | 历史兼容标记，**不要**用它实现新的频道逻辑 |
+| `visibility` | `'public' \| 'private'`，仅 `type='channel'` 有意义 |
+| `last_message_at` | 会话列表排序键 |
+| `dissolved_at` / `dissolved_by` | 软解散标记与操作人；列表用 `dissolved_at IS NULL` 过滤 |
+| `e2e_mode` / `e2e_state` / `user_a` / `user_b` / `e2e_device_a` / `e2e_device_b` | 私密会话的类别、状态与绑定设备（`e2e_state` 0=非私密 1=pending 2=active，终止动作是删行，没有 closed/rejected 状态） |
+
+`e2e_state` 与 `e2e_mode` 上有复合索引 `idx_e2e_state`，正是为会话列表的设备可见性过滤准备的；`e2e_pair_key` 是数据库生成列（仅 pending/active 时取值），配合唯一索引 `uk_e2e_pair` 保证「同一对用户同时只能有一条进行中的私密会话」。实体注释特别提醒：`idx_e2e_state` 在类级别声明，不要在属性上重复声明，否则会与迁移 `1768200000000-AddSecretChatFields.ts` 里的复合索引不一致。
 
 ## 入口与模块边界
 
@@ -46,27 +75,119 @@ generated: { by: "openwiki/0.9.0", at: "2026-11-10T06:51:51.918Z" }
 
 | 模块 | 路由前缀 | 职责 |
 |---|---|---|
-| `ConversationModule` | `/conversations` | 私聊创建去重、会话列表、单会话读取 |
+| `ConversationModule` | `/conversations` | 私聊创建去重、会话列表（含设备可见性过滤）、单会话读取 |
 | `GroupModule` | `/groups` | 群创建、成员增删、群资料、群主转让、群主解散、管理员全量列表与强制解散 |
 | `ChannelModule` | `/channels` | 频道创建（一人一个）、资料、广场发现、订阅/退订、频道主解散 |
 
 三者共享 `Conversation` / `ConversationMember` 两个实体与 `EventsGateway` / `AuditService` 两个横切依赖。成员关系的唯一真源是 `conversation_members`，它的 `(conversation_id, user_id)` 上有唯一约束 `idx_conv_members_unique`，这就是所有「幂等加入」的实现基础——重复插入在数据库层被挡住，服务层只是先查一次以决定是否要改 `member_count`。
 
-## 成员与角色模型
+## 会话列表：固定次数的批量查询
 
-`ConversationMember.role` 的类型只有两个值：`'owner' | 'member'`。
+`GET /api/v1/conversations` 由 `ConversationController.list` 转发给 `listMyConversations(user.userId, user.deviceId)`：**`deviceId` 来自鉴权上下文（`AuthPayload.deviceId`），不是查询参数**，它决定了私密会话能否出现在结果里。V7.2 把列表查询从「每个私聊各查 2 次（成员 + 用户）」重写为批量查询，查询次数与用户拥有的会话数量无关：
 
-```ts
-export type MemberRole = 'owner'| 'member';
+```mermaid
+sequenceDiagram
+    participant Client
+    participant Controller as ConversationController
+    participant Service as ConversationService
+    participant DB as MySQL
+    Client->>Controller: GET /conversations with device token
+    Controller->>Service: listMyConversations userId deviceId
+    Service->>DB: 1 ConversationMember rows of this user
+    Service->>DB: 2 conversations not dissolved and e2e visible to this device
+    Service->>DB: 3 MessageReceipt unread aggregation grouped by conversation
+    Service->>DB: 4 peer members of private conversations in this result
+    Service->>DB: 5 peer AppUser rows
+    Service->>DB: 6 other-device active secret chats for these peers
+    Service->>DB: 7 Device rows of those bindings
+    Service-->>Controller: conversation fields plus computed fields
+    Controller-->>Client: 200 conversation array
+```
+图：会话列表的批量查询步骤——7 次查询是上界，第 6/7 步只在带 `deviceId` 且本页有私聊对端时才发生。
+
+逐步口径：
+
+1. **成员关系**：`memberRepo.find({ user_id })`。没有任何 `conversation_members` 记录时立刻返回 `[]`，不再查库。
+2. **会话行**：`createQueryBuilder('c')` + `whereInIds(convIds)` + `dissolved_at IS NULL` + 私密会话的设备可见性条件（见下一节），排序 `ORDER BY (last_message_at IS NULL) ASC, last_message_at DESC`——MySQL 没有 `NULLS LAST`，用 `IS NULL` 表达式把尚无消息的会话排到最后。结果为空同样短路返回 `[]`。
+3. **未读数**：一次 `MessageReceipt` 聚合，`r.user_id = :userId AND r.is_read = false AND m.is_destroyed = false AND (m.destroy_at IS NULL OR m.destroy_at > now)`，按 `m.conversation_id` 分组。即排除已焚毁与已到期未扫的消息；未点开的焚毁消息、未查看的加密消息仍计未读（回执 `is_read` 只有点开后才置 1）。
+4. **私聊对端成员**：`memberRepo.find({ conversation_id: In(privateIds), user_id: Not(userId) }, select: ['conversation_id','user_id'])`——只对本页 `type='private'` 的会话发一次查询，得到 `conversation_id → peer user_id`。
+5. **对端用户资料**：把上一步的 `peerIds` 去重后 `userRepo.find({ id: In(peerIds) })`，映射成 `peerById`。
+6. **其他设备上的进行中加密会话**：调用私有方法 `loadOtherDeviceSecretChats(userId, deviceId, peerIds)`，内部再发 1 次 `Conversation` 查询和 1 次 `Device` 查询（详见下文）。
+
+最后 `conversations.map(...)` 逐行拼装运行时字段。注意实现**没有分页**：注释称「按页批量查询」，但查询上既没有 `take`/`skip`，`whereInIds(convIds)` 的 `IN` 列表长度就等于该用户的会话总数——会话量极大时这是后续分页改造的落点（测试替身的 `queryBuilder` 暴露了 `take`/`skip`，服务实际未调用）。
+
+### 私密会话的 SQL 层可见性过滤
+
+设备规则被下推到会话行查询里，而不是取回后在内存里筛：
+
+```sql
+(c.e2e_mode = 0
+  OR (c.e2e_mode = 1 AND c.e2e_state = 1 AND :uid IN (c.user_a, c.user_b))
+  OR (c.e2e_mode = 1 AND c.e2e_state = 2 AND :deviceId IN (c.e2e_device_a, c.e2e_device_b)))
 ```
 
-`GroupService` 在 `assertOwner` 上方用注释把这条约束写明：**群内只有 owner / member 两种角色（无群管理员概念）**，系统管理员的跨群权限由各方法单独判断，不走这个断言。因此任何引入「群管理员」层的改动都必须同时改这里、改 `assertOwner` 的语义、并重新审视每个 `operatorRole === 'admin'` 的旁路——否则会出现「群管理员被当成普通成员」或「系统管理员被误当作群主」的权限错判。
+语义与边界：
 
-所有者身份在**两处**冗余存储：`Conversation.owner_id`（会话级，用于列表排序、广场展示、解散鉴权、转让乐观锁）和 `ConversationMember.role='owner'`（成员级，用于 `assertOwner` 与成员列表排序）。这两处必须始终一致，`transferOwnership` 之所以包事务就是为了这个。
+- **普通会话**（`e2e_mode=0`）：所有成员设备可见，仍受 `dissolved_at IS NULL` 与成员关系约束。
+- **pending**（`e2e_state=1`）：只要当前用户是 `user_a`/`user_b`，其**全部设备**都可见——它作为「待接受请求」出现在每台设备的列表里，并带 `e2e_expires_at`。
+- **active**（`e2e_state=2`）：仅 `e2e_device_a` / `e2e_device_b` 两台绑定设备可见，其余设备的列表里根本没有这一行。
+- **缺少 `deviceId`** 时服务传入空串（`deviceId ?? ''`），任何设备列都不会等于它，因此 **active 私密会话一律不可见**，而 pending 与普通会话照常返回。这是「无设备上下文的调用看不到已激活加密会话」的兜底，而非漏洞。
+- 没有 `rejected`/`closed`/`expired` 分支，因为终止动作是物理删除会话行，不会留下状态为其它值的行。
+- 该条件与成员关系是**交集**：私密会话在创建时同样写入两条 `conversation_members` 记录，所以候选集先由 `conversation_members` 决定，再由设备规则收窄。
+
+同一套规则在单会话读取口以代码形式重述（见下文「单会话读取」），两处必须一起改；`E2E_SECRET_CHAT.md` §6.1 把这段 SQL 与 `isVisibleToDevice` 判定函数并列为「单一出口」的两种落地形式。
+
+### 列表返回对象
+
+返回体是**实体全字段 + 运行时字段**（`...conv` 展开，所以 `e2e_mode`、`e2e_state`、`e2e_device_a/b`、`dissolved_at`、`last_message_at` 等列都在），运行时字段按下面的规则计算。字段级契约已与 `openapi.yaml` 的 `Conversation` schema 交叉核对：
+
+| 字段 | 计算方式 | 语义与边界 |
+|---|---|---|
+| `unread_count` | `unreadMap.get(conv.id) ?? 0` | 未读且未焚毁的消息数；openapi 标注 nullable，实际恒为整数。其它接口返回的会话对象不含该字段 |
+| `is_bound_device` | `e2e_mode === 1 && (e2e_device_a === deviceId \|\| e2e_device_b === deviceId)` | 当前请求设备是否该私密会话的绑定设备，active 时才有意义；pending 会话只有发起设备为 `true` |
+| `peer_device_id` | `e2e_mode === 1 ? (e2e_device_a === deviceId ? e2e_device_b : e2e_device_a) : null` | 私密会话「另一侧」的绑定设备 ID。**与 openapi 描述有出入**：文档说「非绑定设备拿到的是 null」，实现是「与 `e2e_device_a` 相等则取 b，否则取 a」，因此在非绑定设备（含完全无关的设备）上返回的是 `e2e_device_a`；测试已把这一行为固定下来 |
+| `e2e_expires_at` | `e2e_mode === 1 && e2e_state === PENDING` 时 `pendingExpiresAt(created_at)`，否则 `null` | 绝对过期时间（`created_at + 7 天`，常量 `PENDING_TTL_DAYS` 与 `pendingExpiresAt` 在 `e2e/e2e.constants.ts` 共享），前端据此显示「剩余 N 天」；不让前端自己算，避免「服务端 7 天、列表里算出 3 天」 |
+| `e2e_other_device` | `peerId` 存在时 `otherDeviceByPeer.get(peerId) ?? null`，否则 `null` | 按**对端用户**聚合的角标对象，见下一节 |
+| `other_user` | 只有解析到对端用户时才写入 `sanitizeUser(peerUser)` | 私聊对方的安全字段视图；群/频道行没有对端 `peerId`，因此不带该键 |
+
+### `e2e_other_device`：角标，不是会话行
+
+它回答的问题是「我与该对端之间，是否还存在一条绑在**我的其他设备**上的进行中加密会话」。之所以必须挂在「对端用户」维度而不是列出那条会话，是因为 active 私密会话对当前设备不可见，根本不会出现在本设备的列表里——角标只能落在「我和该对端」那条可见的会话行（通常是一条普通私聊）上。
+
+```ts
+export interface OtherDeviceSecretChat {
+  conversation_id: string;
+  device_id: string | null;   // 我这一侧的绑定设备（不是对端的设备）
+  device_name: string | null; // 形如 "Edge 157 · Windows"
+  device_type: string | null;
+  online: boolean;
+  last_seen_at: Date | null;
+}
+```
+
+查询与聚合规则（`loadOtherDeviceSecretChats`）：
+
+- **前置条件**：`deviceId` 缺失，或本页没有私聊对端（`peerIds` 为空）时直接返回空 Map，字段为 `null`——**没有设备上下文就算不出这个角标**。
+- **筛选**：`e2e_mode = 1 AND e2e_state = ACTIVE`，且两端用户是「我 + 我的某个对端」（`user_a = :uid AND user_b IN (:...peerIds)` 或对称写法），并排除当前设备绑定的那条（`e2e_device_a <> :deviceId AND e2e_device_b <> :deviceId`）。
+- **设备信息**：只对命中的会话批量查一次 `Device`，`device_id` 取「我这一侧」的绑定设备（我在 a 侧取 `e2e_device_a`，否则取 `e2e_device_b`），`online` 取 `is_online`，`last_seen_at` 取 `last_active_at ?? online_at`。
+- **聚合键是 `peerId`**：`e2e_pair_key` 的唯一约束保证同一对用户同时最多一条 pending/active 会话，所以按对端写入 Map 不会相互覆盖；`result.set` 的语义仍是「后写覆盖先写」，若数据层放宽唯一性需重新审视这里。
+- **语义边界（重要）**：这个对象**只用于列表角标与引导**（例如「你在旧手机上和他有加密聊天，去结束它」），**不包含任何会话内容，也不代表当前设备有权访问那条会话**。它只给出 `conversation_id` 供前端调用 `POST /conversations/{id}/e2e-close` 结束那条会话。
+- 需要「我名下全部进行中私密会话」（不按设备过滤）时走 `GET /conversations/e2e-mine`：该接口按**用户**返回并附带绑定设备的在线态，与 `GET /conversations` 的按设备过滤是互补关系。
+
+## 单会话读取：同一套可见性的第二处落地
+
+`GET /conversations/:id` 走 `getConversation(conversationId, userId, deviceId)`，校验顺序是刻意安排的：
+
+1. 先查 `conversation_members`：非成员直接 403 `Access denied to this conversation`。
+2. 再查会话本体：不存在 404 ——**先校验身份再查存在性**，非成员无法用这个接口探测会话是否存在。
+3. `e2e_mode === 1 && e2e_state === 2` 时要求 `deviceId` 命中 `e2e_device_a/b`，否则 403 `本设备无权访问该私密会话`。
+4. 返回体同样带 `e2e_expires_at`（与列表用同一个 `pendingExpiresAt`，保证单会话与列表口径一致）。
+
+与列表的两点差别值得记住：列表把设备规则**下推到 SQL**并在 `IN` 之后做短路，单会话是**取回后判断**；另外 `getConversation` **不检查 `dissolved_at`**（不像列表带 `dissolved_at IS NULL`），即已解散会话的元信息仍可读到，写入侧由 `sendMessage` 的解散检查拦截。
 
 ## 私聊：按「共同 private 会话」去重
 
-`GET/POST /conversations/private` 调用 `getOrCreatePrivateConversation`。它不去查「是否已有私聊」，而是：
+`POST /conversations/private` 调用 `getOrCreatePrivateConversation`。它不去查「是否已有私聊」，而是：
 
 1. 先校验对方账号存在且 `status === 'active'`，否则 404 —— 不允许与停用账号新建会话。
 2. 分别取出双方的全部 `conversation_members` 记录，求 `conversation_id` 交集。
@@ -75,7 +196,7 @@ export type MemberRole = 'owner'| 'member';
 
 代价是 O(成员会话数) 的内存集合运算而非单条 SQL，但在本项目的规模下这是可接受的，换来的是不受索引选择影响的确定性行为。
 
-新私聊创建后会向双方 `emitToUsers(WS_EVENTS.CONVERSATION_UPDATED, ..., reason: 'created')`，无需客户端轮询。
+新私聊创建后会向双方 `emitToUsers(WS_EVENTS.CONVERSATION_UPDATED, ..., reason: 'created')`，无需客户端轮询。注意这条路径只建**普通**私聊（`e2e_mode` 保持默认 0）；设备配对的私密会话由 `E2eService.requestSecretChat` 单独创建，并同样写两条成员记录、受 `uk_e2e_pair` 约束。
 
 ## 群组：群主独裁的成员管理
 
@@ -109,7 +230,7 @@ if (selfLeave) {
 ```
 
 - **主动退群（target == operator）**：不要求群主权限，只要求「自己确实是成员」（否则 404），并且自己的角色不是 `owner`（否则 403，提示先转让或解散）。
-- **他人移除**：`operatorRole !== 'admin'` 时走 `assertOwner`；`operatorRole === 'admin'` 时**完全跳过**做群主断言 —— 这就是指令里提到的「系统管理员在特定方法上旁路群检查」。
+- **他人移除**：`operatorRole !== 'admin'` 时走 `assertOwner`；`operatorRole === 'admin'` 时**完全跳过**做群主断言 —— 这就是「系统管理员在特定方法上旁路群检查」。
 - **任何人**都不能移除群主：无论走到哪个分支，最后都会命中 `targetMembership?.role === 'owner'` 的 403 拒绝。这意味着管理员的跨群权力也有上界——可以踢掉任何普通成员，但不能踢掉群主（因为群主的存续主体是群本身）。
 
 推送对象是 `[targetUserId, ...remainingIds]`：被移出的人与剩余成员都收到 `reason='members'`，前者刷新后会话消失，后者刷新人数。
@@ -137,6 +258,18 @@ if (ownerUpdate.affected === 0) {
 ### 管理员视角的群列表
 
 `GET /groups/admin/all`（`@Roles('admin')`）默认只返回 `dissolved_at IS NULL` 的群，`include_dissolved=true` 时把已解散的也带上（回收站/审计视图）。它一次 `IN` 查询补上群主姓名与手机号，返回里额外带 `is_dissolved: !!g.dissolved_at`。
+
+## 成员与角色模型
+
+`ConversationMember.role` 的类型只有两个值：`'owner' | 'member'`。
+
+```ts
+export type MemberRole = 'owner'| 'member';
+```
+
+`GroupService` 在 `assertOwner` 上方用注释把这条约束写明：**群内只有 owner / member 两种角色（无群管理员概念）**，系统管理员的跨群权限由各方法单独判断，不走这个断言。因此任何引入「群管理员」层的改动都必须同时改这里、改 `assertOwner` 的语义、并重新审视每个 `operatorRole === 'admin'` 的旁路——否则会出现「群管理员被当成普通成员」或「系统管理员被误当作群主」的权限错判。
+
+所有者身份在**两处**冗余存储：`Conversation.owner_id`（会话级，用于列表排序、广场展示、解散鉴权、转让乐观锁）和 `ConversationMember.role='owner'`（成员级，用于 `assertOwner` 与成员列表排序）。这两处必须始终一致，`transferOwnership` 之所以包事务就是为了这个。
 
 ## 频道：纯广播 + 自主订阅
 
@@ -187,7 +320,7 @@ if (conv.type === 'channel' && membership.role !== 'owner') {
 
 `getChannelDetail` 反而不检查 `visibility`：任何人只要知道 ID 就能看到频道的元信息（名称、描述、头像、订阅数、owner 的安全字段）。真正的门在消息接口：`GET /messages/:conversationId` 会对非成员 403。
 
-所有对外的 owner 信息都过一层 `toOwnerInfo`，只挑 `id / display_name / avatar_url`，**不带手机号**。这与 `contact` 模块的取向一致（通讯录查询用 `SAFE_USER_FIELDS` 白名单 `select`，绝不返回 `password_hash`），只是各自用了不同的裁剪手段。
+所有对外的 owner 信息都过一层 `toOwnerInfo`，只挑 `id / display_name / avatar_url`，**不带手机号**。这与 `contact` 模块的取向一致（通讯录查询用 `SAFE_USER_FIELDS` 白名单 `select`，绝不返回 `password_hash`），只是各自用了不同的裁剪手段。会话列表里的 `other_user` 同理走 `sanitizeUser`。
 
 频道资料变更时推 `reason='updated'` 给**全体成员**；订阅与退订只推给**操作者本人**（`reason='subscribed' / 'unsubscribed'`），因为其他订阅者的视野没有任何变化。
 
@@ -229,8 +362,7 @@ flowchart TD
     I --> J["下一分钟 BurnScheduler 阶段① 把到期消息标记 is_destroyed"]
     J --> K["DestroyService 阶段② 物理删除消息行与磁盘附件"]
 ```
-
-此图区分了三条解散入口，以及「解散即焚」与「软解散留痕」在消息处理上的分歧。
+图：三条解散入口与「解散即焚 / 软解散留痕」在消息处理上的分歧。
 
 ### 语义一：解散即焚（群主 / 频道主主动解散）
 
@@ -242,12 +374,12 @@ flowchart TD
 
 第 2 步的 `destroy_at = dissolvedAt`（当前时间）是这条链路的关键技巧：它没有直接删消息，而是把消息**伪装成「刚刚到期」**，交给已有的焚毁机制处理。于是立刻产生两个效果：
 
-- **立即不可见**：`listMessages` 默认带 `(destroy_at IS NULL OR destroy_at > now)` 过滤，`destroy_at` 是过去时间，消息当场查不出来；`unread_count` 的聚合查询同样带这个条件。
+- **立即不可见**：`listMessages` 默认带 `(destroy_at IS NULL OR destroy_at > now)` 过滤，`destroy_at` 是过去时间，消息当场查不出来；会话列表的 `unread_count` 聚合查询也带同样的条件，所以未读数会一并归零。
 - **后续物理清除自动发生**：`BurnScheduler.markDestroyed` 每分钟的 R1 规则就是 `is_destroyed = 0 AND destroy_at <= now`，会把这些行标记成 `is_destroyed=1`（`destroy_reason='fallback_expired'`），再交由 `DestroyService` 走「前端确认 + ACK 兜底超时」的两阶段真删除，附件一并清理。
 
 换句话说，**解散不需要自己的清理代码，它只是借用焚毁的到期通道**。这也解释了为什么 `BurnScheduler` 的 R1 注释里特意写了「含解散时批量写入的 destroy_at」。
 
-`dissolveGroupsOnAccountDelete` 复用完全相同的焚毁语义，只是循环遍历该用户作为 owner 的活跃群，**每群一个独立事务、一条独立审计**（`dissolve_group_on_account_delete`），并 `catch` 掉单群失败以便其余群和账号注销主流程继续。返回值 `{ total, dissolved }` 被 `AccountService.softDeleteAccount` 写进 `delete_account` 审计的 detail 里。要留意：这条路径只处理**群组**，不处理该用户拥有的频道。
+`dissolveGroupsOnAccountDelete` 复用完全相同的焚毁语义，只是循环遍历该用户作为 owner 的活跃群，**每群一个独立事务、一条独立审计**（`dissolve_group_on_account_delete`），并 `catch` 掉单群失败以便其余群和账号注销主流程继续。返回值 `{ total, dissolved }` 被 `AccountService.softDeleteAccount` 写进 `delete_account` 审计的 detail 里。要留意：这条路径的查询带 `type: 'group'`，只处理**群组**，不处理该用户拥有的频道。
 
 两条链路都遵守「解散记录本身保留」：`conversations` 行不会被删，`dissolved_at` 是软标记。`listMyConversations` 用 `c.dissolved_at IS NULL` 把已解散会话从列表中剔除，但数据仍在，供审计与 `include_dissolved=true` 的管理端视图使用。实体注释写「软解散标记（仅群聊）」，实际频道也复用同一列。
 
@@ -272,14 +404,21 @@ flowchart TD
 | 成员存在性 | `MessageService.assertMember` | 所有消息读写的第一道门，非成员 403 |
 | 频道发帖 | `MessageService.sendMessage` | `type='channel'` 且 `role !== 'owner'` → 403 |
 | 解散后写入 | `MessageService.sendMessage` | `conv.dissolved_at` → 403「群组已解散」 |
-| 会话列表过滤 | `ConversationService.listMyConversations` | `dissolved_at IS NULL` + e2e 设备可见性 |
+| 会话列表过滤 | `ConversationService.listMyConversations` | `dissolved_at IS NULL` + SQL 层 e2e 设备可见性 |
+| 单会话可见性 | `ConversationService.getConversation` | 成员关系 → 存在性 → active 私密会话绑定设备 |
+| 未读口径 | `ConversationService.listMyConversations` | `message_receipts.is_read=0` 且未焚毁/未到期 |
 | 解散消息清理 | `BurnScheduler` R1 + `DestroyService` | 借用 `destroy_at` 到期通道 |
-| 全局搜索范围 | `MessageService.searchGlobal` | `INNER JOIN conversation_members` 焊死权限 |
+| 全局搜索范围 | `MessageService.searchGlobal` | `INNER JOIN conversation_members` 焊死权限；私密会话被排除在搜索之外 |
 | 统计口径 | `StatsService` | 会话/群计数均带 `dissolved_at IS NULL`，已解散不计入 |
 | 审计 | `AuditService.log` | 群主解散、管理员解散、级联解散、群主转让 |
 
 ## 不变量与失败模式
 
+- **会话列表的查询次数与会话数无关**：新增列表字段时必须复用已有的批量查询（对端成员一次、对端用户一次、角标一次会话 + 一次设备），不要退回按会话循环查库。两个聚合型运行时字段（`unread_count`、`e2e_other_device`）都是「先批量聚合再按 id / peerId 取」。
+- **设备可见性有多处实现，必须同步**：列表在 SQL 层，单会话在 `ConversationService.getConversation`，消息读写走 `MessageService.assertDeviceAccess`（`deviceId` 缺失时对私密会话 fail-closed），销毁相关流程走 `DestroyService.assertDeviceVisible`。改动判定规则（例如新增 `e2e_state`）必须同步这四处，并同步 `E2E_SECRET_CHAT.md` §6.1。
+- **`active` 私密会话对非绑定设备完全不存在**：列表里没有行、单会话 403、缺少 `deviceId` 时更是全不可见。依赖「列表里有这条会话」的前提（例如在其中挂字段、统计条数）都必须先考虑设备维度。
+- **`e2e_other_device` 不是会话内容、也不是访问凭据**：它只告知「我另一台设备上还有一条与该对端的进行中会话」，当前设备无权读取那条会话，只能引导用户去结束它。
+- **`e2e_expires_at` 必须是非空绝对时间**：pending 行返回 `created_at + PENDING_TTL_DAYS`，缺失会让前端算不出「剩余 N 天」角标（测试专门回归了这一点）。
 - **`owner_id` 与成员表 `role='owner'` 必须一致**：只有 `transferOwnership`（事务 + 乐观锁）和 `createGroup` / `createChannel`（同时写两处）会改动它们。
 - **`member_count` 以成员表为准**：群侧靠重算，频道侧靠幂等增量。频道订阅的幂等判断必须在 increment 之前。
 - **不能移除群主**，**群主不能退群**：前者是「任何角色都不能」，后者是「只能先转让或解散」。这两条共同保证「活跃群永远有一个 owner」。
@@ -290,7 +429,16 @@ flowchart TD
 
 ## 测试锚点
 
+- `test/modules/secret-chat/conversation-list.spec.ts` 固定会话列表的字段与批量查询契约：pending 行 `e2e_expires_at` 等于 `created_at + 7 天`；active 行 `e2e_expires_at` 为 `null` 且带 `is_bound_device` / `peer_device_id`；**非绑定设备上 `peer_device_id` 仍指向 `e2e_device_a`**；`e2e_other_device` 挂在对端所在行、无其他设备会话时为 `null`、群会话行为 `null`；以及「两个私聊只触发一次对端成员查询 + 一次用户查询、`userRepo.findOne` 不再被调用」的查询次数断言。它保护的是字段计算与调用次数，**真实 SQL 过滤（`e2e_state=2` 与设备匹配）不在替身覆盖范围内**，测试里也做了这句注释。
 - `test/modules/group/group-leave.spec.ts` 用 jest 替身 repository 固定了 `removeMember` 的七种分支：成员自退成功（含 `member_count` 回写与被救者收到推送）、群主自退 403、非成员自退 404、普通成员移除他人 403、群主移除成员成功、**管理员移除任意群成员成功（operator 不在本群也放行）**、移除群主 403。第 6 条是管理员旁路的回归保护。
 - `test/modules/channel/channel-dissolve.spec.ts` 固定了频道主解散：标记 `dissolved_at/dissolved_by`、批量 `destroy_at` 只执行一次、WS 推送全部订阅者且 `reason='dissolved'`、审计 action 为 `dissolve_channel_by_owner`；另外覆盖非频道主 403、频道不存在 404、重复解散 400、已解散频道 detail 404、解散后可重建、活跃频道仍挡「一人一个」。
 
-这两份测试都是「不接 DB」的替身风格，因此它们保护的是**分支与调用契约**，而不是 SQL 语义；`destroy_at` 批量更新、`INNER JOIN` 搜索隔离等行为仍需靠集成验证。
+这三份测试都是「不接 DB」的替身风格，因此它们保护的是**分支、字段计算与调用契约**，而不是 SQL 语义；`destroy_at` 批量更新、设备可见性 SQL 过滤、`INNER JOIN` 搜索隔离等行为仍需靠集成验证。
+
+## 相关页面
+
+- [持久化模型](persistence-model.md) — `conversations` / `conversation_members` 的表结构、索引与迁移
+- [Realtime events](realtime-events.md) — `conversation:updated` 的推送语义与失败处理
+- [私密会话（Secret Chat）](../concepts/secret-chat-device-binding.md) — 设备绑定与可见性模型
+- [Workflow — 私密会话 E2E](../workflows/secret-chat-e2e.md) — 发起 / 接受 / 关闭全流程
+- [Workflow — 消息发送与焚毁](../workflows/message-send-and-burn.md) — `sendMessage` 守卫与焚毁计时
