@@ -1,11 +1,10 @@
 ---
-type: integration
-title: 客户端集成契约 — WS 握手、事件消费与对外 API 面
-description: 客户端接入焚信必须遵守的外部契约：socket.io 握手鉴权与房间、25 个事件名与 payload 的镜像要求、五个 call 信令事件的处理顺序（先验 fp_mac 再 setRemoteDescription）、/calls REST 面与限流、以及 openapi.yaml（3.0.0）作为契约记录的边界。
-tags: [integration, websocket, socket.io, client-contract, call-signaling, openapi, versioning]
+type: "参考"
+title: "WebSocket 客户端契约 — 事件语义、payload 与客户端必须做的事"
+openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T05:22:49.699Z
+    at: 2026-12-25T15:27:17.537Z
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
@@ -25,6 +24,10 @@ sources:
     resource: repo://src/entities/message.entity.ts
   - id: openwiki-source-d4189bbeecb62806cb297b5a
     resource: repo://src/main.ts
+  - id: openwiki-source-0b8174028dbe5d5c051e8686
+    resource: repo://src/modules/admin/admin-message.service.ts
+  - id: openwiki-source-f0c61a5db4b027b4b39f78b1
+    resource: repo://src/modules/announcement/announcement.service.ts
   - id: openwiki-source-3eede7090e4c6ad942b87c41
     resource: repo://src/modules/app-version/app-version.controller.ts
   - id: openwiki-source-7e3f35d5874be17192d2fa26
@@ -65,14 +68,29 @@ sources:
     resource: repo://src/modules/message/message.service.ts
   - id: openwiki-source-bc657f10a08e1b3990f1cbdd
     resource: repo://src/modules/presence/presence.controller.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-25T15:27:17.537Z" }
 ---
 
-# 客户端集成契约 — WS 握手、事件消费与对外 API 面
 
-这一页只讲**客户端能看到、且必须遵守**的那部分：怎么连、连上之后会收到什么、收到之后应该怎么渲染，以及 REST / 文档 / 版本自检这几个对外面的入口。服务端内部为什么这么发（房间模型、注入点、推送失败隔离、在线状态机）不在本页展开，见 [实时事件网关](../architecture/realtime-events.md)、[设备与在线状态](../concepts/devices-and-presence.md) 与 [请求管线](../architecture/request-pipeline.md)。
+# WebSocket 客户端契约 — 事件语义、payload 与客户端必须做的事
+
+这一页讲**服务端对客户端承诺的那一面**：怎么连、会收到哪些事件、payload 里哪些字段必须处理、投递范围是 `user:` 还是 `device:` 房间、以及收到之后客户端必须履行的幂等 / 乱序 / 清理义务。服务端内部为什么这么发（房间模型、注入点、推送失败隔离、在线状态机）不在本页展开，见 [实时事件网关](../architecture/realtime-events.md)、[设备与在线状态](../concepts/devices-and-presence.md) 与 [请求管线](../architecture/request-pipeline.md)。
 
 有一条贯穿全页的前提：**这个仓库不做向后兼容**。前端与后端由同一团队同版本发版，接口结构可以直接改、旧接口可以直接删（`AGENTS.md` §2），唯一红线是「登录 → 设备注册 → 会话列表 → 发消息 → 收消息(WS) → 已读 → 拉历史 → 退出登录」这条主链路必须立即可用。所以下面这些契约的正确含义是「当前版本唯一的正确姿势」，而不是「历史兼容承诺」。
+
+## 契约真源：代码说了算，文档只是被同步维护的副本
+
+这一页反复出现的一个区分，先立在这里，后面不再重复解释：
+
+| 角色 | 载体 | 地位 |
+| --- | --- | --- |
+| 事件名与 payload 形状的真源 | `src/modules/events/events.types.ts` 的 `WS_EVENTS`、payload 接口与 `WsEventPayloadMap` | **唯一机器可读真实来源**，能编译期约束 `emitToUsers` / `emitToDevices` |
+| 触发时机与投递范围的真实来源 | 各业务 service 里真实的 `emitToUsers` / `emitToDevices` 调用点（auth、message、conversation、group、channel、e2e、call、announcement、app-version、burn.scheduler、presence.scheduler、admin-message） | 这些调用点决定「什么时候发、发给谁」，类型定义不描述 |
+| 被同步维护的人读文档 | `docs/websocket-events.md` | `AGENTS.md` §5 / §6 要求「改 WS 事件必须同步」，但**只写不改就会漂移**，当前已知漂移见下文 |
+| REST 契约文档 | `openapi.yaml` | 覆盖 REST 面，**不含任何 socket.io / WebSocket 定义** |
+
+所以对接 WS 时正确的读法是：**先看 `events.types.ts` 定形状，再在 service 里核触发点与房间，最后拿 `docs/websocket-events.md` 当索引用**。三者冲突时以代码为准，并按 `AGENTS.md` §5 把文档补齐。
+
 
 ## 连接：参数与握手鉴权
 
@@ -127,24 +145,30 @@ const socket = io(SERVER_ORIGIN, {
 
 全部 25 个事件都是**服务端 → 客户端单向推送**，没有任何客户端上行事件（网关里没有 `@SubscribeMessage` 处理器），所有写操作一律走 REST——**包括通话信令**：客户端发起 / 接听 / 拒接 / 转发 ICE / 挂断全部是 `POST /calls/*`，`call:*` 事件只用于「对端动作通知」。事件到接收范围的速查：
 
-| 事件 | 房间 | 客户端应该做什么 |
+| 事件 | 投递房间 | 客户端应该做什么 |
 | --- | --- | --- |
-| `message:new` / `message:edited` | `user:`（私密会话为 `device:`） | 按 `conversation_id` 过滤后插入 / 就地覆盖气泡；`type = 'call'` 的渲染为通话记录 |
-| `message:recalled` | 同上 | 就地置 `is_recalled`，渲染「消息已撤回」灰条 |
-| `message:consumed` | 同上 | 音视频焚毁消息被他端播完 / 放弃 → 切「已焚毁」态 |
-| `message:destroyed` | 同上 | 就地切墓碑、清本地倒计时、不再调 reveal |
-| `receipt:read` | 同上 | 更新气泡已读态（payload 带 `user_id` 与 `last_read_message_id`） |
-| `conversation:updated` | 同上 | 信号事件：重新拉 `GET /api/v1/conversations`（建议 500ms 防抖） |
-| `announcement:new` | `user:` | 仅 `priority = 'urgent'` 时实时弹窗，普通公告不发 WS |
-| `device:added` | `user:` | 新设备登录提醒（客户端按 `device_id` 自行忽略本设备） |
-| `device:removed` | `user:` 或 `device:` | 设备已下线 → 若命中本机则清 token 跳登录页 |
-| `session:conflict` | `device:` | `new_device_login` 弹可关闭弹窗；`kicked_by_new_login` 弹阻断式弹窗并跳登录页 |
-| `device:online` / `device:offline` | `user:` | 刷新设备管理页 / 在线绿点 |
+| `message:new` | 普通会话：成员 `user:`；私密会话：仅两台绑定设备 `device:` | 按 `conversation_id` 过滤后按 `message.id` upsert 气泡；`type = 'call'` 的渲染为通话记录 |
+| `message:edited` | 成员 `user:`（**私密会话也是 `user:`**，不走设备路由） | 按 `conversation_id` 过滤后就地覆盖气泡 |
+| `message:recalled` | 成员 `user:`（私密会话同上） | 就地置 `is_recalled`，渲染「消息已撤回」灰条 |
+| `message:consumed` | 成员 `user:`（私密会话同上） | 音视频焚毁消息被他端播完 / 放弃 → 切「已焚毁」态 |
+| `message:destroyed` | 成员 `user:`（私密会话同上） | 就地切墓碑、清本地倒计时、不再调 reveal |
+| `receipt:read` | 普通会话：成员 `user:`；私密会话：仅两台绑定设备 `device:` | 更新气泡已读态（payload 带 `user_id` 与 `last_read_message_id`） |
+| `conversation:updated` | 成员 `user:`；私密会话由发消息触发的 `reason = message` 走 `device:` | 信号事件：重新拉 `GET /api/v1/conversations`（建议 500ms 防抖） |
+| `announcement:new` | `user:`（解析出的目标用户：全员或指定部门） | 仅 `priority = 'urgent'` 才推送，实时弹窗；普通公告不进 WS |
+| `device:added` | `user:`（该用户全部设备） | 新设备登录提醒（仅第 2 台起才发），客户端按 `device_id` 自行忽略本设备 |
+| `device:removed` | 自助下线 / 管理端强制下线：`user:`；超限淘汰：`device:` | 设备已下线 → 若命中本机则清 token 跳登录页（清理清单见下文） |
+| `session:conflict` | `device:`（只投给被踢 / 被提醒的那几台） | `new_device_login` 弹可关闭弹窗；`kicked_by_new_login` 弹阻断式弹窗 → 清 token → 跳登录页 |
+| `device:online` / `device:offline` | `user:`（含发起变化的那台设备自己，按 `device_id` 比对） | 刷新设备管理页 / 在线绿点；`device:offline` 在该设备最后一个 socket 断开（`socket_count` 归 0）时**立即**发出，`PresenceScheduler` 只在断连事件丢失时兜底 |
 | `key:changed` | `user:` | 见下文「当前不产生的事件」 |
 | `app:update` | `user:`（全部 active 账号） | 按 `platform` 过滤，整数比较 `version_code` |
 | `e2e:requested` | `user:`（目标用户全部设备） | 会话列表插入一条加密聊天请求，给 [接受] [拒绝] |
 | `e2e:accepted` / `e2e:rejected` / `e2e:request_gone` / `e2e:closed` | `device:` | 见下文私密会话小节 |
 | `call:incoming` / `call:accepted` / `call:rejected` / `call:ice` / `call:ended` | `device:`（精确投递，不发同账号其他端） | 见下文「通话信令」 |
+
+这张表的「投递房间」列是照着 `emitConversationEvent`（[`message.service.ts`](../../src/modules/message/message.service.ts) 里的私有路由方法）与其它 service 的真实调用点核出来的，**不要照抄 `docs/websocket-events.md` 的「投递目标为会话全体成员的 `user:` 房间」**：
+
+- `message:new`、`receipt:read`（以及 `conversation:updated` 的 `reason = message`）经过 `emitConversationEvent` 分流：`e2e_mode = 1` 的会话只 `emitToDevices` 到 `[e2e_device_a, e2e_device_b]`，普通会话才 `emitToUsers` 到全体成员。
+- `message:edited` / `message:recalled` / `message:consumed` 仍直接 `emitToUsers`，`message:destroyed` 由 `BurnScheduler` 与管理端手动焚毁两条路径 `emitToUsers`，**私密会话下它们会多投给该用户未绑定的设备**。这些 payload 只含 `conversation_id` + `message_id`（无正文），客户端对「不属于当前绑定设备的私密会话事件」应静默丢弃，不要用它渲染任何列表项或提示条。
 
 订阅通过返回取消订阅函数的 `on` 注册（页面卸载只取消订阅，不断开全局连接），连接生命周期由登录态驱动：登录成功 `connect(token)`、刷新 token `reconnect(newToken)`、退出登录 `disconnect()`。
 
@@ -153,6 +177,19 @@ const socket = io(SERVER_ORIGIN, {
 ## 消费契约：payload 里必须处理的几个特殊形状
 
 大部分事件的 payload 就是一份实体或一个信号，但下面几类形状是契约里的硬要求，处理错会直接变成隐私或体验事故。
+
+### 幂等与非保证顺序：收到就要能重复执行
+
+WS 通道只承诺「尽力一次送达」，不承诺去重、不承诺跨事件的先后。客户端把所有处理函数都写成幂等、并且能容忍乱序，是契约的一部分而不是优化：
+
+| 情形 | 为什么会发生 | 客户端必须怎么做 |
+| --- | --- | --- |
+| 同一事件重复到达 | 同一设备多标签各自收到一份；REST 兜底拉取与 WS 推送交叉（`message:new` 与历史分页重叠） | 一切渲染按键 upsert：消息按 `message.id`，会话按 `conversation_id`；重复的 `receipt:read` / `conversation:updated` 只是多一次幂等更新 |
+| payload 引用了本地没有的实体 | `message:destroyed` 的 `message_ids` 可能包含尚未加载（或已被真删）的消息；`e2e:closed` 可能指向不在当前列表里的会话 | 找不到就静默跳过，**不要**因为它去补发请求或弹错误提示 |
+| `message:new` 与 `conversation:updated(reason=message)` 乱序 | 服务端是两次独立 `emit`（`sendMessage` 里连续两次 `emitConversationEvent`） | 两个事件互不依赖：气泡靠 `message:new`，会话列表靠重新拉取，不要假设哪个先到 |
+| `call:ice` 早于 `call:accepted` | 弱网下候选先于 answer 到达 | 解密后 `addIceCandidate` 失败先入本地队列，`setRemoteDescription` 完成后按序补齐 |
+| 终态事件与中间事件交叉 | 重连后 REST 对齐（`GET /calls/{id}`、会话列表）与缓存事件交叠 | 终态（`call:ended`、`e2e:closed`、`message:destroyed`、`is_destroyed` 的历史消息）一旦确认，之后到达的同实体中间事件一律丢弃 |
+| 私密会话被关闭与设备被踢同时发生 | `single` 踢人与超限淘汰会先关该设备的私密会话再推冲突事件 | 收到 `e2e:closed` 先做会话层清理，收到 `session:conflict`/`device:removed` 再做登录态清理，两步互不阻塞 |
 
 ### 焚毁消息一律马赛克化
 
@@ -195,7 +232,7 @@ payload 与 `GET /app-versions/latest` 的 `data` 结构**完全一致**，可�
 
 ### `session:conflict` / `device:removed` 走设备房间
 
-这两个事件（以及私密会话全部事件、通话全部事件）走 `device:{deviceId}` 而不是 `user:{userId}`，原因是它们必须**只**命中某一台设备：把「你被踢了」推给刚登录的新设备会直接误导用户。客户端对此不需要特殊代码，但要理解行为差异：
+这两个事件的「踢人 / 提醒」分支走 `device:{deviceId}` 而不是 `user:{userId}`，原因是它们必须**只**命中某一台设备：把「你被踢了」推给刚登录的新设备会直接误导用户。（例外是 `device:removed` 的自助下线与管理端强制下线分支，它们走 `user:`——该用户全部设备都会收到，被删那台据此跳登录页。）私密会话事件（除 `e2e:requested`）与通话全部事件同样走 `device:`。客户端除了路由差异，还要记住自己的清理义务：
 
 | `SESSION_POLICY` | 事件 | 期望的客户端反应 |
 | --- | --- | --- |
@@ -204,6 +241,16 @@ payload 与 `GET /app-versions/latest` 的 `data` 结构**完全一致**，可�
 | `single` | 被踢设备收 `reason = 'kicked_by_new_login'` | 阻断式弹窗 → 清 token → 跳登录页（随后 REST 请求即 401） |
 
 payload 里的 `new_device` 带 `id`（设备行主键）、`name`、`ip`（可能为 `null`）、`at`，客户端可与本地设备 ID 比对判断「是不是自己」。`device:removed` 的 payload 只有 `{ device_id }`：自助下线、管理端强制下线走 `user:` 房间（该用户全部设备都收到，被删那台据此跳登录页），`MAX_DEVICES_PER_USER` 超限淘汰走 `device:` 精确命中被淘汰设备。
+
+#### 被踢 / 被淘汰：客户端必须做的清理
+
+这两种情况服务端**不会**主动断开已建立的 socket（吊销只在下次握手生效，见上文），所以「本机被踢」这件事只有客户端自己落处理。两条服务端路径（`applySessionPolicy` 的踢人/淘汰分支、`removeDevice`）都在推 `session:conflict` / `device:removed` **之前**先关闭该设备绑定的私密会话（`closeSecretChatsBoundTo(..., 'device_removed')`，会推 `e2e:closed`）并删除 `devices` 行，所以被踢端往往会先看到 `e2e:closed`。据此客户端必须：
+
+1. **比对本地设备 ID。** `device:removed` 的 `device_id` 与 `session:conflict.new_device.id` 都是 `devices.id`（设备行主键），与本地持有的设备 ID 相等才处理；`device:removed` 走 `user:` 房间时同账号其他设备也会收到，不能无脑踢自己。
+2. **命中本机时清 token 并跳登录页。** `kicked_by_new_login` 是阻断式弹窗（不可点空白关闭）→ 清 access/refresh token 与本地会话状态 → `wsService.disconnect()` → 跳登录页；此后任何 REST 请求都会 401，所以不能只靠 401 兜底，也不要在 401 之前继续发业务请求。
+3. **先处理 `e2e:closed` 再做登录态清理。** 被踢设备通常先收到 `e2e:closed(trigger = 'device_removed')`，需按私密会话清理规则把会话从列表移除并清空本地明文缓存；`device:removed` / `session:conflict` 的到达顺序不保证，两个处理函数都要能独立执行。
+4. **超限淘汰同理。** `MAX_DEVICES_PER_USER`（默认 5）超限时服务端按 `last_active_at` 淘汰最久未用的设备，只推 `device:removed` 给被淘汰那一台，客户端按第 2 条处理。
+5. **不要等 `call:ended`。** `single` 踢人与超限淘汰只调 `closeSecretChatsBoundTo`（该路径会让私密会话里的进行中通话以 `session_closed` 结束），**不会**调 `endByDevice`；普通会话里未结束的通话只能靠 `CALL_MAX_HOURS` 清扫任务收敛。所以被踢端清理时应当自己 `pc.close()` / `track.stop()`，不要等一个不会到的 `call:ended`。
 
 ### 私密会话（Secret Chat）的事件与 REST 配对
 
@@ -217,13 +264,37 @@ payload 里的 `new_device` 带 `id`（设备行主键）、`name`、`ip`（可�
 | `e2e:request_gone` | 静默移除 pending（`reason = accepted / rejected / expired / cancelled`），不弹提示以免暴露给非接受设备 |
 | `e2e:closed` | **立即移除会话 + 清空本地明文缓存**，Toast「私密聊天已结束」；`trigger` 含 `user / device_removed / admin / logout / device_change / device_gone` |
 
-这些事件对应的 REST 面是 `/conversations` 下的 e2e 端点（`e2e-request`、`e2e-accept`、`e2e-reject`、`e2e-close`、`e2e-close-all`、`GET e2e-mine`），对端公钥用 `GET /keys/device/{conversationId}` 取（返回 `user_id` / `device_id` / `identity_pubkey` / `updated_at`）。私密会话的消息读写按 JWT 里的 `deviceId` 鉴权，非绑定设备一律 403，错误体里的业务码字符串不会透出（见「错误封套」一节）。模型与关闭语义见 [私密会话与设备绑定](../concepts/secret-chat-device-binding.md)。
+这些事件对应的 REST 面是 `/conversations` 下的 e2e 端点（`e2e-request`、`e2e-accept`、`e2e-reject`、`e2e-close`、`e2e-close-all`、`GET e2e-mine`），对端公钥用 `GET /keys/device/{conversationId}` 取（返回 `user_id` / `device_id` / `identity_pubkey` / `updated_at`）。私密会话的消息读写按 JWT 里的 `deviceId` 鉴权，非绑定设备一律 403，错误体里的业务码字符串不会透出（见「错误封套」一节）。模型与关闭语义见 [私密会话与设备绑定](../concepts/secret-chat-device-binding.md) 与 [私密会话端到端加密流程](../workflows/secret-chat-e2e.md)。
+
+#### 私密会话关闭：客户端必须做的清理
+
+`e2e:closed` 到达的含义是**服务端已经物理删除**（会话行、消息、回执、墓碑、附件一并删掉，不留 closed 状态），所以客户端不能只把它当一条 Toast：
+
+1. **从会话列表移除这条会话**，不是置灰、不是留空壳——服务端已经没有这行数据，留着只会让下一次点击得到 404。正在打开该会话的聊天页要立刻关闭。
+2. **清空本地明文缓存**：已解密的消息正文、缓存的附件/缩略图、`revokeObjectURL` 出来的本地 URL、本地消息列表与未读计数，全部丢弃；不要为了「历史回溯」保留副本（服务端零残留，客户端也不该有）。
+3. **清理进行中的媒体与通话状态**：`closeSecretChat` 内部先 `endByConversation('session_closed')` 再广播，所以正在通话的双方会**先收到 `call:ended(session_closed)`、再收到 `e2e:closed`**；两条各自完成清理（前者 `pc.close()` + `track.stop()`，后者清会话），不要互相等待。
+4. **按 `trigger` 决定文案、不要用它判断要不要清数据**：`user / logout / admin / device_removed / device_change / device_gone` 六种原因都必须执行上面三步，`trigger` 只影响提示语（例如 `device_gone` = 绑定设备超过 `E2E_DEVICE_GONE_DAYS`（默认 7 天）未上线被服务端自动结束）。
+5. **对端设备也会收到**：`e2e:closed` 按 `device:` 房间投给两台绑定设备，对方的绑定设备同样需要移除会话并清缓存——不要以为这是「只给本机」的事件。
+6. **pending 走 `e2e:request_gone`**：撤回、拒绝、过期（`reason = accepted/rejected/expired/cancelled`）只要求静默移除请求条目，不弹提示；若 `accept`/`reject` 返回 404（会话已被对方关闭或已过期），同样把该 pending 从列表移除而不是重试。
 
 ### 当前不产生的事件
 
 `key:changed` 的常量、payload 与映射表都还在，但**服务端没有任何发射点**：它原先由用户级 `uploadIdentityKey()` 触发，而 V6.2 把密钥模型改成 `(user_id, device_id)` 粒度的 `device_keys`，`POST /keys/device` 的轮换分支只记日志不广播。仓库里的 `docs/TOFU_FRONTEND.md` 是针对已下线的 `POST /keys` / `GET /keys/{userId}` / `POST /keys/query` 的旧设计（README 仍保留旧描述），不要照它接。**因此客户端不要依赖 `key:changed` 做公钥变更告警**；公钥一致性只能靠主动调用设备级密钥接口比对。
 
-同理，`docs/websocket-events.md` 已经补齐了 `message:consumed` 与 5 个 `call:*` 事件，但仍有落后于实现的地方：事件总览表仍缺 `announcement:new`；`conversation:updated` 的 `reason` 只列了 `message | created | members | info` 四个值；`key:changed` 仍按已下线的用户级 `POST /keys` / `GET /keys/:userId` 描述，注入点表也还写着 `KeysService.uploadIdentityKey`；`e2e:closed` 的 `trigger` 只列了 3 个值（实现有 6 个）；注入点表完全没有 `CallService` 与 `BurnScheduler` 的行。**以 `events.types.ts` 的映射表和各业务 service 里真实的 `emitToUsers` / `emitToDevices` 调用点为准。**
+同理，`docs/websocket-events.md` 已经补齐了 `message:consumed` 与 5 个 `call:*` 事件，但仍有落后于实现的地方——这些是「文档没跟上代码」，不是契约本身：
+
+| 文档位置 | 文档写的 | 代码实际 |
+| --- | --- | --- |
+| 事件总览表 | 缺 `announcement:new` 行 | 紧急公告会推 `announcement:new`（仅 `priority = 'urgent'`） |
+| 事件总览表 / `conversation:updated` | `reason` 只有 `message / created / members / info` | 还有 `dissolved / owner_changed / updated / subscribed / unsubscribed`（频道相关在 channel service 触发） |
+| 事件总览表 / 投递目标 | 「推送目标为会话全体成员的 `user:{userId}` 房间」 | `message:new`、`receipt:read`、`conversation:updated(message)` 对私密会话走 `device:`；`session:conflict`、`e2e:*`、`call:*` 全部走 `device:` |
+| 事件总览前的一句 | 「所有事件 payload 均携带 `conversation_id`」 | `announcement:new`、`device:added`、`device:removed`、`device:online`、`device:offline`、`app:update`、`key:changed`、`session:conflict` 都不带 |
+| 连接与鉴权小节 | 只写了自动加入 `user:{userId}` | 握手同时加入 `device:{deviceId}`（`device:` 房间只在文末注里提了一句） |
+| `key:changed` | 仍按用户级 `POST /keys` / `GET /keys/:userId` 描述，注入点表仍列 `KeysService.uploadIdentityKey` | 该事件已无任何发射点，密钥改为设备级 `device_keys` |
+| `e2e:closed` | `trigger` 只有 `user / device_removed / admin` | 六种，另有 `logout / device_change / device_gone` |
+| 注入点表 | 没有 `CallService`、`BurnScheduler`、`E2eService`、`AuthService`、`AnnouncementService`、`PresenceScheduler` 的行 | 这些 service 都是真实发射点 |
+
+**冲突时以 `events.types.ts` 的映射表和各业务 service 里真实的 `emitToUsers` / `emitToDevices` 调用点为准**，并按 `AGENTS.md` §5 / §6 把文档补齐——两边都要改，别只改代码。
 
 ## 通话信令（V7.0）：五个 `call:*` 事件与 `/calls` REST 面的配对
 
@@ -401,6 +472,9 @@ App 版本自检接口的文档形态可以作为「契约怎么写」的范例�
 | 改密前的账号仍收到全部推送 | WS 不检查 `force_change_pwd` | 以 REST 403（`FORCE_CHANGE_PASSWORD`）驱动改密页跳转 |
 | 新的 `conversation:updated.reason` 被忽略 | 客户端 switch 了固定枚举 | 未识别 `reason` 按默认刷新处理 |
 | 新设备登录后自己弹出「账号在另一台设备登录」 | 误把 `session:conflict` 当用户级事件 | 比对 `new_device.id` 与本地设备 ID，是自己就忽略 |
+| 被踢设备仍停在聊天页、继续发请求 | 只处理了 REST 401，没处理 `session:conflict` / `device:removed` | 命中本机即清 token → `disconnect()` → 跳登录页（清理清单见上文） |
+| 踢人后麦克风/摄像头一直占用 | 等一个不会到的 `call:ended`（踢人与淘汰路径不调 `endByDevice`） | 被踢端自己走清理函数 `pc.close()` + `track.stop()` |
+| 私密会话关闭后列表里留着空壳会话 | 只弹了 Toast，没移除会话也没清本地明文缓存 | `e2e:closed` → 移除会话 + 清缓存 + 关闭聊天页 |
 | 私密会话的推送泄露到未绑定设备 | 客户端自行用 `user:` 语义渲染 | `e2e:*` 事件只处理绑定设备上下文，`e2e:closed` 必须清本地缓存 |
 | 通话 `/calls` 请求被 429 | ICE 候选逐条硬重试 | 按限流排队（200 次/分）、429 退避而不是弹错 |
 | `/api-docs` 与实际行为不一致 | 改了接口没改 `openapi.yaml` | 提交前按 `AGENTS.md` §5 检查 |
@@ -408,6 +482,9 @@ App 版本自检接口的文档形态可以作为「契约怎么写」的范例�
 ## 相关页面
 
 - 服务端为什么这样发事件（房间、注入点、失败隔离）：[实时事件网关](../architecture/realtime-events.md)
+- 设备登录策略（`SESSION_POLICY`）、下线与吊销的完整生命周期：[认证与设备会话](../workflows/auth-and-device-sessions.md)
+- 私密会话从请求、绑定到关闭的完整流程：[私密会话端到端加密流程](../workflows/secret-chat-e2e.md)
+- 通话的服务端状态机与收尾路径：[通话信令流程](../workflows/call-signaling.md)
 - 通话的加密边界（`call_key` 派生、`fp_mac`、服务端零密钥）：[通话加密边界](../concepts/call-encryption-boundary.md)
 - TURN/STUN 与 coturn 的部署与降级矩阵：[TURN/STUN 与 coturn](./turn-stun-coturn.md)
 - REST 鉴权、限流、响应封套与错误码的实现：[请求管线](../architecture/request-pipeline.md)

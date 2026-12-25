@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:42efeeb42e32bdbc75fc113a664863870d1838cad75b7589ccaeaacbd3d554ad",
+  "pageVersion": "sha256:ea236ba0c3d8cae0203a7148238992af95bc927efecd7e466641c880139e53e8",
   "claims": [
     {
       "id": "claim_fb58e3181c824ae7ac797f96ceda77b9",
@@ -72,8 +72,12 @@
     },
     {
       "id": "claim_35ba86d050dc4fac84c5ee4c75d0a299",
-      "statement": "关于客户端技术栈的文档互相矛盾：README.md 与 events.types.ts 文件头指向 React Native 的 fenxin-app/src/services/ws.ts，而 docs/ENGINEERING_FRONTEND.md、docs/PUSH_JPUSH.md、docs/BURN_V2_DESIGN.md 描述的是 Vue 3 + Capacitor 的 fenxin，本仓库不含前端代码因此无法自证。",
+      "statement": "关于客户端技术栈的文档互相矛盾：README.md 与 events.types.ts 文件头指向 React Native 的 fenxin-app/src/services/ws.ts，而 AGENTS.md §1、docs/ENGINEERING_FRONTEND.md、docs/PUSH_JPUSH.md、docs/BURN_V2_DESIGN.md 描述的是 Vue 3 + Capacitor 的 fenxin，本仓库不含前端代码因此无法自证。",
       "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L8-L14",
+          "version": "repo-lines-v1:sha256:4f683d36decf0e4b4f4d92108f36ac1568069c9c9dda4fc3183f27ccb2777c1c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDAwNGVjZjZmNDUwZDU5MWU3MjRjMzAyOTM3YWRlODQ0NTFhODY2ZWIyMmQ0YTg3NDEzMjRmNTJiYTYyMzA1MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDAxZjJlYzE3NTkzYzEwNTRlYjQ2MzY3ZDg0NTNlZjI0YTE3M2NlOTZiNzExN2Q5MWY5YTY4ZDQ0ZmVmOGIwMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzUyOTY4YjZhM2I0ZjQ1YmU2NjM3MDQwMzhjMWY5NzJlMzY4NzI2NGM0ZGI1MWUzYzBjNGMzZDk3OWIzNjZiMSJ9"
+        },
         {
           "resource": "repo://README.md#L170-L180",
           "version": "repo-lines-v1:sha256:9f274a93b99172bd69fb0ed1cd1f11565141f1caeb3518adb9f6e21f93ea901c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwZjFhOTU2NzQ0OTAyNTZhYjhhNGE3YzM3MzI1Mzg5NTRkMTAwODcwNWI2ZTMxZTZkOTQ4YTQyZDBmYmRiYjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiMDExYTU0YzUyNTMxYmYwYmI3YzcyMDI2NTg3MDZkYjY2NDBhNDU3MTk5MTVlODAyZGZmMDlkMzEyNzAzMzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmNGU3MTFkMDI1OWExMTI1ZTc5ZThmODA1MTQ5ZmMzZTA1NDFkODRjOTNlMmMwZjdmZmUwMWViODU4YjYzYWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRiY2I3OTQ4ODRhNTk2NjA5NzM2ZmY1YTEyMGVlYTQzOWM3YzMwODI1NWQyYTkzYWQzM2MyYjVmYjg0ODQwYzIifQ"
@@ -148,11 +152,15 @@
     },
     {
       "id": "claim_4226677bf5714c3b8d0e7379275485bd",
-      "statement": "src/main.ts 的 Swagger 分支注释称 openapi.yaml 是「34 个接口」的文档、README.md 称 47 接口 / 13 分组，但 openapi.yaml 本体实际是 108 个操作、22 个 tag 分组、7444 行 / 338007 字节，info.version 为 3.0.0（openapi: 3.0.3 是格式版本），且文件缺失时的回退分支用 setVersion('2.0.0')；接口计数在任何一处注释/README 中都不可信，应以 openapi.yaml 的 tag 分组自行核对。",
+      "statement": "src/main.ts 的 Swagger 分支注释称 openapi.yaml 是「34 个接口」的文档、README.md 称 47 接口 / 13 分组，但 openapi.yaml 本体实际是 108 个操作 / 95 条 path / 22 个 tag 分组、7,482 行 / 339,746 字节，info.version 为 3.0.0（openapi: 3.0.3 是格式版本），文件缺失时的回退分支用 setVersion('2.0.0')；三处口径互不相同（操作数 vs 路径数 vs 分组数），docs/验收报告.md 的「95 个路径」是 path 口径且与 yaml 一致，因此接口计数一律以 openapi.yaml 的 tag 分组或 path 自行核对。",
       "evidence": [
         {
           "resource": "repo://README.md#L1-L6",
           "version": "repo-lines-v1:sha256:d53d580e1001c0f2edfb0913846e34d2282e1537a365e1b56163eaa4e5a9990a:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWYyZTg0Y2I2MTMwMzFlODQ1ODJjYzJkZmIwNWQxNThjYWJlOTA3MGQyYWRmMDgxODhlMjdjZTBmNjM0OTFmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDM5ZTQ3YjY5NjM5NTBmMzhkOWIwZWFkYjU5MGViYzkwMDAyNjIzZWNmZGJmNTdkNjFhZWFiZDBiNTlhMjBmYSJ9"
+        },
+        {
+          "resource": "repo://docs/%E9%AA%8C%E6%94%B6%E6%8A%A5%E5%91%8A.md#L26-L27",
+          "version": "repo-lines-v1:sha256:1f2bcfd4b60be4e0d9fdd95be80c60eded2d292733ebc1c3f884dd2eb5fd9b3f:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDY4YzdjZTdkNzMxYmQ2MTBhZDk4OTY0OTRlMzIzMzZkNGYyMGJjNzYyNDY1NzZiZDc2YTA0NmMzNzMzMDJlMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjI5NmI1NWRkMWZmN2IxNTliZmY5ZTU2MTQ3ZWE4Yjc4OTY0ZTQzZDA2OTkwMGFmNjBmMGUwYzE3YzI0MTI3NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODZkMDYwMDJjZDMzMGQ2YWJmODg0Njk1OGUyMDQyYzc5ZTIxYmI3YWI3Mzk0ZmI3ZTY2NDdjMmJjZTRkMzhlMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzJlMDVmZGNjYjE0NzU1MTg0ZGVjZDQxZTY3NDUxNTI0MGQwZmFlNWZkYWE0N2YwZDJkNTk3NTg2NDljNTI1MyJ9"
         },
         {
           "resource": "repo://openapi.yaml#L1-L5",
@@ -184,7 +192,7 @@
     },
     {
       "id": "claim_80a454e72e804677b64f48572c6fc7cf",
-      "statement": "README.md 快速开始建议首次部署把 DB_SYNC 设为 true 建表，但这只是临时例外，与 AGENTS.md §3.4「DB_SYNC 必须为 false」及实测「同步模式会删掉迁移建的索引与生成列」冲突；生产与开发都应保持 false。",
+      "statement": "README.md 快速开始建议首次部署把 DB_SYNC 设为 true 建表，docs/技术方案.md 与 docs/详细设计.md 也保留这条「首次空库可临时开启、建完立即关闭」的例外，但它与 AGENTS.md §3.4「DB_SYNC 必须为 false」以及 main.ts 启动警告、实测「同步模式会删掉迁移建的索引与生成列」冲突：DB_SYNC 只能作为一次性建库手段，不是常规选项，而且 18 张表中有 10 张基础表只存在实体、没有建表迁移，历史上正是由这条路径建出的。",
       "evidence": [
         {
           "resource": "repo://AGENTS.md#L112-L132",
@@ -193,12 +201,20 @@
         {
           "resource": "repo://README.md#L84-L96",
           "version": "repo-lines-v1:sha256:53c8501e7c24ddb702130d6257e99050cd70aff13ebacd86abbb2c77256b4aca:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4MzViNGNjN2FjZTk1NDIwMDJhM2IwYTI3MmJjMmFjNWEzZGE3ZjgyYzgyNjg3MjAxNGM5NzYxNzI3YTY4Y2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1ODQ5ZWE4YmE5YzI4ZWIwNWYyOWM0MWY0MWMxMDczYmQ2YmZjMGMwYWI2ZjUwNjIwM2NkOTlmM2M0ZTg5N2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5YjUzYzQ1MGM0NzdhMmQ2ZWZlZTdmZDExMGFmYzExNDE4MjEyODgwNjgzMDIyODU2ZmYxMjAzNDExOTk4MzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyOWU2NDI1MDliMmNkNzQ3N2EwZDM1ZDJkNjU1MjU3OTM2NTkwNmViNTU4ZjQ1OWZhZmE2MTdhYjVlMDlkMTYifQ"
+        },
+        {
+          "resource": "repo://docs/%E6%8A%80%E6%9C%AF%E6%96%B9%E6%A1%88.md#L500-L520",
+          "version": "repo-lines-v1:sha256:56aa4e4e5c3badda71bd38504ffd669fd91ad14231ce19b52bbc611673ee08e4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5ZTNkMTk4ZjJmZDYwYWQyMjMwOWRjYzBjNzY3ZTMwOWEzMWJkZDkyNDQ4OGE4MTg4YWIzMjgxZjZlMjkzNGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxNTEwYWYzNzY2ODE2ZGFkZDlmZmY1ZWM5ZGUyNjRmNGRmYjczNGM3N2MxMjcxNTg5ZmI1NWE4ZjNjNTM5ZDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg5MmRiN2YwNTYyNjdjNWRlODBhMGQzZGY2OWE3MWEyOWQ0Y2JmMzUxN2MyMmUyNDY2YjYyZjk2ZGMwMTczZmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc4MTBmYTE0ZTc5ZDRlYjVlMWVmYmJjZDc3MmEwY2JiMzA4ZDU4MWM4MmFiNDJlOTk2YmYzNTZkNTIyNWVkOGMifQ"
+        },
+        {
+          "resource": "repo://src/main.ts#L17-L34",
+          "version": "repo-lines-v1:sha256:e41056f632830d4c269fae752c871b46c02acd2653615a0845fe7c62251587e3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkMGUwZWFlNjY4NDkzZWM0NDk0MTkwNmU5ZTU0YzIwMGI3YjRlYWQzNzBlYzEzNTIzMWUwZTBhMGUxZDVjYjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1YTRiMjg4NzQ3YmI5NDRjZDA4YjFiNmRhMWM2OWQxMDAxYjZkMjRhNmUxOTgyMWJlYzEwMWQ5ZjVkMWRhMDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxOTZjNjcxNzUxOGFmYTdhMTQ4YTVkMTAyZTU5YzkwMmViMWMxY2MyZTFjMzFiYzA0OTE2NTg3ZTlkYzRhZTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4OTlmYjFiYTdmYzQ4ODNlNWJlZjA3NzFlNzcyZjM4MTdhYWU2OGE2OTQyNjU0ZDk1MjgzMzEzZWM3NDEyZjMifQ"
         }
       ]
     },
     {
       "id": "claim_99c28084121c4defab2adb34a77e810c",
-      "statement": "docs/ 文档可分六类可靠度：协议契约说明（需与 events.types.ts 等源码对照）、带状态行的实施记录（最可信）、`*_DESIGN.md` 设计稿（文件头常为「状态：待确认」）、前端对接指南（描述另一侧义务）、运维流程（数字随版本漂移）、历史手工 SQL（仅作归档）。",
+      "statement": "docs/ 下的 27 份 .md 可分为七类可靠度：协议契约说明（需与 events.types.ts 等源码对照）、带状态行的实施记录（最可信）、`*_DESIGN.md` 设计稿（文件头常为「状态：待确认」）、前端对接指南（描述另一侧义务）、运维流程（数字随版本漂移）、历史手工 SQL（仅作归档），以及新写的正式基线文档（需求分析/技术方案/详细设计/测试文档/验收报告/ER_DIAGRAM，适用系统版本 V7.0，清点类事实可核对但执行结果是跑测快照）。",
       "evidence": [
         {
           "resource": "repo://docs/BURN_V2_DESIGN.md#L1-L6",
@@ -215,6 +231,14 @@
         {
           "resource": "repo://docs/ENGINEERING_BACKEND.md#L1-L10",
           "version": "repo-lines-v1:sha256:8f3afec7ef54e375cb67427a4a26e73f9a87384bff2d4f22b562b8d613e81196:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkYmRiODM1MmQyYzkwYjdlY2YxZGIwZTUxMzc2ZTdjMjkzNzJlZTkzNTM5ZjEyNjY0Yzk5ODNiODdlMWNlZmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkOGQxNmU2ZTBhYzU4MTQ0NjJmZDkyYzYzNzA5ODFhZTA2YWQyMGYzMTU5ZDQzZjIzZTNhMDA4NDU4NjU3NTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNiOTM2NzJkODVkYzg0MGEyOTc5YWM2OTUyNTNjMTFjNzJhMjA5OGI5YjRhYzFjYjNiOGRjYjhjOTIyNjdkMTIifQ"
+        },
+        {
+          "resource": "repo://docs/%E6%B5%8B%E8%AF%95%E6%96%87%E6%A1%A3.md#L1-L10",
+          "version": "repo-lines-v1:sha256:f543ae0a9bc9fd81e67fef1ea69a9f0c89bbe1f6279d124d76b884de092a732c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4Y2E3MDRhZDllYjExZjI4ZjgzZmUwYTVmODcyNWI2ZWZiY2ZmYTA4ZWI4OTAyNDgzODgxNGY0YmZlZDg1N2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxOWIxZDBmOTllZDE5NGM2MmEwMTJjNTcwODA5NTU1YmQwMTBkODVkN2JmMjQxYzk0MTEyZWQ5NmI3YzRlNjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlY2Q4MDAxMjJiM2MzZDQwNmIxODcwZWUwZmZhZWEyNjcwZTliNTQ5YTRiMzdjMWVmMTQ5YzA1MjIwMGM1Y2QifQ"
+        },
+        {
+          "resource": "repo://docs/%E9%AA%8C%E6%94%B6%E6%8A%A5%E5%91%8A.md#L20-L30",
+          "version": "repo-lines-v1:sha256:5bc68b89533625da0569b3aa2b75f54bb9d6e41cce840d6547b19474af620a10:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwNzVhZmU3YjY2ZjhhNmM0MTA4ODE4YjVmZjc5M2JlMWI4OWM2MmJhMjgyYzM2M2Q5OGEzNjA2N2Y5ZDU4YjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhNGRiZDRhZTRlZWM4ZGM2NmRhMTk3MjdjYTZjOTUwMTQyMmFkODlmNmEyMWQyMzBhMzZlMTM3ZGE2ODZiNjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyYzMwM2IxOTdiZTI2OWM1M2M1NTFmOGNkNjMyYjQzZWY1MzhmNDYwODhhOTUyNGRiODNlZDg5M2RhOTRkYzIifQ"
         }
       ]
     },
@@ -238,8 +262,12 @@
     },
     {
       "id": "claim_4c801d5247184a1591c55cdeaf4aa955",
-      "statement": "注释中的角色词不等于数据库枚举值：群主转让的注释写「原 owner 降为 admin」，但 ConversationMember.role 的类型是 MemberRole = 'owner' | 'member'，实际写入 role: 'member'，admin 只存在于 AppUser.role（类型 'user' | 'admin'，默认 'user'，即系统管理员）。",
+      "statement": "注释与 ER 图里的角色词不等于数据库枚举值：群主转让的注释写「原 owner 降为 admin」，docs/ER_DIAGRAM.md 把 conversation_members.role 标成 `owner|admin|member`，但 ConversationMember.role 的类型是 MemberRole = 'owner' | 'member'，实际写入 role: 'member'，admin 只存在于 AppUser.role（类型 'user' | 'admin'，默认 'user'，即系统管理员）。",
       "evidence": [
+        {
+          "resource": "repo://docs/ER_DIAGRAM.md#L96-L101",
+          "version": "repo-lines-v1:sha256:acf9c62f48e40176f9e8d81d72add569d231dbbd983a3383cc33927c683fecfd:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTlkMmFkOWZkOTYzZjQ5NDVhNGY5ZDE1OTIxZDcwOWU3ODc2ZmEzYmJiMDNjOTkwZGVlNGExODFkNWNhZTNhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZThjNDgyYjQ4YzM4NmU0MDhhY2FjZGVlMTk3NDU4YTE5YWU0NWM3ZmU1MzczZDM2MjU2YjJiYWYwNzNkOGVmNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTg5YjNjYzY3MWNmN2Q3NDg0MWZmYzI3ZGY1MDJlZDhjZmY0OTIyMmQ4N2ZiNzEzMTY2ODg5MDE3ZDdkODczZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTg3OGQ1NTBiNWJlNWViMGNlZGMzMTYxMTU0Mzg0ZmRmZWM5MjRiMGFkMGRiMWI3MzIxMjAxY2NkYzYxM2MxYSJ9"
+        },
         {
           "resource": "repo://src/entities/app-user.entity.ts#L46-L47",
           "version": "repo-lines-v1:sha256:418b5f29a2125f2c574186602f8462602331ce3eb8e8e0c234b81613c87125f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWViZDhlYTZmYWFlMzQxYjI4NjdkZWEwZGJlNTM3MWE1OWNkNDQyYWU3N2YwODI0OTdmZDg5MDllNGFmZTI1YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzAyOGJlOGY5YzhiYjAyNmVkNDZmZmU5NDhiMTc3NTdmYWU0M2M5ZWJmY2UxY2VkMzExMmY4ZWI1NjBiNDY5NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmE4YmQ2YjQwOThiNmUyZmM0YjM5MGNiYTgwNDZhOGQxN2VlNzQxMjU0NDY5NWQ0MzUyYWU0Njc5OTYzODgyMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjY0NDI2YjJmNGQ0MGE3NTU2Y2QxZGY3ZmEzMTFmYmI1ZDNhNzJjYmQyZDk2ZGYyMjFlY2M3ZjhlNDNiMDM0NSJ9"
@@ -409,10 +437,156 @@
           "version": "repo-lines-v1:sha256:dfc669498826f7703f13d89e790f42e3d5a3943f250739019bd8eecd75b3a45c:eyJzZWxlY3RlZExpbmVDb3VudCI6ODMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzNDhlNzQ2YjZlODRmMzFhOTdhNDM4NGVhNTNmZDNlMzBkMWMzOTI3MGViNjMxMmNiMWJjYTVmMzM1OGE2MjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlZTZiMjBkNzQ2Y2UzYTdiNThhMmM5ZmFiMWM5OGVmOTQwZWVkMWNhZmM2NWFlOTc5ZDVmNjYzOTFhZWJjYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_cc0c53011b454eafbd02794884e8270f",
+      "statement": "docs/ER_DIAGRAM.md 的 18 张表清点成立（16 个 entity 文件 + destroy_receipts + typeorm_metadata），且全库确实没有数据库级外键（迁移里从未创建 FOREIGN KEY，实体里也没有任何关系装饰器，关联由应用保证）；但「依据 entities + 16 个迁移」不能被读成迁移能建全 schema：16 个迁移里只有 8 条 CREATE TABLE（destroy_receipts / app_versions / message_tombstones / message_destroy_acks / burn_settings / device_keys / typeorm_metadata / calls），其余 10 张基础表（app_users / devices / conversations / conversation_members / messages / message_receipts / announcements / announcement_reads / audit_logs / feedbacks）没有任何建表迁移。",
+      "evidence": [
+        {
+          "resource": "repo://docs/ER_DIAGRAM.md#L1-L15",
+          "version": "repo-lines-v1:sha256:af97153a4c98c446abf40825fad88526ce7462a6fa81eec691cf21fa4503e162:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmMGM3MWY1ZjNjYjVhYjU5Y2ExYzUxNGIxNjcwNGQwNWVhMGVmYzA1NjIxY2ExNTlkYmRlNjZmZmY3MTIyZDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiNjZkMDAyMjMzNGNiZmYwMTM4YjIwMjU5OWMxYTgyNWFmY2IyMGIxMDBkNGU2YWYxYTk2OTFiZmQ4NGQ0YWYifQ"
+        },
+        {
+          "resource": "repo://docs/ER_DIAGRAM.md#L308-L329",
+          "version": "repo-lines-v1:sha256:bfdf83f80ac5c2619e1443f5f1b8e1a848d35a8d9d4a328258c6182f279f6282:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjNjlmOWE0ZTQ5NDIwZTdhOGFlY2Y5NmIyNzU1Mzk1NjMwNDc0ZGZiZWZlMGVhMzE1NzcyZmY3ZjVkMDlhNjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhODQ4ZDBkZDE5ZDhkYjk4YWYwOGQzZTM0ZmMzZGEyZDBkNGVhZmJlODU5MjNjODFjMGY4YjNjYWMyMWY1ZTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAwMWYyZWMxNzU5M2MxMDU0ZWI0NjM2N2Q4NDUzZWYyNGExNzNjZTk2YjcxMTdkOTFmOWE2OGQ0NGZlZjhiMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://docs/%E6%8A%80%E6%9C%AF%E6%96%B9%E6%A1%88.md#L493-L500",
+          "version": "repo-lines-v1:sha256:eefd83ad99a57d6256f16214f23b2d7a4bf59ebe2791e58a0d758a53c21843c8:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDVkZTlmM2I5MmNiMmVlNThiMjZmMGNiMjFlMDM5YTY4MDE5YmM3YzczZmM4YzdhMjQxNTczY2M5MGRhNDg3NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDllM2QxOThmMmZkNjBhZDIyMzA5ZGNjMGM3NjdlMzA5YTMxYmRkOTI0NDg4YTgxODhhYjMyODFmNmUyOTM0ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGRlZDEzY2ZlMzM1MGY2ZDdlMDgwZjVhNjc1ZGJhNTY0NjFiODY5NTNmNjk2NWE0NzhlZDM3MmYzMjNlN2ZkNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGEzOTYxNjRhODIwZTZhMWMxODhmZGE1ZDA0MWRjNjkxODAzOTVjNzA5ZGI5YjhiNzJhOTBiMmNkZGRjMGY4MiJ9"
+        },
+        {
+          "resource": "repo://src/database/migrations/1768300000000-AddCalls.ts#L20-L45",
+          "version": "repo-lines-v1:sha256:4fbc3ee79b1f389324fc103af5fbd1252f13cd136c336730e471cfa13da4ab08:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzOGIyNTNlNDRjYWFiZTZkYmQ5YTk1OGRlODc2MjJmNmU4OGQ2ZGE4NzYwMGM5YjNiNjE0YTJmMThkODZiY2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0MWViMDE0NWNiM2Q1MzVhYzEyNGZmOGZhMzY5MTJlMWQ2ODFlYWQ1ZjExN2FmY2M1ZTE4ZTA2OWQ4Njc5ZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiZjBiMjVjOTYyZmMzNzk1ZTVjNWZhMzAzNGMyZjMxYjMxMDliNzAzZjhjZGEwN2VmM2JlODBhODE1NjBjNDMifQ"
+        },
+        {
+          "resource": "repo://src/entities/conversation-member.entity.ts#L1-L10",
+          "version": "repo-lines-v1:sha256:31b962d684b19b1ddcc89869c96a2ef5d167c58f01a31c7d6cd6ee9b92de1376:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmNWU1MDQ3YTJiMWU2OTAzYmJhOGZjNjhjNmExMGVkNWM1NzMxNGE3MWI5MDcyMmNmYTE1MjUxMGQ0MmZiNzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzZjczZDRhZjllMDRhY2QxMGEzODdjMzA5MmVkODRhZDUwOGFlMTdiNzM2OGE1N2MwMGEwMDdkYjQwYTMxOTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4d422382c4fc424cb68f72974e3ec17e",
+      "statement": "docs/ER_DIAGRAM.md 的字段枚举注释也会过期：devices.device_type 被标成 `web|android|ios`，但全仓库没有 android / ios 这两个取值 —— UA 解析器产出的是 mobile / tablet / desktop / unknown，登录接口自报枚举是 mobile / desktop / tablet / web。",
+      "evidence": [
+        {
+          "resource": "repo://docs/ER_DIAGRAM.md#L62-L70",
+          "version": "repo-lines-v1:sha256:57ed87b1237e425f821f3ed12464fbd59e2adfdb0925596f0947487903a13916:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDlmZjRlNzFhMDlkZTE3MjU1YTVlMWYyMWE0YmM4M2QwNzNmZmMwZjg5YWE4MzlhMmI5MjQ3ZDk4OTYwNDQ3YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTQ3ZmY0NWJkN2NkZmQ4MWM2ZGY0MTUyZjQxNDE0MzQwMjdkMjRkODhhMTA5OTRjZGQzYmVlY2MwY2UwY2NmNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2IxYTMzMzkxZDhjMGJmODcxYjY1MjQzZjYxMjkwYTgyZjY4MmJlN2Y2N2UyNTliNzczMTgzOTg3MDkyZWRhMiJ9"
+        },
+        {
+          "resource": "repo://openapi.yaml#L260-L270",
+          "version": "repo-lines-v1:sha256:2d79144d898e0f5d4511ab9c0e47ce0022c3203b3dbef9e29157e3790b4b1da6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0Yjc0ODRiN2E0OTBiZGUwYzM4ZjQ4N2ExYzU5MGM5YzdiZDlmNmE4MzRjNmI3NDM0MDViNGMwN2ZkZGYxZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwMTQ4MThjYzc0ZDM2ZmQyN2EzMGVhY2JmMDdmZDE0ZjJiYWJjZDU3ZjViZGQwZTA0OGNhMzgyOTFiZGRhYzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyZDdjYTJhNmZiMDU2M2UwMmViNTUxY2MxNjY0MjRhMjdhMDllNjBkMzU2ZTg1NjZlYjdmMGEwMGMwMGQyYTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzNDM5MTlmNGFmMTBjMzg2NjRiODk2ZWQ1MDNlMGE2MzE0MmM5OWM3MWViMmRkMTMxMDEzMjhkZDNiM2Y2NzcifQ"
+        },
+        {
+          "resource": "repo://src/common/ua/ua-parser.ts#L5-L15",
+          "version": "repo-lines-v1:sha256:ce67a2c47390784024af553e549c73ec7077307d3935a6bd22e049ec565beede:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhZGE1ZDI5ODg2ZTJkYzU0NTE0ZTFhNjY0ZDNiNjgxYmMxMWMzYmVjMDhiN2E0ZjVkYzE1MjQ2ZjQ4MGI4NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0MTc4MDMwNTY3MzhmNGNkNTAxMTM2NDQ2ZDU5ODZjMTBlNWQ4ZGQxODUzOWU5ZThmOTMxN2VjNzEwNjcwMjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2OGVlOTY1MTU0OTcxMDBlMzE3OGM3MzM1YzgzNWUxNThhMjg5ZjQ5OWU1YjNkZjY0YmZjZjExNjExMjIwZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljNGNkNmQyNmE5MGM5YmZkODJiYTQwMmVmMmFhNjZiZWUzODc0Y2M2M2U2NDc1OWM0YWNiZjJkMTIyYTQ4YzcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4f11c15a781a493eada82427ad3263ae",
+      "statement": "自动化测试清点是可核对的事实：仓库有 34 个 *.spec.ts（test/ 下 30 个 + src/modules 下 4 个共置套件，jest.config 的 testMatch 同时收两处），docs/测试文档.md 的 34 套件 / 336 用例清单与文件逐项对得上（抽查 call.service 21、turn 6、push 20、e2e.service 30、conversation-list 7、keys 14、burn.scheduler 7、destroy.service 10、oss.service 22、upload.controller 8），但该文档的「336/336 通过、约 54 秒」是某次跑测的瞬时快照，且 AGENTS.md §5 只写「补单元测试（test/modules/**）」，比实际约定要窄。",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L174-L183",
+          "version": "repo-lines-v1:sha256:031f4aea8a1f633485f25509caa59ff0a98caae9926c24e7ec2413c4a6d8224e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiMWE4YWM2YjJkYThiODJkM2MzZWFhYjIwMDgzODBiMmZiZmE1MGU0ZGZhNjM3MDEyZjk1ZmU2YWQyNmEyYzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjNzJmM2EzNjY5M2NiMTJhMDUxODg2Zjg1ODM2OGUyYzAzNThjZjg1ZTA1NjAzNDIzNmE4OGI0ZmJmNDg1NzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlOWVmMGIyZWUwMmE2Y2QxY2UwZThmZGYzOGE4MzkyNTIyYTZiNmJjZjAxM2M0ZDc5NmEzMDNkMTFjM2JhNWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3ZmM4YTdmZTE3MWFjMWNhYWYwMDQ2NTMyNGQ4OTNkNTE0NTg4MTUxOGY0ZGY1YWM2MzYzM2M1MzI0YmIxZWYifQ"
+        },
+        {
+          "resource": "repo://docs/%E6%B5%8B%E8%AF%95%E6%96%87%E6%A1%A3.md#L345-L397",
+          "version": "repo-lines-v1:sha256:46a0d0d8c358a8ee70dc63316dbe462605106e4102997d569dda382be80acba1:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4MzY2YzAxNWVjN2MxYmMwNzhmYjVkN2Q2YWUwYzc4ZjhmNzU4MTk0NjIwZjNlYzBhZDhhYzQ1YzkzYjAzMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyOTA4NTU5ODE4NmNhYWY1MmEyYjhmOTQxYzcyOTJhZTg5MGRlNzViODY4YmNhODdmN2MzZWU4ZjA0MWEzZmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkNzE3Y2Q4YmQwMGFkYjY0ZTQ2ZjFmNjRkNzUxYjY2NTk4YTNjZDdkZTFiY2Y3OWFlMjhiOWJhY2UzOWFjY2QifQ"
+        },
+        {
+          "resource": "repo://docs/%E6%B5%8B%E8%AF%95%E6%96%87%E6%A1%A3.md#L398-L412",
+          "version": "repo-lines-v1:sha256:18cf95b99f0af867dae83cb27b07d2e0e2c5325ed06da87d0164822246a04413:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlOGYyNTIwMmYwZTVhMTMxOWZkZTg0OWE1ZDkwNjg5MWI3MzRjOWYzMWE4YzExNjUxYzY4MDc5ZjYwMTU3MzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1ZTczYzFiM2E4NWIyZDNmMGE0MWVjMTYzM2Y0OWVlYjk0NmZkY2M5ZWMyODE5NjU3ZGFjOWQwYjgwZDlkZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljOGZiZDViYWVkNDQyNjJkMGMwNzYzYmE4N2YzNjhmNGJhYzBjMGI3N2RkZjMyMzg3NDQ1MDRiNzQ1MTYzZjUifQ"
+        },
+        {
+          "resource": "repo://jest.config.js#L17-L19",
+          "version": "repo-lines-v1:sha256:482648320a785cbbc5829e92ebb4ec47ce0a3ab492b9d044617afb9169fbb2f9:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTgwZWI4MDg0ZjUzY2FhOTVjNDNkYzFlZTk5OGY3ODAyZGVkMzViM2Y5MTFjOWYyNzMwNGZkZTI2MjdlNmYzYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjNhMWUyMThkZGVkYTdlNWI2MWMyNDcyZDU2NmYxZTIzZWNmMTVmYmViZGYzM2Y5ZWFkMjczODJiYzRhMThjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmVhMDQ5NGFjNGQ2MmFhOTRiMTlmMDc4NmE2ZjY5MGE4NzE1NjhlNDc1MmIyZjJlNTgyZDYzZmJiMGMwMTk4YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2ZiNGViMTNmNWIyOGUyODAzYTBkMmJmNWQ3ODY1Nzc3MTg4YTNhNGViMDdlOWE5Zjk0MzE1MTQ4NzllMzJkNiJ9"
+        },
+        {
+          "resource": "repo://src/modules/message/burn.scheduler.spec.ts#L55-L145",
+          "version": "repo-lines-v1:sha256:113c62981ce670491e006b9811810e2bc8317b8e05ff4b36bea02b114789f2f1:eyJzZWxlY3RlZExpbmVDb3VudCI6OTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1YjhiMDFhMGY1ZjdjNzFiMzRhZTM5YWRhNjFlYTU5ZTQ4NzdjMmYyY2VhYTg1Y2UyYjljNjM4YzVjM2UyNGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4ZDNlNDNlYjk3M2Q3MGFiZjhlYWQyM2QwNjQ5M2U0NGI1ZjFlYTgxZDg1MGNmMDA0YzA1YjVkNjJkYmEwNjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg5ZWRlZWRjYjBiMzNlNjFjZWJiODhkYmU4MDk0NGNiNmZiZTMyZjY4OTgwMjQ5ZTIxNDM5MmQxZmUwZWFhNjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyMzI0ODdiNTQzNGI4OGM4MWViZmU2MmZjNTdjNWY3MTM4OGE1OGVmNmM5NDkxYTE2M2Y4ZmVhMmZjOWQxZmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d6c086e313524373a42c0a696b08606d",
+      "statement": "旧功能文档里的单测条数是历史快照且互相矛盾：docs/E2E_SECRET_CHAT.md 头部写「单测 16 条（e2e）+ 13 条（keys）」、§16.4 又写 18 条 / 3 条 / 14 条与「29 suites / 265 tests」，docs/PUSH_JPUSH.md 写「单测（16 例）」；实测为 e2e.service 30 条、conversation-list 7 条、keys 14 条、push 20 条，全仓 34 套件 / 336 用例，新写的 docs/测试文档.md 的计数才是对得上的那一份。",
+      "evidence": [
+        {
+          "resource": "repo://docs/E2E_SECRET_CHAT.md#L1-L8",
+          "version": "repo-lines-v1:sha256:de57cb58e21d2c0ea25633bda14344dab64d6fb0bb1a74ebcbd892ffa4f9beba:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjY2MjZlOTQ2NWY5NjlkNzJiMDAzZDE1ZTg4MTBkZWYzZDAxZjYzYjY0ZTZmMDQ5NmNhMTc3OGRkZDFhZWUyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjdjZmFhY2FlYzMwZmUzZjkxZDdmMGNjZjY1Y2NlZTQ1MGM3ZDJlYjhjNzg0NjAzOWFjNzU4NGIzZTcwZTc0YyJ9"
+        },
+        {
+          "resource": "repo://docs/E2E_SECRET_CHAT.md#L866-L876",
+          "version": "repo-lines-v1:sha256:ad33dce7b3510f7140f232045be1a159f2ee841861712ab20787ac4b3f677af4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0NmY1NDcyMDk5YjE1ZDdjMWVkNzNkNmFjMmJmMGEyODk0Y2ZkMDc0NjRjZGFlYzhmZGNiODAxY2QzOGZlNGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU5M2E5NzBhMmEyNjkzYmY1YzQ2NTMwOTdlYmMzYjRmMTUwYjIzZDU1MGFjMjI5MDBiOTc2MDMzZTVmNTQ1MmEifQ"
+        },
+        {
+          "resource": "repo://docs/PUSH_JPUSH.md#L15-L22",
+          "version": "repo-lines-v1:sha256:00b2ed9f3b07c2c2c677fd5ba765c28083d36023b98ed6ffe11ddd0c0eb872b9:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjg4YTVmNzdiMDU3Yzk3ZjcyY2NkYjY3OGIwNjRjOGU3ZTA3YzRjMzM2MDhiOThjYTViMzZjMTY0MTdlMWJlNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmI4ZGEzOGMxYzRjMmVhMmMyOTFiMzI4YjMxMzA5OTM2YzczNzhlMDAwMjU2MzI2MjM0MjM3ZGRhMzE0NzA3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjQxNDVhNGViZWE4YWJiMzZhNTQ1ODg3ZjAxNmQ1Y2M0NDMzZGYyMTAyYjM4MmQxMjhiMGIwNjc3YjA0M2YxNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2FiYWRjZGY0MDQ4ZTFmMDBhZTM5NjNiOWFkNDk0ODI4NTI3ZWFlMzlmZmViZjc5MmNhYzcwOTAyNGRiMGY2NyJ9"
+        },
+        {
+          "resource": "repo://docs/%E6%B5%8B%E8%AF%95%E6%96%87%E6%A1%A3.md#L368-L378",
+          "version": "repo-lines-v1:sha256:3226622a086a30fb6a5a0d9d7107ff2803f8d3756f364d9d5804042baa5e0c81:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYzAxMDQ2NDQxNWUyYTQyYzA1OWMwOGU0YWY2NmY4YWRlYmQ4MWJiYWIxNmRiNGViMWUyODRlZjYxOGEyNTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzYTZhZmU0OTY0MzRmOTU1NzU3NWVkOWJhYzAwYjhmMzk2OGIwYzg3ZDk2ZmQ4MjY4YTM2YjI1N2U5ZDViMTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4ZmRiNDMzYjJkMGFmOWQzN2I1ZmUxMDI3NDkyMTczMzcyZDE0Yzg5OGYxZDE5Y2RiMzQ3NThhOThmZDM4N2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzOWI2YWIyZmJjYjY3NDBiYzc2ZTBlODUwNjM0NmQ4MTE5YmU0MGFjMWFiODY4YjUxZmVlZDNkOWE0MjQ4MDYifQ"
+        },
+        {
+          "resource": "repo://test/modules/push/push.service.spec.ts",
+          "version": "repo-file-v1:sha256:051d873ad95a56eca5880503267a310b88bb13d22af4aa9d14c065314a44a360"
+        }
+      ]
+    },
+    {
+      "id": "claim_fb89bdab82c44602aa14466243450f2c",
+      "statement": "README.md 的 TOFU 安全条目仍让读者调 `POST /keys/query` 批量查公钥，但该接口已随迁移 DropUserKeys1768200002000 与旧 user_keys 表一起下线；现有密钥接口只有三个设备级路由：POST /keys/device、GET /keys/device/me、GET /keys/device/:conversationId。",
+      "evidence": [
+        {
+          "resource": "repo://README.md#L17-L17",
+          "version": "repo-lines-v1:sha256:3d08c4db6303a56d533700df38405ed61124f579e28ff769f039a6d13326050a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2QwOGM0ZGI2MzAzYTU2ZDUzMzcwMGRmMzg0MDVlZDYxMTI0ZjU3OWUyOGZmNzY5ZjAzOWE2ZDEzMzI2MDUwYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2QwOGM0ZGI2MzAzYTU2ZDUzMzcwMGRmMzg0MDVlZDYxMTI0ZjU3OWUyOGZmNzY5ZjAzOWE2ZDEzMzI2MDUwYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODNiNDIzM2I2ZTM2MDkxYzZiMmM1MGIxYWI1NjA5MjAxMWNlMGZjODdiMDllYzg1ZGU5OTYxM2EwMjAwOGMzZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODJmMGNmNWM3ZjQwMDQwZDM2Njc2N2M0ODA2MjJjZTE0YWQzNjc3ZDgzYWRjNmE3NGQ3OTYzODY3OTdhZTYyNiJ9"
+        },
+        {
+          "resource": "repo://src/database/migrations/1768200002000-DropUserKeys.ts#L5-L28",
+          "version": "repo-lines-v1:sha256:8352fb2868c532b9b93b50c86f258278f4c1259bff5238920eda290fdbb89373:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyM2NiNGMxM2Q2Nzc1OWQ1NGY3NjcxZDQ0MDM0OTcyZDA5MDNhMzlkMDhhZmFlNzNiYjk4MWViOWFiMGRjZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3OWRiNDBjNjZkZDk3NDUxOTc5NzBlNGZiMGRjYzEzNTA2NWMwNTUzMGU4MTg5NTNiMDc5ODU1Y2MwNmJkYWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE2YmY4NDAwYzI1NDI5MDk3MTViMWRmODYwZjFlNGM1MTg0MGNjY2JhNWRmZGU5OGE1Y2ExNDRkMzNjZWViNjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0MTM3ZDc1OGExYzRlOGJlNDY5MzM3MDNhY2FkZGNmYzJiNTQ2NmVlNjhjYzdlZjY3Y2JkZTkxMTg2ZWNiZTUifQ"
+        },
+        {
+          "resource": "repo://src/modules/keys/keys.controller.ts#L28-L56",
+          "version": "repo-lines-v1:sha256:025109c0617f3c1d7e537af19afc3fb3b4522932a3e6ebc16899a956f48c6b4f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhMmU0YWE3OTIxOTJkNDdkYTExMjk4ZjI5NzM5M2MyZjcxYzNjMzgwNDU2Mjk5OWY0YTc5NGYyMTMxOTlkYTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwYWQ5MWJkOTJmMTFkYmM4ZTJlMDY4M2YwYjY4MzdiNTBkYWUwNzQ2OTkzMjk1YmQ3MzQxOGQyOWI2ZjkwM2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRiOTQ2ZTI2OWQwOWNjOGE4NGQzNjU3MTc2M2NlZGViNTk0MjFmZDQyOTA0ZThlMDZlMmU1OTRhMmExZGFmMWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExNzhiMDJlNTgxYWE3YjZlY2Y3MDlhMDgyYzg3NGRkZWVjMzFmZTE2Y2Q2Yjk0ZjU1ZDBjNDY5ODJjMWE2ODUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2ef576304d514bbdbf534c87f022b828",
+      "statement": "发布冒烟脚本自身也会过期：scripts/test-rehearsal.sh 第 8 节硬编码「迁移记录 期望 10 条」，而仓库现有 16 个迁移文件，在纯迁移库上 typeorm_migrations 会是 16 条从而误报失败；同一脚本里「readers 必须 404」「receipt 含 is_sender」「新表 4 张」三项仍然有效，所以脚本通过与否只能当线索，不能当 schema 规模的依据（docs/TEST_REHEARSAL.md 的 12 张表 / 10 条记录同理是某次演练的基线）。",
+      "evidence": [
+        {
+          "resource": "repo://docs/TEST_REHEARSAL.md#L1-L22",
+          "version": "repo-lines-v1:sha256:632657b66a1efc02b80e8b5c6c1c05b8162d5953d63fe3dccf2871cc75795234:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzNjQ4OGVhZTUyNTQyMjU4MTZiOGY5NmJmYzQ3ODdlNzhkZGI1ZTYzZTM3YTVhY2Y4NjZiNGQxNjI1NzAxYjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1NjljZjQwNWM1ZDZlMjcyODZjMmFlOTRkOTUyOTM0MjJjODY0N2NmOWE1NDEwZjQzNmE5YWFiYjUzYzk5MTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVmODY0NDU1NDNiNjQ4Y2EzYTU3MzY5MTRkOWNmZTRiMDFiNWY5MmJiNTRhNmEyZmVjZGZhMzM5ODE0OTU2MGMifQ"
+        },
+        {
+          "resource": "repo://scripts/test-rehearsal.sh#L185-L215",
+          "version": "repo-lines-v1:sha256:d421a5c62046a7df88613fcbad8d19317dfaa0ff6be88b1c62679986916352d9:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MjQ1M2Q3OGU0NjgzZDU2NzNlNWEzNjg0NThmN2RmOTVlMWFiMTQ4N2U2MzFiYzUzMGFkNjRjOWE0Zjk3ZjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxNjRhMWEwNTAxZDU2MzJlYjgwZWUwNzY1NTYwNGY0Zjk3Nzk3NWYyNmQyNmQ1MTBkYjMyZjY2ODgwNDA3NjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkNDZmOTdmZDEyMzU2YTc0NjcwMDU2YTQ4NTc2NmQ4N2RiNWFhNjdiM2JjODAxMTJkZWNjMDI1ZWM1OTQ5MjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0c64ae6823684a2a922d263bf7037b16",
+      "statement": "新写的六份正式基线文档（需求分析 / 技术方案 / 详细设计 / 测试文档 / 验收报告 / ER_DIAGRAM）都不在 AGENTS.md §6「文档」表的更新义务清单里 —— 该表只列了 openapi.yaml、websocket-events.md、docs/*_DESIGN.md 与专题文档、MIGRATION_RUNBOOK、DEVICE_UA、E2E_LIFECYCLE、CALL_ENCRYPTION、CALL_FRONTEND_REFERENCE、COTURN_SETUP、DEPLOY_HANDOFF；因此这批新文档没有强制刷新机制，其表数、枚举与统计口径必须由读者自己与源码核对。",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L189-L207",
+          "version": "repo-lines-v1:sha256:716297890f0fe98d88bb55acd960b19939fb0d40b9b4424fae31eafcd964b03c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyZWY0ZThjYzhkNTUzMGM0ZGY0NDVmZGI5MWU1NDc1N2Y3MzBkYzExOGRkNjVlMDQ1MDExNmU3NjIxOTY0MDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAwMWYyZWMxNzU5M2MxMDU0ZWI0NjM2N2Q4NDUzZWYyNGExNzNjZTk2YjcxMTdkOTFmOWE2OGQ0NGZlZjhiMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJiMWJjZGYyMmI2MDgyNWRkMDcxNzhmMWI2OTAxYTVjMzNhYzBlOGQxZTViZmQ5Y2Q1MmJkNDA0MGM5MTIyNDAifQ"
+        },
+        {
+          "resource": "repo://docs/%E8%AF%A6%E7%BB%86%E8%AE%BE%E8%AE%A1.md#L1-L12",
+          "version": "repo-lines-v1:sha256:060703dd75ea0c2c9e71617cdde04319217bca0ae30213255f61d50534ad4ede:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4Y2E3MDRhZDllYjExZjI4ZjgzZmUwYTVmODcyNWI2ZWZiY2ZmYTA4ZWI4OTAyNDgzODgxNGY0YmZlZDg1N2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwZTY3ZTZiYjFiMDExODIwMDdjZTExNDU1YzExYzhiMjllZDUwMjY1NjgxZGUwZTM1MmQ3MTc2YmVjNDI1YmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlYmM1OWNhMTU4MmJjMGUyMWViZjA3NzA3OWUwMWNmZWJiYTIzYTYwNmRhMWU5NDAwOTNlMmE1N2Q3OWFkYjAifQ"
+        },
+        {
+          "resource": "repo://docs/%E9%AA%8C%E6%94%B6%E6%8A%A5%E5%91%8A.md#L20-L30",
+          "version": "repo-lines-v1:sha256:5bc68b89533625da0569b3aa2b75f54bb9d6e41cce840d6547b19474af620a10:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwNzVhZmU3YjY2ZjhhNmM0MTA4ODE4YjVmZjc5M2JlMWI4OWM2MmJhMjgyYzM2M2Q5OGEzNjA2N2Y5ZDU4YjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhNGRiZDRhZTRlZWM4ZGM2NmRhMTk3MjdjYTZjOTUwMTQyMmFkODlmNmEyMWQyMzBhMzZlMTM3ZGE2ODZiNjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyYzMwM2IxOTdiZTI2OWM1M2M1NTFmOGNkNjMyYjQzZWY1MzhmNDYwODhhOTUyNGRiODNlZDg5M2RhOTRkYzIifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T05:22:49.699Z"
+    "at": "2026-12-25T15:27:17.537Z"
   }
 }

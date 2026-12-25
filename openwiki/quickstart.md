@@ -1,11 +1,11 @@
 ---
 type: overview
 title: Quickstart — 焚信 BurnMsg 后端代码 Wiki 导览
-description: 焚信（BurnMsg）NestJS 后端 wiki 的入口页：本服务是什么、四条不可违反的仓库红线（核心链路不可断、不做向后兼容、schema 只走幂等迁移、DB_SYNC=false），以及按任务类型（改消息、加接口、动表结构、调 WS、查推送、做 V7 通话）分流的阅读地图。
-tags: [quickstart, orientation, invariants, navigation, nestjs, burnmsg, calls]
+description: 焚信（BurnMsg）NestJS 后端 wiki 的入口页：本服务是什么、四条不可违反的仓库红线（核心链路不可断、不做向后兼容、schema 只走幂等迁移、DB_SYNC=false）、按任务类型（改消息、加接口、动表结构、调 WS、查推送、做 V7 通话、删设备与会话清理）分流的阅读地图，以及 V7.2 会话列表 e2e_other_device 与「删设备必先回收私密会话」两处跨系统不变量。
+tags: [quickstart, orientation, invariants, navigation, nestjs, burnmsg, calls, e2e, device-sessions]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T05:22:49.699Z
+    at: 2026-12-25T15:27:17.537Z
 sources:
   - id: openwiki-source-5f5b95b3d6a215fa02ceb945
     resource: repo://.env.example
@@ -17,6 +17,8 @@ sources:
     resource: repo://docs/websocket-events.md
   - id: openwiki-source-827e7e3d0b1e5569b0a4c3da
     resource: repo://jest.config.js
+  - id: openwiki-source-2af3421ebc474ea55fea8a3b
+    resource: repo://openapi.yaml
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
@@ -39,8 +41,12 @@ sources:
     resource: repo://src/database/seed.service.ts
   - id: openwiki-source-d4189bbeecb62806cb297b5a
     resource: repo://src/main.ts
+  - id: openwiki-source-642fa756087803386d459712
+    resource: repo://src/modules/account/account.service.ts
   - id: openwiki-source-0b8174028dbe5d5c051e8686
     resource: repo://src/modules/admin/admin-message.service.ts
+  - id: openwiki-source-dca8032cff00afa199d061e5
+    resource: repo://src/modules/admin/admin-presence.controller.ts
   - id: openwiki-source-2158d263fb4ad3ca9a43283e
     resource: repo://src/modules/auth/auth.service.ts
   - id: openwiki-source-e00680ea691cefc47e6be250
@@ -51,6 +57,8 @@ sources:
     resource: repo://src/modules/call/call.service.ts
   - id: openwiki-source-c34a6d1fbba74a443ee6112f
     resource: repo://src/modules/call/turn.service.ts
+  - id: openwiki-source-a7de1fad895495e358b88462
+    resource: repo://src/modules/conversation/conversation.service.ts
   - id: openwiki-source-3c8f1a9f2ef40d8edbec1e87
     resource: repo://src/modules/e2e/e2e.service.ts
   - id: openwiki-source-bfd70ba958cc4ad8a6a63901
@@ -63,7 +71,9 @@ sources:
     resource: repo://src/modules/message/message.service.ts
   - id: openwiki-source-9cf9d00fd090429c1467fac9
     resource: repo://test/jest.setup.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
+  - id: openwiki-source-a3cd4796809f2b6b54a28510
+    resource: repo://test/modules/secret-chat/conversation-list.spec.ts
+generated: { by: "openwiki/0.9.0", at: "2026-12-25T15:27:17.537Z" }
 ---
 
 # Quickstart — 焚信 BurnMsg 后端代码 Wiki 导览
@@ -106,14 +116,22 @@ flowchart TD
     B -->|"会"| M["写幂等迁移，DB_SYNC 保持 false — operations/migrations-and-schema.md"]
     B -->|"不会"| C{"落在哪条链上"}
     C -->|"登录 / 设备 / 会话 / 消息"| D["核心链路必过自测 — workflows/"]
+    C -->|"要删 devices 行"| E["先按设备回收私密会话，再删设备 — workflows/auth-and-device-sessions.md"]
     C -->|"通话 / 信令 / 媒体"| K["calls 子系统 — 见下文通话分流"]
     C -->|"配置 / 部署"| F["见 operations/"]
     C -->|"对外契约 / WS 事件"| G["同步 openapi.yaml 与 docs/websocket-events.md"]
 ```
 
-红线判定顺序：先看是否动表结构，再看是否落在核心链路上；通话改动两条都要过一遍。
+图注：分流判定顺序 —— 先看是否动表结构，再看落在哪条链上；通话与删设备两类改动两条都要过一遍。
 
 ## 按任务分流
+
+### 动手前先确认的两处跨系统不变量
+
+这两条都是「只改一半不会报错、只会留下看不见的脏数据」的类型，改动前先对一眼对应页面：
+
+- **V7.2 会话列表的 `e2e_other_device` 是一个跨设备角标，不是会话行。** `GET /api/v1/conversations` 的每一行都会带上它：`null` 表示「我与该对端在我的**其他**设备上没有进行中的加密会话」，非空时给出那边那条会话的 `conversation_id` 与我这一侧的绑定设备信息。之所以必须挂在「对端用户」维度上，是因为 active 私密会话对当前设备压根不可见（见 [私密会话与设备绑定](concepts/secret-chat-device-binding.md)）。改列表字段、私密会话可见性过滤或会话列表查询时，先读 [会话、群聊与频道](architecture/conversations-groups-channels.md)；锁死字段与「查询次数与会话数无关」的测试契约见 [测试策略](testing/test-strategy.md)。
+- **删设备记录 = 必须同时回收它绑定的私密会话。** 任何 `DELETE devices` 的路径都要先按设备回收（`E2eService.closeSecretChatsBoundTo(deviceId, 'device_removed')`，失败只告警、不阻塞主流程），否则会话行会残留成「谁也看不见、又撞 `E2E_PAIR_EXISTS` 阻断同对用户再发起」的僵尸记录。现行顺序与四条调用路径见 [登录、会话策略与设备会话回收](workflows/auth-and-device-sessions.md) 与 [私密会话生命周期](workflows/secret-chat-e2e.md)，调用顺序断言在 [`device-cleanup.spec.ts`](../test/modules/secret-chat/device-cleanup.spec.ts)。
 
 ### 「我要改消息相关功能」
 
@@ -156,8 +174,19 @@ flowchart TD
 ### 「我在做端到端加密 / 私密会话」
 
 - [私密会话与设备绑定](concepts/secret-chat-device-binding.md) — `e2e_mode` / `e2e_state` 状态机、pending 与 active 的可见性、为什么没有 closed 状态，以及私密会话里只有两台绑定设备能呼叫/接听。
-- [私密会话生命周期](workflows/secret-chat-e2e.md) — request / accept / close 全时序，以及 logout、删设备、pending 过期、僵尸清扫四条清理触发（物理删除前会先强制结束其上进行中的通话）。
+- [私密会话生命周期](workflows/secret-chat-e2e.md) — request / accept / close 全时序，以及 logout、删设备、pending 过期、僵尸清扫四条清理触发（物理删除前会先强制结束其上进行中的通话）；「删设备必须先按设备回收会话」这条不变量与它的具体调用点也写在这一页。
 - [设备公钥服务](clients/keys-service.md) — `(user_id, device_id)` 公钥行、base64 padding 归一的用途、对端公钥查询被绑定在同一私密会话内；这里下发的 identity 公钥同时是客户端派生 `call_key` 的输入。
+
+### 「我要删设备 / 踢下线 / 回收私密会话」
+
+设备行与私密会话行是两张表、没有外键：删设备时漏掉回收不会报错，只会留下「客户端永远看不见、又阻断同对用户再发起」的僵尸会话。改动任何删除设备的代码前先读这一组页面。
+
+- [登录、会话策略与设备会话回收](workflows/auth-and-device-sessions.md) — 设备会话回收的四条路径对照（用户自助下线 `removeDevice`、退出登录 `logout`、登录期单点登录踢人与 `MAX_DEVICES_PER_USER` 超限淘汰、管理端强制下线与停用/注销账号），以及各路径补做的副作用差别：设备级公钥、普通会话里的通话是否立即结束、鉴权缓存是否主动失效（管理端强制下线**不**失效缓存，`removeDevice` / `logout` / 踢人淘汰都会）。
+- [私密会话与设备绑定](concepts/secret-chat-device-binding.md) — 为什么设备行一删，绑在它上面的会话就再也取不到；`closeSecretChatsBoundTo` 的按设备回收语义与 `trigger` 权限矩阵。
+- [设备与在线状态](concepts/devices-and-presence.md) — 设备记录的完整生命周期、在线判定以及全部删除路径及其共享副作用。
+- [首次启动与管理端能力](operations/bootstrap-and-admin.md) — 管理端强制下线的接口边界（`POST /admin/devices/:deviceId/offline`）与「先回收私密会话再删设备记录」的现行顺序。
+
+「先回收、后删行」的顺序已被 [`device-cleanup.spec.ts`](../test/modules/secret-chat/device-cleanup.spec.ts) 钉住：管理端强制下线与注销账号用调用顺序断言比先后，停用账号断言「按该用户每台设备各回收一次、再按 `user_id` 删设备」，启用账号则断言两者都不发生。测试写法与断言清单见 [测试策略](testing/test-strategy.md)。
 
 ### 「我要做语音/视频通话、信令或 TURN」
 
@@ -180,7 +209,7 @@ V7.0 的通话不是一个独立的传输系统，而是「HTTP 进、WS 出、�
 ### 「我要管理账号 / 群组 / 会话」
 
 - [会话、群组与频道](architecture/conversations-groups-channels.md) — 单聊去重、群只有 owner/member 两种角色（系统管理员可跨群操作）、频道仅群主可发布、以及**群主解散（即焚）与管理员强制解散（留痕）两套语义**。
-- [首次启动与管理端能力](operations/bootstrap-and-admin.md) — 初始管理员 seed 与强制改密、账号开通/导入/停用/软删除级联、公告与反馈、只读的保留策略展示、审计日志。
+- [首次启动与管理端能力](operations/bootstrap-and-admin.md) — 初始管理员 seed 与强制改密、账号开通/导入/停用/软删除级联、公告与反馈、只读的保留策略展示、审计日志。管理端的写操作会带出跨模块副作用：强制下线设备先按设备回收私密会话再删设备记录（顺序见 [登录与设备会话回收](workflows/auth-and-device-sessions.md)），手动焚毁消息只写 `is_destroyed` 标记而不删行（真删仍只有 `DestroyService.purge` 一条路径）。
 
 ### 「我要部署 / 改配置」
 
@@ -221,6 +250,8 @@ node node_modules/jest/bin/jest.js --ci --runInBand test/modules/call
 
 - 想先建立整体心智模型 → [系统概览](architecture/system-overview.md)
 - 想直接跑一遍真实链路 → [认证与设备会话](workflows/auth-and-device-sessions.md) 起点，再到 [消息发送与焚毁计时](workflows/message-send-and-burn.md)
+- 要动会话列表或私密会话可见性 → [会话、群聊与频道](architecture/conversations-groups-channels.md)，`e2e_other_device` 与批量查询的字段契约在那里
+- 要删设备 / 强制下线 → [认证与设备会话](workflows/auth-and-device-sessions.md)，先确认私密会话已被回收
 - 要接通话 → [通话信令与通话记录](workflows/call-signaling.md)，动手前先读 [通话加密边界](concepts/call-encryption-boundary.md)
 - 准备动表 → [数据库迁移](operations/migrations-and-schema.md)，不要从实体文件开始
 - 不确定某份文档能不能信 → [知识分层与可靠度](testing/knowledge-map.md)
