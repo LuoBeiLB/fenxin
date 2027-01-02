@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bf47b5411acd3f50982197ab55709eb2c9e4be14217323239da0d598421f583f",
+  "pageVersion": "sha256:24f66697b6c09432abc2fb5e9a070a6d111044e6df32ab8c0d3590d255547925",
   "claims": [
     {
       "id": "claim_c72bdfd53acf445f84c8f1494b30ceac",
@@ -106,19 +106,23 @@
     },
     {
       "id": "claim_3f55513726af43d5bdbcdc1265c1163c",
-      "statement": "物理删除消息只有一条合法路径 DestroyService.purge：BurnScheduler 定时标记 is_destroyed 后由客户端 pending-destroy/destroy-ack 确认触发，管理端的 manualDestroy 也只做标记而不删行，以避免出现第二条删除路径。",
+      "statement": "焚毁链路上物理删除消息只有一条入口 DestroyService.purge：BurnScheduler 每分钟只做阶段①标记（is_destroyed=1 + destroyed_at + destroy_reason 并广播 message:destroyed，消息行与附件仍在），真删由客户端 pending-destroy/destroy-ack 确认或 ACK_FALLBACK_DAYS 超期兜底触发；管理端 manualDestroy 同样只做标记（destroy_reason='manual'）并广播、不提供物理删除接口，以避免出现第二条删除路径。会话级硬删（E2eService.hardDelete 在私密会话关闭/撤回/拒绝/过期时整表拆）属于另一条语义，不属于焚毁路径。",
       "evidence": [
         {
-          "resource": "repo://src/modules/admin/admin-message.service.ts",
-          "version": "repo-file-v1:sha256:3c3d2b59f41d67c8093f254a9a5ec2ea82d39c4b7921d3af63e3b5ea441f2c83"
+          "resource": "repo://src/modules/admin/admin-message.service.ts#L106-L146",
+          "version": "repo-lines-v1:sha256:917053d314b98cf0cade3dcae8e06d2f14350c027cddc5962cc2ca6a6f0e617a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5N2ZhMDIwMzVmZWU4ZGNiOTliNjA5YThhYmY2YWMzMWEzMTNhNGI4MDg2OTM2ZTlmYjY4ZmI1ZTYwODM1NzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2MWRkNDA4NDZhMjBlZDIyZWZlNjVlMzcxNTRhMWI1ZTNkODgxOWExZjAzZGNlNjA1MTBiNzc0Mzk3YmNlMTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM3N2RjMTk3MTZkZDEwMmZmMjcxM2M2MDZhMGZjNGZjNzg4ZTY4OTljNmU2ZGJlNTcyMWY3ZGE4NjU3ZjU0NTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc1OGE3MTZhMDAwZTRhZTliOWE5YTQ4YTczNTc2OTEyMGI5NWI4ZDA0OTQ2YzJiZTI2Zjg5MjlhOWJjNDJiMzcifQ"
         },
         {
-          "resource": "repo://src/modules/message/burn.scheduler.ts",
-          "version": "repo-file-v1:sha256:11f3ad0646eaa7ac9f44ab248904231421370c5f87341aabb60be0c7aba45ed2"
+          "resource": "repo://src/modules/e2e/e2e.service.ts#L616-L660",
+          "version": "repo-lines-v1:sha256:be1a31201fc44e78aa209cdba914aed2540a7ec310767d69b815b0cb3818bfba:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MmZmMDFmZTM5YmE1YzZkMDg2MGNhODE2Y2Q0MGNlZTRjMmMzYzVlMjc3OTlmYmFlYTRhOGIwNmExOWQxODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0M2YxMGFiYWI5NTM1MzQyODYyNjk1ZDU0Y2EzZjhhNWNjZjk5YTRkMDk0OTE5YWY5MTgwMTJhMjQyYzVhYmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlZTA2YTg1NTViNmYyM2QxOGFkNGFjMDA5MDEzZTNmMDE5YzhiOTU5NjdiMWVkMjdlZWFiNWYzMjMyZWI5ZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZhNmY4ZmZlODZkODAzMDFiYTRiY2RiODU0OTU2NDA0ZGQ1YjQzMjAxYjI0YTJjMzUzMzhiZTlhNzA0OGE4MmQifQ"
         },
         {
-          "resource": "repo://src/modules/message/destroy.service.ts",
-          "version": "repo-file-v1:sha256:51cfe548a0b09b185b6356a3c6b6938057ace20ef84e5ebba689ee62bb1739ef"
+          "resource": "repo://src/modules/message/burn.scheduler.ts#L14-L60",
+          "version": "repo-lines-v1:sha256:504975b8be79cea34404ad006005b5f7ebd13ab0250bf249e7079223d526e001:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhZDg3YzlhNWExMmNkOWM1YTEzN2Q3NTQwYmRjNTM5NzUxMDc5OTcyZDZlNTVjNWFkNjExMGUyNjg2M2U3MTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjZjY3NjBjYjAwMjAxMzYyZTgxODkxYTZkYzUyZDg5OTZkZDUxMGI1M2NhZjY3OTQ3NzcwMTU3ZjNlMDQyMjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk2YTlhMzU0NmUwNDcxOTViMGRjZjQ0NjVlMWQ1MDViNDlmYjlkYmFhZTBjYmEzMGUzNjIwNTE5MGZhN2Y0OTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM0MTYyNmVmNTQwY2NmNTZmNGE3MWQ0ZjBlZjRjNDVhNjc1ZjU5NzAxN2U3Y2E0MTkyNzZjNWM0MTE2YTEwMTQifQ"
+        },
+        {
+          "resource": "repo://src/modules/message/destroy.service.ts#L18-L42",
+          "version": "repo-lines-v1:sha256:9e691b9c0f6144971f790b44feeb927d688bf7c5a84582c49fa1fd00dd7f3214:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyYjc3NWI1NDU2MGU0NDE3ZGQ1MDk1MmJlNTdlOTNkMDNkZWE5NGFhNTU0ZTUxZjc0NTdhYjllMjQxMGQ4ZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1ZTUyYTE3MzU5MjQyOWYzZjg4ZTVmODQxZjVhNTg1MGE0YTI0NzJjNGEwOWMxNTE5ODhiN2U2Nzg5N2JjMGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzNDBmZTYwZmZhZjQ1MGI1NWI5YzJjYzEzNjQ2ZDFiMzI4YWQ0NDIxNDhjODQ3ODZjMTM2YWZkMjdiMDE0ZDQifQ"
         }
       ]
     },
@@ -283,7 +287,7 @@
       "statement": "进行中的通话会被跨模块强制拆线：AuthService 设备下线/退出登录调用 CallService.endByDevice（reason=peer_offline），E2eService.hardDelete 在物理删除私密会话前调用 endByConversation（reason=session_closed），CallService 另有每分钟 @Cron sweepTimeouts 把超时振铃判 missed、超时通话判 ended/timeout 兜底，并由私有的 sweeping 标志防单进程重入。",
       "evidence": [
         {
-          "resource": "repo://src/modules/auth/auth.service.ts#L280-L292",
+          "resource": "repo://src/modules/auth/auth.service.ts#L298-L310",
           "version": "repo-lines-v1:sha256:0c75dbb3adb11225f2b7b84ca25de29f71d9fa2a5661df2c4b0c5d2d6ec3f3d8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1ZTQyNDBhODBlNmUzY2ZkZTc2YjQ0NDMyODljNTE3NTFjMzJiOTRmNzhiYTA1NDljZWVhNmUwNGUyZDZjMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE2YTQ5YWNkM2ZiNDhkM2FkMDNhOGNkMmM2OWQzMWRiYmVlZGU2NGJlMGVhOWQzMTljZmY2NzFmZGUwN2ExZmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU4ODM2ZTRhYTdhMDhlN2Y5ZTI2NGM2NjFmYjBmMjQzN2MyNzgyMmU0YmY0NTU1ODQ1ZWE5ZmY1OTM2NWJiNDIifQ"
         },
         {
@@ -323,10 +327,142 @@
           "version": "repo-lines-v1:sha256:f522d99740053099127a9148e60989b470fa1e1ea7322f48adc52fa75aaf7993:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyNzJkMmRhYzFkODQ3MDFmMjI4MjZmYTM2YjhmYTY5YmZjOGUxNzE5MWIyYTQwZmZiOGUyYWUyZWQ5YWNiYWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyNWI1ZDdmNjU1YzU5MGQyNGVmODc3ZTgyYmUxZjY3YzQ2MjAxOGM1ZjQ5ZDI2NTk1YTFmZjAwNGNjYTZmMjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4MmJjM2NhOWVmNjlmYWYxOWFkMTU3MzUxNDhjYWZiMzBmMjVjYTIyNDc1ODVjOTM4OTQwYzVjMTUzMmQxYzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM0MTE5NGIwNjVkMjNkZTY2MDhiMjhlNGY4NGQ0MTY1NzA3MWZmNmRmYzhjYTJkN2EwN2YxNGI4OGMwMWFmMTQifQ"
         }
       ]
+    },
+    {
+      "id": "claim_b24cf5a901314953810f62b79a122a7f",
+      "statement": "仓库当前共六处删除 devices 行：AuthService.removeDevice（logout 内部复用）、AuthService.applySessionPolicy 的 single 踢人循环与 MAX_DEVICES_PER_USER 超限淘汰循环、AdminMessageService.forceOfflineDevice、AccountService 停用账号与注销账号；每一处都调用 E2eService.closeSecretChatsBoundTo(deviceId, 'device_removed') 回收该设备绑定的私密会话，且清理异常被吞掉只告警，绝不阻塞设备删除或治理动作。除 removeDevice 是先删行再回收外，其余路径都是先回收后删行（device-cleanup.spec.ts 以 invocationCallOrder 锁定），结果等价因为 closeSecretChatsBoundTo 只按会话行上的 e2e_device_a/b 匹配、不读 devices 表。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/account/account.service.ts#L192-L245",
+          "version": "repo-lines-v1:sha256:16aa0fa06e1783597bb152779d91238601e99717b86efdfeb90e901d3bc58688:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmYmE0ZjhkNDBhMGI3NDU1OGY1YzM0ZmFmMzBiZGRlYzYxMWE2MmIyZGM1MjQ1MmU0MjI4MzhlN2YzMTc4N2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3OTNhYzA0MTIxNThlNmE1ZDg2NjkxYjc2ZDFlZmFiZWNiMTFkMjhjMWNhZGYyNzdlMTIxNGIzMmM4ZjIzOGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlkOGMwZWYyY2ZjMjY5ZmQ2ZjZlZDE4MzMzZDI3MjkzMzNkYjgxMTczNmU3MzEwZTk4ODYxY2RiNjM1ZDI4MWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRhYjZjNmUxZTQ4MGUwYzMxMjA1ZTNhYzA5Y2I2MDUwMGQwOGEwNTUwN2M5MWYxYjQ0NDk4NmVkMGI5Nzk5Y2QifQ"
+        },
+        {
+          "resource": "repo://src/modules/account/account.service.ts#L36-L60",
+          "version": "repo-lines-v1:sha256:37cdf55ad79f400db410abbf4dfb679c83906ac3c46b5d0fa36f2aa83b904480:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxYmNlOGU2OTY3ZGE4M2QxMThhNTMxZTAxYmNlZDdiMmQxYTkwYjZjYjRmOWRkN2JmOGE5NDE0YzQzMmQ2NjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4M2Y4MjJjM2Y1ZTRjN2Q0MjVmNzcwMGIyYzQ3YzQ5ZjI4MDljY2YxZDdhOWI1ZDU4OWEwNDNlMWViZDg0NjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhNWU5ZjljMjhiYWU0OGQzMTEzOTA5YzA5YTA5NDY5NTQ0YWQ3YWYzMjQ2OGM4MmE1ZGEyZWEyNmE3ZDVmZDEifQ"
+        },
+        {
+          "resource": "repo://src/modules/admin/admin-message.service.ts#L524-L552",
+          "version": "repo-lines-v1:sha256:2d74d5db9280164054c8950a2a70393aae17586d6aeb55cbf6b69c2ebacefc13:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5ODk4N2RiNjg2MjUzZGE5ZTM2OTk5OGNlYzNiNjUyMDJlYmY5MmJjMDg2MzRlZDc1YTA4MThmZTJlMmQ4ZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyZDExY2FmNDNlOTdlZjM2OWU2YmVlZDFhMjY4YmQwNTgzOGYyOWI5ZGQyNTRiZjY5YmE2NDg4NDE0NzIzNGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlZWVmZGQ1MTEzZDk5MDU2ZjFlMTlkZTFiN2Q1YmVkZTZlMGEzMDFmOWU4ZjdiZTRlYWQzZjhmOGRhODY2YzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlOGQyYzEzNDBjODIwNzVlODNiMGE1N2IwMDIzNTk2NzFlMDMxNjA2MmEzZjA4Yzg3YzQ5MDZjYzMyYzRmNzkifQ"
+        },
+        {
+          "resource": "repo://src/modules/auth/auth.service.ts#L299-L325",
+          "version": "repo-lines-v1:sha256:1c74e174e6f2b0d3b72f2069b16259282ccfa590bdb70d311e835b0bc5d371db:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0Y2UzODA5ZDc4M2FiNzIwOTNkZGVjNjMyOGViMmI4NmMyOTI2NjQ5ZTRmMjQ0ZmVlNWI0ZDYzOGU3ZDJhNjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4NDU2YTQwYTNhMTY3NjZjYWI0NWE3YTVmOWQ2OGQxMGU3NTgzNDdiZjYyYzFiNDg1ZGIwYzE3Y2QwZWQ3ODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlMTJiNjExODk0M2UzMGMwMDY4MzNlNzgxNjMwYTUzYjMyZjQxN2VmNWY5Nzk1YzNmMTJmMzMwODAyNGM1ZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVhOTI5M2ZkODA1NGI2ZTQ3MjQ4MzczZjM5ZjRkZDc3ODAwMTA1ZWI3NTgzNDg2ODcyNTQyODVjZDEyODJiNzgifQ"
+        },
+        {
+          "resource": "repo://src/modules/auth/auth.service.ts#L407-L470",
+          "version": "repo-lines-v1:sha256:0e1f1e8160607c152f6a4a5214ced901dd3f86b0a652022748235e5561a59471:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxZDdlZjM3NDY5OTczOTljZDNlODZkNDEzMDU2ZmIzMzJhMzRhZWMwMjQ3MzVlMGZlYjkzYjJkYzcyNDIyMmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk2NTc2OWMyNzNjMGZmMTdlMDU5NmJhOTFjMDlhMTgwMGE5MjU4ZjkzYWQ1ZWUzNjc1N2QxYjQ1ZThiNjY0NzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        },
+        {
+          "resource": "repo://src/modules/e2e/e2e.service.ts#L510-L529",
+          "version": "repo-lines-v1:sha256:bc3e0e8f21ce626c3c145ae66c8ead27526167d4cd6f5cb03bd90c367e121be3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5YTYzNGE3YWU2Njg2MjI3ZDBkNmRhYWEwNGRjYzEwNGViNGU0M2JkYzY3ZDBkZDE0NjMzYTI3NTdiYmIwZjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyYWJlOGIxZmNjOWY0OTY3YTA4ZDMwMDgxZDBhYTJhODZhNTlmYmJhYWVmNmRlZTU1MTA0YjIwMDE3MjRlMjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4ZDc0NTZhOTlhM2ZlZTEyOTQxM2Q0ZTcxNDcwMjhlNGUxM2ZmY2M4ZWFlODNlNjQyZTdkN2U5MzUwY2Q1ZjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM2MzQ3Mzc0Y2NjNDk0NmVmMzgwNTc4MDllM2JmMmNmZjI5YTg5ZjVhNjlkZjdiNjkxOWNmOWRlZDg3NTgyYjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_dd44ea1fbb974ed892440f49d3155a57",
+      "statement": "设备行被删除而绑定它的私密会话行残留时会形成谁也看不见的孤儿行，但 e2e_pair_key 唯一索引仍会让同一对用户重新发起加密聊天撞上 409 E2E_PAIR_EXISTS；每小时运行的 closeGoneDeviceChats 用会话 created_at 早于 now - E2E_DEVICE_GONE_DAYS（默认 7 天）预筛，所以僵尸兜底延迟以天计，即时回收是唯一可靠时机。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/auth/auth.service.ts#L41-L56",
+          "version": "repo-lines-v1:sha256:6e1bc517a1dd8d3e9ace2cb2dff7c6e08f1b443764f96a36104dbeb25df5d7be:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIwMjlkY2EyMTg3NWEzMjY3YmJlM2Y3Njc1YmM0ODVlY2I4YzYzYTJlZmJmZDA1NmVmMDRhNDc4ZmMwZDNiY2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkMWY0YjExYThjZjQ2ZTFhZTVhNmQ3Y2Q1MjI1MTg5ZDBhMzc0NzhhOTkwYmU3M2FiZjkyOGExZTU3ZjA2M2QifQ"
+        },
+        {
+          "resource": "repo://src/modules/e2e/e2e.service.ts#L170-L180",
+          "version": "repo-lines-v1:sha256:2530515a71ca28ac27fc862f85a8110f192a6915d789b1cb5158d2eb17999b6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExZGY4N2E0NzMxNmM3MDhjNTUwMjA5OGU5YWY2YzQ0NTM0ZWI4MGJlYWRjZjYwNjMwMjhlZmNhODU5MzdhYmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk2MmIwN2MzY2I1NDdiNmI1OGY3NjJlNzQzZmI0ZDg2NGEwNzU2Yzc2ZDFhYzc3OGMxNzg4YWJmYzFlZmUxNzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYwNzFlZDRlYjY4MzlkZDNkMzgyZjdjNmRkYzczMjgwYWRkZDlhNGRhNTJmNzUzZjAzNmM4MDczNTBjNWNmNzYifQ"
+        },
+        {
+          "resource": "repo://src/modules/e2e/e2e.service.ts#L451-L490",
+          "version": "repo-lines-v1:sha256:6829b3efe703615fa5d31d346a270c6b23721cd0462b26e85f07cb6550aa113e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3ZDBmOTZiMmVlZDNlZjlkYThhMTljNmQ5NmY3NzEzMWQ0NWM2YTcwMGZjN2MwODkzNTllMmMwNTlmYmRiYjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyNTNlNjQ1OTIzYTVkNzQyNjNmMGI1NDZiYmZhOGQ2YzkxYjMzOWQzMzc1ZDQxNGFjMGVlNWY3ZjdhZGM2MDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU5NGY5YjFkZTY0YzE5ODFiNGNiY2EwMzhiZGFkYWYwMjNlMmFkN2JiOGM1OWU2OTg3NjM1YWY2MGI0Yzk0M2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMyN2Y4NDkyNGM0MTA3MjhmOGE3MTdjYmFlYTIwNDczODdmZmMzMzRlYmQ2YzQ5Njc1NzUzNTA3MGEzYjgzZDkifQ"
+        },
+        {
+          "resource": "repo://src/modules/e2e/e2e.service.ts#L90-L100",
+          "version": "repo-lines-v1:sha256:0177369dbb534839371b75ea72fd38364dec6cc45cc6af809541126c4b6e8b9d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlNDVkZWJjZTMxOTkyODgzYzg5ODkyMWFlMTM4OTViZGU3MjU2NTRjMDZmOTQ5Njg0OTZkMzQwZWNmMzY5ZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiMDRmMmFjMDA4Y2Y0MzNhMjE1MTFiZDJjNDBjNWRlNjNhNDBmN2RhOGI4YjljM2VlYWUyNWY4MjcwYzRmMzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMyYjRiMWNmMmE5NDUwNGE0OWYyMGU5N2JkYzU5YWM2NWQ0NjM1OGFlNzUyN2ZiMDliYTM0YjJmM2YwMTVmNWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlMjc1NTg1ODA1YTFjMzgyOWViZDlmMjllN2Q3NTcyMGU2OTFjMDlkYjM4MjUyNWIzYTU3ODc3OTU1ZGNhNmUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5e58e435caa44cc79b072118e630555e",
+      "statement": "E2eModule 被 AuthModule、AdminModule 与 AccountModule 三处 imports，正是设备删除路径能从认证、管理端与账号三个入口调用 E2eService.closeSecretChatsBoundTo 的原因。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/account/account.module.ts#L5-L9",
+          "version": "repo-lines-v1:sha256:d28597cd8acc1331241fb2bb36eda9e93b7b8a2644c03898379cd502e0ceb9fa:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjlhNDUzMDdjNTExYTBmZDdiY2NjYjgyMWIzNWQ5MWI3YTRlNjBkYmU4MWExM2M1MzAxOTFlOGYwNWIxMTFhYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDI0MTQxMDg4OTVkM2U4ZmNjYjg3MGMxZTg3YmVlZDg4MmE1Y2ZmZDQwMWM3NWZhMTc0N2IxNmEzNmIwY2JiOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjIzNDIxY2MzYmJjN2EzMDZlZDNjYTc4ZGI3MmIxMmNlZWYzYmQyZTQ5NTAzN2Q4YmVhOTg2M2VjYTcwODA4NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzc4N2M1Njk1MDZjODE0YzU1ODVlM2I0Y2IyNjY2NWUxZmQyOGQ2MTM5NDQwNTIyYTU5ZTNiODU2ODcwOTZmNyJ9"
+        },
+        {
+          "resource": "repo://src/modules/admin/admin.module.ts#L7-L17",
+          "version": "repo-lines-v1:sha256:294f41a65c8b22736a68a4263e5ac16b2f944920728119494edff798f6fb9657:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5YTQ1MzA3YzUxMWEwZmQ3YmNjY2I4MjFiMzVkOTFiN2E0ZTYwZGJlODFhMTNjNTMwMTkxZThmMDViMTExYWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0OTA4ZDc2NzhjN2JjYjg0MjI1ZDM5YWE1MDc3MWZhZGRmMTIxYmFhMGM2N2ZkNzAwZjk2NGIxZjZjZTBjYWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmN2M3NjdlYjcwZmU2YjA5Nzk3NTZlMzNmODA2M2RlYjM2M2IwYmU5YTdkMGI0MDA1MTc2NDM2OGMwZThjZTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiMTMzMjM0MjUxYmVjNzdlY2UwYzY4MzlkZjJlYTZmMGM5ZGUyNTZlNjg5NjI2MmU4YzNhMzRjNzRjODhmMzYifQ"
+        },
+        {
+          "resource": "repo://src/modules/auth/auth.module.ts#L5-L12",
+          "version": "repo-lines-v1:sha256:d10c294695e37b494266ec71f5b7c2d64268437a10375cf3c3ef5eefe4376e70:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjlhNDUzMDdjNTExYTBmZDdiY2NjYjgyMWIzNWQ5MWI3YTRlNjBkYmU4MWExM2M1MzAxOTFlOGYwNWIxMTFhYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmYzOTU3NmI5NTMxNDJiYWJjOTU0Yzc4YTc5OGVkMzY0MzZkOWYwZGM5YTA2MWE1MzQxM2NhMTJiMGU4ZTk5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDg4ZTJiZDkyYmI4ZGEyNjkwY2E0YWE4YzE1ZmU0YmNkMGQxNDA2YWI1YzJmZWZmZTdlYTE2M2IwMDhkNDBiZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2QwOTAwMWI5NzY4YTEwMjI0N2YzYTRmOTYzNjc2NGJjMGNjZDNlMTE2ODllMjI0MmFiOGVjYWFkNjZjNmJhYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_16be76c9ecbc4a79a7b001dc113c40ef",
+      "statement": "会话列表 GET /conversations 在 V7.2 里改为与会话数量无关的固定条数查询（会话行、未读聚合、私聊对端成员、对端用户资料、其他设备加密会话各一次），并返回 is_bound_device / peer_device_id / e2e_expires_at 以及新增的 e2e_other_device：因为绑在本用户其他设备上的 active 私密会话在当前设备压根不出现在列表里，该角标只能按「对端用户」聚合后挂在本设备看得到的那一行上；同名字段也落在 openapi.yaml 的 components.schemas.Conversation 里。",
+      "evidence": [
+        {
+          "resource": "repo://openapi.yaml#L6849-L6885",
+          "version": "repo-lines-v1:sha256:8769e7fcf3dd31f39384c45460783b7ea304a1555b5efdce209c7ba7d5521e78:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0MzQyMzE4Y2ZjMDI1ZWQzODNkMTQ5ZDVmYmFiMjAwMTQ2MDUxZWQ2MDYyM2M3ZGE2NWE0NTZmOGQwOTM4ZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhMTJiZDA2YWQ5YTNlMDNiODA4MDJjZGUyOGFjNWU2M2FkZTQ3MDliMDAzMGUzMTBiZGVlNzZiZjM5YTUyZjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmNWRiMWE1MjdjMGIwODhjNDdiZDI3YjFmZTc3NzEzMDE3MjQ3MjU2NTBiYWZkZDQ0NGY0MWM0ODlhYzNjOTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2NTA4OTdlYmIwYWUzMDVjZWQyNDZmMzAxMDNkZDJjMWYyNDVkODA2NjEzYmQyMWZlZDM1NTIzY2Q2NzhjMTUifQ"
+        },
+        {
+          "resource": "repo://src/modules/conversation/conversation.service.ts#L183-L211",
+          "version": "repo-lines-v1:sha256:b61370feb8f930c72e7c4ae0fc69f9752f2f374c4300e4ddc3a9c111cb741cc0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE2YTQ5YWNkM2ZiNDhkM2FkMDNhOGNkMmM2OWQzMWRiYmVlZGU2NGJlMGVhOWQzMTljZmY2NzFmZGUwN2ExZmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMzMzBmZDZhNjBkNDQzODI1YWRhYmNjMDhhZmUwMjczMmUyOTk0MzcxNTM3YjUzYjYyNmNhZmRmM2NlMDEzM2YifQ"
+        },
+        {
+          "resource": "repo://src/modules/conversation/conversation.service.ts#L85-L180",
+          "version": "repo-lines-v1:sha256:932884b622e3bb021f38c13b5e15e1c61b30ecad044736177a83c822bc5b97db:eyJzZWxlY3RlZExpbmVDb3VudCI6OTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxMjMyZWZkOTdhOWE3YTM0OTM2MzJjN2MyOTgxMTJjNzhhMWZiODYzNjIzNTViNDc3Yjk2ZjZlNTM4ZDAwNTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlMzNkYzczMWU3ZDA3YjFmMGMwNWNmZWJkN2UxOTIyMDIzZTYwNzdiYzBhZTdiYTMwMTQ4ZjUwODMzYTI1YTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzNjlkNjU4OWE0OWY1NTYxMTJiY2YxNWJkYjc3YWEzMzA0MjAzNjEyZWYzMGI2OWVjZjkwNGUzOGI2ZmMyMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlMTJiNjExODk0M2UzMGMwMDY4MzNlNzgxNjMwYTUzYjMyZjQxN2VmNWY5Nzk1YzNmMTJmMzMwODAyNGM1ZDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8e43192a0d7b4e1fb6694689ddaf55da",
+      "statement": "鉴权缓存失效的覆盖面并不均匀：removeDevice、applySessionPolicy 的两处删行循环、账号停用/注销与重置密码都会 authCache.invalidate，而管理员强制下线 forceOfflineDevice 所在的 AdminMessageService 没有注入 AuthCacheService、不失效缓存，构成设备删除路径里已知的缓存失效缺口。",
+      "evidence": [
+        {
+          "resource": "repo://src/modules/account/account.service.ts#L176-L180",
+          "version": "repo-lines-v1:sha256:122371a065e1f55d304b3a02c8b987cf6a57894a842d419509a7fb26b1783e73:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjJkMTFjYWY0M2U5N2VmMzY5ZTZiZWVkMWEyNjhiZDA1ODM4ZjI5YjlkZDI1NGJmNjliYTY0ODg0MTQ3MjM0YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2YxZjA0ODAyZTY5NDVjYzhiNmVlYjBmOTgwYjgxNzUxZmNkMTZmMjc0NzQ0YjljZjY3OGQ4MTE3MGEzZDc3NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTQ1MTBkMGFiOWUxZjZmZTEwZDI2YTM3ZmY3ODJlMmM3Y2Q2MzA0MDZlMGE3MDhjMzIyNmMzMWU5YzhiZWMxYiJ9"
+        },
+        {
+          "resource": "repo://src/modules/account/account.service.ts#L210-L214",
+          "version": "repo-lines-v1:sha256:7eb062c957d82c10e5cdd7bc75ed4a5f88ab053df28b8848ba6dd7b3ae98d25e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTEwNzU1NWI2NWUzMWQyMDViNTM1YmZlNjA0YjI2MWUyOGZlNjhhNDAzYWRjNDJhMGI3YmI2ZDZkNzg2ZjUyNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzE2ODgwOTJlYWZlZjU5NDI1YjE1Mzk1NTA1ZWRkOWYyOTVjMTBjMDM4YTc1ZjIwZmFhNWU3YzM4NTNhNWE4YiJ9"
+        },
+        {
+          "resource": "repo://src/modules/account/account.service.ts#L240-L243",
+          "version": "repo-lines-v1:sha256:522cbb7ae0af089030770d74b9059ce2b323200ab7096f5161e31c1fa081f015:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTVmZTViOGZlNzMxMGM1NTA4Yzk0MDlhMGVhMWJmMDA4NWYxYzk5YTZiOWI0YzdlNWQyN2MyZDI2NzM5YzRmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjk2MDk0ZjgxZWIzOGE4YTJmMmVlMWJiYzQ3MmEwZjM3YWQxNzk0NmNjOTQ1M2IzN2YzNDZkMTE3NjczYzIyYSJ9"
+        },
+        {
+          "resource": "repo://src/modules/admin/admin-message.service.ts#L524-L552",
+          "version": "repo-lines-v1:sha256:2d74d5db9280164054c8950a2a70393aae17586d6aeb55cbf6b69c2ebacefc13:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5ODk4N2RiNjg2MjUzZGE5ZTM2OTk5OGNlYzNiNjUyMDJlYmY5MmJjMDg2MzRlZDc1YTA4MThmZTJlMmQ4ZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyZDExY2FmNDNlOTdlZjM2OWU2YmVlZDFhMjY4YmQwNTgzOGYyOWI5ZGQyNTRiZjY5YmE2NDg4NDE0NzIzNGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlZWVmZGQ1MTEzZDk5MDU2ZjFlMTlkZTFiN2Q1YmVkZTZlMGEzMDFmOWU4ZjdiZTRlYWQzZjhmOGRhODY2YzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlOGQyYzEzNDBjODIwNzVlODNiMGE1N2IwMDIzNTk2NzFlMDMxNjA2MmEzZjA4Yzg3YzQ5MDZjYzMyYzRmNzkifQ"
+        },
+        {
+          "resource": "repo://src/modules/auth/auth.service.ts#L318-L325",
+          "version": "repo-lines-v1:sha256:3482fc4f5a3cc9892b51482f3a85945704e7b07509641b0b2dd2a05d0142343d:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjVmMDdlYjk1NTI2M2Y5ZjI1YjRkYzI1MjhkNDM3ODBiZWRlM2ExNzVlMWE2NmYzMWRkYzVkZjkwYzI1OTk5MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg0NTZhNDBhM2ExNjc2NmNhYjQ1YTdhNWY5ZDY4ZDEwZTc1ODM0N2JmNjJjMWI0ODVkYjBjMTdjZDBlZDc4MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjQwNDYwODdlYjgzM2U0ZDEwNjRlMjU0YjhjNTVhYzE0NmNmMTExNTA1MGRjYTkyNmMzZjk1OTAwYTZkNTQyNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWE5MjkzZmQ4MDU0YjZlNDcyNDgzNzNmMzlmNGRkNzc4MDAxMDVlYjc1ODM0ODY4NzI1NDI4NWNkMTI4MmI3OCJ9"
+        },
+        {
+          "resource": "repo://src/modules/auth/auth.service.ts#L424-L462",
+          "version": "repo-lines-v1:sha256:3ad080a22770868676479e43048cdbad280bfbfef6dbaf292a3d16e0dba22406:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5NjRiMDY3YzRiMGM0MTRkYzQ3MDczMzJiMWJhNjNhMWY3YjQ5ZGU0NGY5ZmJkOGMxMjM2NTI5ZTIwMDUyMWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU3ZGY3MzVjYmYzNjkxYzNkZmEwOGY2OGU5YzEwOGIwZmIyMTYzMDAxZDgwZjBhMjcyMTBhMTA1NDFhNzI5Y2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhMDk5OTU5YmZhYzE5MjZmYzM2NjE3MGFhYmFlNTc1OTJhNTExMjQ5Yjk5NWI5NWNkZDg0NTFhNDJiMWNjZmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_795e85436979424ca969fc04a73d4cc7",
+      "statement": "docs/ER_DIAGRAM.md 记录的是当前生产 schema 快照：18 张表（16 张有实体，另加只有迁移没有实体的 destroy_receipts 与 TypeORM 簿记表 typeorm_metadata）、全库 0 个数据库级外键（所有关联由应用保证），与 src/database/migrations/ 下的 16 个迁移对应。",
+      "evidence": [
+        {
+          "resource": "repo://docs/ER_DIAGRAM.md#L1-L18",
+          "version": "repo-lines-v1:sha256:4d0f0b4f1727641ebb37b616aaba8a61f7f40bdb50e979ac842b0703ae1f8e81:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmMGM3MWY1ZjNjYjVhYjU5Y2ExYzUxNGIxNjcwNGQwNWVhMGVmYzA1NjIxY2ExNTlkYmRlNjZmZmY3MTIyZDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4ODZlYzE4Y2JiM2M2N2MzMGExMDg1ZTcwOTg5ZWM2YmZhNmM3MGEyMGNlMWMwMzhmNzg2NGRmMTkyNWEwMjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjMjc4MWJmZjhkYzM2NzdkZTQxZTU0ODM2NDEzMDViMDA3Zjc3YmYzOTNkYzRlZmVlNDRhMGI1NDJiODRiMGQifQ"
+        },
+        {
+          "resource": "repo://src/database/migrations/1768300000000-AddCalls.ts#L1-L20",
+          "version": "repo-lines-v1:sha256:50506b2ff87456d8b6da4b22fa2aedc5a9cbc7d76d00fd416153f09ee146005d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1NTE2YjcxY2M5OTcxNTc2Nzg5YTdlZGQ0NjYwOTUzZmRiNDkwMGYxOGFhYjZmMzhjODU1N2FkMzA2ZTc2ODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4MzRhODdlMTZhNjFiNGI4YmIwZTI2Y2E4NTJkNWM4MTU4MzI1ZDllOTg0NzhjNDE2Y2NlYWI1ZDE4YzJkOGIifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T05:22:49.699Z"
+    "at": "2027-01-02T15:02:25.881Z"
   }
 }
