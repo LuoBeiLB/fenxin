@@ -1,11 +1,11 @@
 ---
 type: architecture
 title: 实时事件网关 — socket.io 房间模型与事件契约
-description: 焚信服务端唯一的 WebSocket 出口：握手鉴权复用 JWT 语义、user/device 双房间模型、按领域分组的服务端→客户端事件目录（含 5 个 call:* 通话信令事件及其设备定向规则），以及「推送失败绝不影响 REST」的隔离规则。
+description: 焚信服务端唯一的 WebSocket 出口：握手鉴权复用 JWT 语义、user/device 双房间模型、按领域分组的服务端→客户端事件目录（含 5 个 call:* 通话信令事件及其设备定向规则），以及「推送失败绝不影响 REST」的隔离规则。设备治理事件（single 踢人、设备数超限淘汰、管理端强制下线）一律先把被处置设备的私密会话回收、再删设备行、最后才推送 session:conflict / device:removed。
 tags: [websocket, socket.io, realtime, events, presence, webrtc, architecture]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T05:22:49.699Z
+    at: 2027-01-02T15:02:25.881Z
 sources:
   - id: openwiki-source-55228d6185a66e44a273144a
     resource: repo://docs/TOFU_FRONTEND.md
@@ -55,11 +55,15 @@ sources:
     resource: repo://src/modules/message/burn.scheduler.ts
   - id: openwiki-source-1472414fc0b326cfe44482d9
     resource: repo://src/modules/message/message.service.ts
+  - id: openwiki-source-6f406b7369f6be0a972a45ea
+    resource: repo://test/modules/auth/session-policy.spec.ts
   - id: openwiki-source-62d1e4c91f9ac93591b6e58c
     resource: repo://test/modules/call/call.service.spec.ts
   - id: openwiki-source-126b7e8baa05ea43e33b667a
     resource: repo://test/modules/events/events.gateway.spec.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
+  - id: openwiki-source-edf6bb1282a7491be8dce4cc
+    resource: repo://test/modules/secret-chat/device-cleanup.spec.ts
+generated: { by: "openwiki/0.9.0", at: "2027-01-02T15:02:25.881Z" }
 ---
 
 # 实时事件网关 — socket.io 房间模型与事件契约
@@ -198,15 +202,36 @@ stateDiagram-v2
 
 ### 设备与登录领域（device / session）
 
-| 事件 | 目标 | 触发点 |
-| --- | --- | --- |
-| `device:added` | `user:` | `AuthService.login()` 新建第 2 台及以后设备记录时（复用已有设备行不推） |
-| `device:removed` | `user:`（自助/管理端）/ `device:`（超限淘汰） | `removeDevice`、管理端 `forceOfflineDevice`、`MAX_DEVICES_PER_USER` 淘汰 |
-| `session:conflict` | `device:` | `applySessionPolicy()`，按 `SESSION_POLICY` 分支 |
-| `device:online` | `user:` | 网关 `handleConnection` |
-| `device:offline` | `user:` | 网关 `handleDisconnect`（socket_count 归 0）与 `PresenceScheduler` 兜底 |
+| 事件 | 目标房间 | 触发点 | payload |
+| --- | --- | --- | --- |
+| `device:added` | `user:` | `AuthService.login()` 新建第 2 台及以后设备记录时（复用已有设备行不推） | `{ device_id, device_name, device_type, logged_in_at, ip? }` |
+| `device:removed` | `user:`（自助下线 / 管理端强制下线）、`device:`（`MAX_DEVICES_PER_USER` 淘汰，只投被淘汰的那一台） | `removeDevice()`、`AdminMessageService.forceOfflineDevice()`、`applySessionPolicy()` 淘汰分支 | `{ device_id }` |
+| `session:conflict` | `device:` | `applySessionPolicy()`，按 `SESSION_POLICY` 分支 | `{ reason, new_device?, at }` |
+| `device:online` | `user:` | 网关 `handleConnection` | `{ device_id, online_at }` |
+| `device:offline` | `user:` | 网关 `handleDisconnect`（socket_count 归 0）与 `PresenceScheduler` 兜底 | `{ device_id, offline_at }` |
 
-`SESSION_POLICY` 三态决定行为：`allow` 什么都不推；`notify`（默认）向**其它设备**推 `reason: 'new_device_login'`；`single` 先删掉其它设备记录、失效鉴权缓存，再逐台 `emitToDevices(SESSION_CONFLICT, [d.id], { reason: 'kicked_by_new_login' })`。顺序很重要：踢人发生在设备落库之后、签发 token 之前，避免新设备登录失败导致两边都掉线。
+`SESSION_POLICY` 三态决定行为：`allow` 什么都不推；`notify`（默认）用**一次** `emitToDevices(SESSION_CONFLICT, others.map(d => d.id), { reason: 'new_device_login', new_device, at })` 把「同账号其它设备」整体作为收件人——新登录的那台不在列表中（`new_device` 字段带它的 `id / name / ip / at`，客户端可自行比对忽略）；`single` 走下面的逐台踢人。顺序上，整个 `applySessionPolicy()` 发生在设备落库之后、签发 token 之前，避免新设备登录失败导致两边都掉线。
+
+#### 删设备 / 踢设备：先回收私密会话，再删记录，最后通知
+
+`applySessionPolicy()` 的两条处置分支与其它删设备入口都遵循「回收 → 删记录 → 通知 → 审计」，但收件人粒度不同：
+
+| 入口 | 处置顺序 | 推送（收件人） |
+| --- | --- | --- |
+| `applySessionPolicy()` 的 `single` 分支 | 逐台：`closeSecretChatsOf(d.id)`（= `closeSecretChatsBoundTo(id, 'device_removed')`）→ `deviceRepo.delete({ id: d.id })` → `authCache.invalidate(userId, d.id)` → 推送 | 逐台 `emitToDevices(SESSION_CONFLICT, [d.id], { reason: 'kicked_by_new_login', new_device, at })`，只投被踢那一台 |
+| `applySessionPolicy()` 的超限淘汰分支 | 逐台：`closeSecretChatsOf(d.id)` → `deviceRepo.delete({ id: d.id })` → `authCache.invalidate(userId, d.id)` → 推送 | 逐台 `emitToDevices(DEVICE_REMOVED, [d.id], { device_id: d.id })`，只投被淘汰那一台（同账号其它设备**收不到**这条） |
+| `AuthService.removeDevice()`（`logout()` 也会走它） | 删设备行 → `CallService.endByDevice()` → 关私密会话 + 删设备公钥 → `authCache.invalidate(userId, deviceId)` → 推送 → 审计 `remove_device` | `emitToUsers(DEVICE_REMOVED, [userId], { device_id })`，投该用户全部在线设备（含被删设备自己） |
+| `AdminMessageService.forceOfflineDevice()`（`POST /api/v1/admin/devices/:deviceId/offline`） | 关私密会话（`'device_removed'`）→ 删设备行 → 推送 → 审计 `admin_force_offline_device` | `emitToUsers(DEVICE_REMOVED, [device.user_id], { device_id })`，投该用户全部在线设备 |
+
+三条要记住的性质：
+
+- **治理路径先回收、后删除。** `session:conflict` 踢人与超限淘汰两条分支、以及管理端强制下线都是先 `closeSecretChatsBoundTo(deviceId, 'device_removed')` 再 `DELETE`；`closeSecretChatsOf()` 只是它的 try/catch 包装，回收失败仅 `logger.warn`，不阻塞登录/下线主流程。回收不能省的硬理由：私密会话只对绑定设备可见，设备行一删就变成「客户端永远看不见、却仍阻断同一对用户再发起新会话（`E2E_PAIR_EXISTS`）」的僵尸行。回收本身会向两台绑定设备推 `e2e:closed` / `e2e:request_gone`，而被踢/被淘汰设备的设备行此刻尚未删除、socket 通常还在，往往还能收到属于自己的那条 `e2e:closed(trigger: 'device_removed')`。唯一的例外是 `removeDevice()`，它先删设备行再回收会话——两种顺序结果相同，因为 `closeSecretChatsBoundTo` 按 `e2e_device_a/e2e_device_b` 查会话，不依赖设备行是否存在（`logout()` 则在删除前先额外关一次）。
+- **通知恒在数据库动作与缓存失效之后。** 被踢设备的 `session:conflict(kicked_by_new_login)` / 被淘汰设备的 `device:removed` 都排在 `deviceRepo.delete()` + `authCache.invalidate()` 之后，所以客户端收到事件后立刻发出的任何 REST 请求都已经是 401——这正是「阻断式弹窗 + 清 token 跳登录页」能被服务端保证的前提。
+- **收件人粒度不同。** `single` 踢人与超限淘汰按 `device:{id}` 逐台发：既不能发用户房间（否则「你被踢了」会落到刚登录的新设备上），也让同账号其它设备看不到别人被淘汰的噪音；自助下线与管理端强制下线仍走 `user:{userId}`，让该用户所有设备（含被下线那台）刷新设备列表。
+
+超限淘汰的集合来自 `others`（按 `last_active_at DESC` 排好序）的 `others.slice(max - 1)`，即「保留新登录的这一台 + 最近活跃的 `max-1` 台」；`MAX_DEVICES_PER_USER` 默认 `5`、`<= 0` 表示不限制，触发时写审计 `device_limit_exceeded`。注意 `single` 分支踢完人后**直接 `return`**，因此超限分支只在 `allow` / `notify` 下执行——`single` 此时只剩新设备一台，上限必然满足。`notify` 分支没有 `return`，会继续落到超限分支，所以同一台设备可能先收到 `session:conflict(new_device_login)`、随后再收到 `device:removed`。
+
+管理端强制下线还有一个与实时层无关、但修复时容易踩的缺口：`forceOfflineDevice()` **没有**调用 `AuthCacheService.invalidate()`（`removeDevice()` 与两条淘汰分支都调了），因此被强下线的 token 在守卫的 30s 缓存 TTL 内仍可能通过 REST 校验——尽管 WS 侧已经收到 `device:removed` 并跳了登录页（控制器注释写着「失效鉴权缓存」，与实现不符）。
 
 ### 密钥领域（key）
 
@@ -379,6 +404,11 @@ try {
 3. 未完成握手（无 `deviceId`）→ **完全不碰数据库**。
 
 `handleConnection` 的握手分支（验签失败、账号停用、设备不存在）与 `emitToUsers` / `emitToDevices` 的 try/catch 目前没有专门测试；相邻的 `message:destroyed` 广播契约由 [`burn.scheduler.spec.ts`](../../src/modules/message/burn.scheduler.spec.ts) 断言（按会话分组、空批次不广播、只标记不物理删除）。
+
+设备与登录事件（本页的投递矩阵与顺序保证）由两个用例锁定：
+
+- [`test/modules/auth/session-policy.spec.ts`](../../test/modules/auth/session-policy.spec.ts) 用替身网关断言 `notify` 只 `emitToDevices('session:conflict', ['d-old-1','d-old-2'], …)` 且不删设备/不失效缓存、`single` 逐台 `deviceRepo.delete` + `invalidate` + `emitToDevices('session:conflict', ['d-old-1'], …)`、`allow` 与「只有一台设备」不发冲突事件，以及 `MAX_DEVICES_PER_USER=2` 只淘汰 `last_active_at` 更久的那台并写 `device_limit_exceeded` 审计；每条处置分支都断言了 `closeSecretChatsBoundTo(id, 'device_removed')` 的调用。
+- [`test/modules/secret-chat/device-cleanup.spec.ts`](../../test/modules/secret-chat/device-cleanup.spec.ts) 直接比较 mock 的调用序号（`invocationCallOrder`），锁定管理端强制下线与账号注销是「先关会话、后删设备」，并覆盖停用账号时按用户名下设备逐一回收。
 
 通话事件的**设备定向**由 [`test/modules/call/call.service.spec.ts`](../../test/modules/call/call.service.spec.ts) 用替身 `EventsGateway`（只实现 `emitToDevices`，把 `{ event, targets, payload }` 收进数组）断言，等价于把本页的投递矩阵钉进测试：
 

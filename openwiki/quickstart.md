@@ -1,11 +1,11 @@
 ---
 type: overview
 title: Quickstart — 焚信 BurnMsg 后端代码 Wiki 导览
-description: 焚信（BurnMsg）NestJS 后端 wiki 的入口页：本服务是什么、四条不可违反的仓库红线（核心链路不可断、不做向后兼容、schema 只走幂等迁移、DB_SYNC=false），以及按任务类型（改消息、加接口、动表结构、调 WS、查推送、做 V7 通话）分流的阅读地图。
-tags: [quickstart, orientation, invariants, navigation, nestjs, burnmsg, calls]
+description: 焚信（BurnMsg）NestJS 后端 wiki 的入口页与任务路由图：本服务是什么、四条不可违反的仓库红线（核心链路不可断、不做向后兼容、schema 只走幂等迁移、DB_SYNC=false）、一条横跨三个模块的不变量（每条删除设备行的路径都必须回收该设备绑定的私密会话），以及按任务类型（改消息、加接口、动表结构、调 WS、查推送、做 V7 通话、删设备行、对齐会话列表 V7.2 契约）分流的阅读地图与契约文档指针（openapi.yaml、docs/websocket-events.md、docs/ER_DIAGRAM.md）。
+tags: [quickstart, orientation, invariants, navigation, nestjs, burnmsg, calls, secret-chat]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T05:22:49.699Z
+    at: 2027-01-02T15:02:25.881Z
 sources:
   - id: openwiki-source-5f5b95b3d6a215fa02ceb945
     resource: repo://.env.example
@@ -13,10 +13,14 @@ sources:
     resource: repo://AGENTS.md
   - id: openwiki-source-b79fbbd921df689b4bbdc82f
     resource: repo://docker-compose.yml
+  - id: openwiki-source-fc283225a65b356b2a30a8bd
+    resource: repo://docs/ER_DIAGRAM.md
   - id: openwiki-source-61e4a7ebebd58424d9453a8a
     resource: repo://docs/websocket-events.md
   - id: openwiki-source-827e7e3d0b1e5569b0a4c3da
     resource: repo://jest.config.js
+  - id: openwiki-source-2af3421ebc474ea55fea8a3b
+    resource: repo://openapi.yaml
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
@@ -35,12 +39,22 @@ sources:
     resource: repo://src/database/data-source.ts
   - id: openwiki-source-26df33a71582f67dbb661f25
     resource: repo://src/database/migrations/1767800000000-BurnV6SoftDelete.ts
+  - id: openwiki-source-0b835da2a1363844e36bb071
+    resource: repo://src/database/migrations/1768300000000-AddCalls.ts
   - id: openwiki-source-dfce0906732bec6aeb0eece9
     resource: repo://src/database/seed.service.ts
   - id: openwiki-source-d4189bbeecb62806cb297b5a
     resource: repo://src/main.ts
+  - id: openwiki-source-c5063c27a89dd22a097675d9
+    resource: repo://src/modules/account/account.module.ts
+  - id: openwiki-source-642fa756087803386d459712
+    resource: repo://src/modules/account/account.service.ts
   - id: openwiki-source-0b8174028dbe5d5c051e8686
     resource: repo://src/modules/admin/admin-message.service.ts
+  - id: openwiki-source-7a1379ffda8f093e137193cb
+    resource: repo://src/modules/admin/admin.module.ts
+  - id: openwiki-source-79a60b5386a6e43591e22b01
+    resource: repo://src/modules/auth/auth.module.ts
   - id: openwiki-source-2158d263fb4ad3ca9a43283e
     resource: repo://src/modules/auth/auth.service.ts
   - id: openwiki-source-e00680ea691cefc47e6be250
@@ -51,6 +65,8 @@ sources:
     resource: repo://src/modules/call/call.service.ts
   - id: openwiki-source-c34a6d1fbba74a443ee6112f
     resource: repo://src/modules/call/turn.service.ts
+  - id: openwiki-source-a7de1fad895495e358b88462
+    resource: repo://src/modules/conversation/conversation.service.ts
   - id: openwiki-source-3c8f1a9f2ef40d8edbec1e87
     resource: repo://src/modules/e2e/e2e.service.ts
   - id: openwiki-source-bfd70ba958cc4ad8a6a63901
@@ -63,7 +79,7 @@ sources:
     resource: repo://src/modules/message/message.service.ts
   - id: openwiki-source-9cf9d00fd090429c1467fac9
     resource: repo://test/jest.setup.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
+generated: { by: "openwiki/0.9.0", at: "2027-01-02T15:02:25.881Z" }
 ---
 
 # Quickstart — 焚信 BurnMsg 后端代码 Wiki 导览
@@ -72,7 +88,7 @@ generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
 
 V7.0 加入的 1:1 语音/视频通话也没有改变这个形态：媒体流走 WebRTC，本服务只做**信令**（HTTP 进、WS 出）与 ICE 凭据签发，中继端 coturn 是仓库之外的外部依赖（`docker-compose.yml` 里只有 `mysql` 与 `app`）。
 
-本页只做两件事：把**红线**讲清楚，然后给一张**按任务分流**的地图。
+本页只做三件事：把**红线**讲清楚，点名一条横跨多个模块的**设备删除不变量**，然后给一张**按任务分流**的地图（含契约/文档指针）。
 
 ## 四条红线
 
@@ -106,12 +122,36 @@ flowchart TD
     B -->|"会"| M["写幂等迁移，DB_SYNC 保持 false — operations/migrations-and-schema.md"]
     B -->|"不会"| C{"落在哪条链上"}
     C -->|"登录 / 设备 / 会话 / 消息"| D["核心链路必过自测 — workflows/"]
+    C -->|"删设备行"| E["必须回收该设备绑定的私密会话 — concepts/devices-and-presence.md"]
     C -->|"通话 / 信令 / 媒体"| K["calls 子系统 — 见下文通话分流"]
     C -->|"配置 / 部署"| F["见 operations/"]
     C -->|"对外契约 / WS 事件"| G["同步 openapi.yaml 与 docs/websocket-events.md"]
 ```
 
+图注：改动落点的判定顺序 —— 先看是否动表结构，再看落在哪条链上；「删设备行」是一条必须额外过一遍的分支。
+
 红线判定顺序：先看是否动表结构，再看是否落在核心链路上；通话改动两条都要过一遍。
+
+## 一条横跨模块的不变量：删设备行必须回收它绑定的私密会话
+
+这是四条红线之外最容易漏掉的一条：同一次清理被复制到三个模块，谁新增一条删设备路径都得自己补上。私密会话就是绑定了两台 `devices.id` 的 `conversations` 行，`e2e_state = 2`（active）时**只对那两台设备可见**。于是「设备行已删、会话行还在」的孤儿行谁也看不见，却仍会用 `409 E2E_PAIR_EXISTS` 挡住同一对用户重新发起加密聊天 —— 而每小时兜底的僵尸清扫要按会话创建时间等满 `E2E_DEVICE_GONE_DAYS`（默认 7 天）才会捞到它，延迟以天计。
+
+因此仓库把清理收拢成一条规则：
+
+**每条删除 `devices` 行的路径，都必须调用 `E2eService.closeSecretChatsBoundTo(deviceId, 'device_removed')` 回收该设备绑定的私密会话；回收失败只告警，绝不阻塞治理动作。**
+
+仓库当前共六处删 `devices` 行，分属三个模块：`AuthService`（`removeDevice` 主动下线 —— `logout` 内部也复用它；`applySessionPolicy` 里 `single` 踢人与 `MAX_DEVICES_PER_USER` 超限淘汰的两处删行循环）、`AdminMessageService.forceOfflineDevice`（管理员强制下线）、`AccountService`（停用账号与注销账号 —— 按该用户全部设备逐台回收后再 `delete({ user_id })`）。这也是 `E2eModule` 必须被 `AuthModule` / `AdminModule` / `AccountModule` 同时 `imports` 的原因（模块依赖图见 [系统概览](architecture/system-overview.md)）。
+
+顺序上要记住一个例外：策略踢人/淘汰、管理员强制下线、账号停用/注销都是「先回收、后删行」（`device-cleanup.spec.ts` 用 `invocationCallOrder` 钉死这个顺序），而 `removeDevice` 先删行再回收 —— 结果等价，因为 `closeSecretChatsBoundTo` 只按会话行上的 `e2e_device_a/b` 匹配，不读 `devices` 表。
+
+读这条规则的四个落点：
+
+- [设备与在线状态](concepts/devices-and-presence.md) — 设备行是鉴权主体（删行即吊销令牌），以及六条删除路径各自的级联、顺序与失败语义。
+- [私密会话与设备绑定](concepts/secret-chat-device-binding.md) — 可见性模型，以及孤儿行为什么会阻断重新发起。
+- [私密会话生命周期](workflows/secret-chat-e2e.md) — `closeSecretChatsBoundTo` 的执行顺序、逐条/整批的失败粒度与僵尸兜底的天花板。
+- [认证与设备会话](workflows/auth-and-device-sessions.md) — `removeDevice` / `logout` / `applySessionPolicy` 三处对每台被删设备的调用顺序，以及它与通话收尾、鉴权缓存失效、审计条目的相对次序。
+
+守卫这条不变量的测试是 `test/modules/secret-chat/device-cleanup.spec.ts`（管理侧三条路径 + 「关会话早于删行」的 `invocationCallOrder`）与 `test/modules/auth/session-policy.spec.ts`（踢人/淘汰逐台回收），见 [测试知识地图](testing/knowledge-map.md)。
 
 ## 按任务分流
 
@@ -121,42 +161,44 @@ flowchart TD
 
 - [消息发送与焚毁计时](workflows/message-send-and-burn.md) — `POST /messages` 的完整闸门（成员 / 设备绑定 / 加密三态 / 频道广播 / 提及过滤）、回执扇出、广播体为什么会是马赛克、路由声明顺序陷阱，以及 `type='call'` 这两个例外。
 - [焚毁语义](concepts/burn-semantics.md) — 为什么是「点开才焚」、`destroy_at` 怎么算、ttl 的解析优先级。
-- [两阶段销毁生命周期](workflows/burn-destruction-lifecycle.md) — 定时器标记 → WS 通知 → 客户端确认 → `DestroyService.purge` 唯一真删入口。改删除逻辑前必须先读这一页：仓库里不允许出现第二条物理删除路径。
+- [两阶段销毁生命周期](workflows/burn-destruction-lifecycle.md) — 定时器标记 → WS 通知 → 客户端确认 → `DestroyService.purge`：**焚毁链路上唯一的物理删除入口**（管理端的手动焚毁同样只做阶段①标记，不删行）。改删除逻辑前必须先读这一页 —— 会话级硬删（私密会话关闭时整表拆）属于另一条语义，不能拿它当单条消息的删除捷径。
 - [持久化模型](architecture/persistence-model.md) — 墓碑、回执、确认记录的数据形态与支撑它们的索引。
 
 ### 「我要加一个接口」
 
-先读 [请求管线](architecture/request-pipeline.md)：鉴权、限流、`ValidationPipe`、响应封套与异常封套全部注册在 `AppModule` 的全局提供者里，控制器里看不到它们，因此**改这一层等于同时改全部接口的行为**。
+先读 [请求管线](architecture/request-pipeline.md)：鉴权、限流、`ValidationPipe`、响应封套与异常封套全部注册在 `AppModule` 的全局提供者里，控制器里看不到它们，因此**改这一层等于同时改全部接口的行为**。设备治理相关的改动还要留意 `authCache.invalidate(...)` 的覆盖面：`removeDevice`、`applySessionPolicy` 的两处删行循环、账号停用/注销与重置密码都失效缓存，而管理员强制下线目前**没有**调（`AdminMessageService` 未注入 `AuthCacheService`）——这是设备删除路径里已知的缓存失效缺口。
 
 三个必须知道的坑：`@Public()` 会跳过账号与设备校验（除登录/刷新/版本/健康检查外别用）；错误响应体的 `code` 恒为 HTTP 状态数字，业务错误码字符串不出现在响应里 —— 客户端只能按状态码分支；静态路由必须声明在参数路由之前，否则会被 `:id` 吞掉（`GET /calls/turn-credentials` 必须写在 `GET /calls/:id` 之前，就是这个规则的现成例子）。
 
-同时按 `AGENTS.md` 要求同步 `openapi.yaml`（接口契约）与 `docs/websocket-events.md`（若牵动事件）。
+同时按 `AGENTS.md` 要求同步 `openapi.yaml`（接口契约）与 `docs/websocket-events.md`（若牵动事件）。会话列表这类响应体改动以 [会话、群组与频道](architecture/conversations-groups-channels.md) 的字段语义为准，再到 `openapi.yaml` 的 `components.schemas.Conversation` 下补齐描述。
 
 ### 「我要动数据库 / 加表加列」
 
 - [数据库迁移](operations/migrations-and-schema.md) — 命名与时间戳约定、`information_schema` 幂等模板、CLI DataSource 与运行时 DataSource 的分工（**应用进程永远不会自己跑迁移**）、生产执行/回滚/验证命令、`DB_SYNC` 事故的自愈方式。
 - [持久化模型](architecture/persistence-model.md) — 实体的字段与关系、每条索引服务哪个查询路径。
+- `docs/ER_DIAGRAM.md` — 当前生产 schema 的快照：18 张表（16 张有实体 + 只有迁移没有实体的 `destroy_receipts` + TypeORM 簿记表 `typeorm_metadata`）、全库 0 个数据库外键（ER 里的连线是逻辑外键）、以及与 `src/database/migrations/` 现有 16 个迁移的对应关系。它是现状描述，不是待办清单；加表加列时顺手核对，别拿它当规范。
 
 要点：运行时 `TypeOrmModule` 里没有 `migrations` 数组，所以「重启服务自动补表」不可能发生；生产跑迁移用的是编译产物 `dist/database/data-source.js`，不是 `src/`；历史上误开 `DB_SYNC` 导致索引与生成列丢失后，靠「删 `typeorm_migrations` 记录再 `migration:run`」自愈。
 
 ### 「我要调试 WebSocket 推送」
 
-- [实时事件网关](architecture/realtime-events.md) — 握手鉴权与 `JwtAuthGuard` 同语义但不共享缓存、`user:{id}` 与 `device:{id}` 双房间模型、事件目录、以及**网关只做服务端→客户端单向推送**（没有 `@SubscribeMessage`，所有写操作走 REST）。
-- [客户端集成契约](integrations/websocket-clients.md) — 客户端怎么连（`path`、`auth.token`）、要消费哪些事件、马赛克与墓碑该怎么渲染。
+- [实时事件网关](architecture/realtime-events.md) — 握手鉴权与 `JwtAuthGuard` 同语义但不共享缓存、`user:{id}` 与 `device:{id}` 双房间模型、事件目录、以及**网关只做服务端→客户端单向推送**（没有 `@SubscribeMessage`，所有写操作走 REST）。设备治理事件（`session:conflict`、`device:removed`）都在「先回收私密会话、再删设备行」之后发出，因此同一台被踢设备会先收到 `e2e:closed`（pending 则是 `e2e:request_gone`），之后才收到治理事件。
+- [客户端集成契约](integrations/websocket-clients.md) — 客户端怎么连（`path`、`auth.token`）、要消费哪些事件、马赛克与墓碑该怎么渲染、设备治理事件的客户端义务。
 
 最常见的误判：只按 `user:` 房间做客户端，会漏掉私密会话的事件 —— 那些事件被降级为只推 `device:` 房间。V7 的五个 `call:*` 事件全部按 `device:` 房间精准投递（对端那台设备），这是设计而非例外。
 
 ### 「我怀疑推送 / 在线状态不对」
 
 - [离线推送 — 极光](integrations/push-jpush.md) — 启用条件、别名脱敏必须与客户端一致、基于 `is_online` 的仅离线投递、内容脱敏、以及「推送失败绝不影响 REST」的非阻塞契约。
-- [设备与在线状态](concepts/devices-and-presence.md) — `socket_count` 与心跳双轨维护 `is_online`、定时清扫、删除设备如何吊销 token 与私密会话。
+- [设备与在线状态](concepts/devices-and-presence.md) — `socket_count` 与心跳双轨维护 `is_online`、定时清扫、删除设备如何吊销 token 与回收私密会话。
 
 在线状态是推送触发的直接上游：`is_online` 判错 = 该推到的人没推、不该推的人收到推。V7 起它还多了一个消费方 —— 被叫设备选择直接读 `is_online`，离线即 `CALL_PEER_OFFLINE`。改这块时按「心跳 → 清扫任务 → 推送判定 / 通话选设备」的顺序顺着查。
 
 ### 「我在做端到端加密 / 私密会话」
 
-- [私密会话与设备绑定](concepts/secret-chat-device-binding.md) — `e2e_mode` / `e2e_state` 状态机、pending 与 active 的可见性、为什么没有 closed 状态，以及私密会话里只有两台绑定设备能呼叫/接听。
-- [私密会话生命周期](workflows/secret-chat-e2e.md) — request / accept / close 全时序，以及 logout、删设备、pending 过期、僵尸清扫四条清理触发（物理删除前会先强制结束其上进行中的通话）。
+- [私密会话与设备绑定](concepts/secret-chat-device-binding.md) — `e2e_mode` / `e2e_state` 状态机、pending 与 active 的可见性、为什么没有 closed 状态、私密会话里只有两台绑定设备能呼叫/接听，以及「删设备的每条路径都必须先回收会话，否则同对用户重新发起会撞 `409 E2E_PAIR_EXISTS`」这条不变量的机理。
+- [私密会话生命周期](workflows/secret-chat-e2e.md) — request / accept / close 全时序，以及全部清理触发：`logout`、六处删设备行（主动下线 / 单点登录踢人 / 超限淘汰 / 管理员强制下线 / 账号停用 / 账号注销）、pending 过期、每小时僵尸兜底（物理删除前会先强制结束其上进行中的通话）。
+- [会话、群组与频道](architecture/conversations-groups-channels.md) — 会话列表 V7.2 重写：固定条数查询计划（对端批量查、单条未读聚合、MySQL 可移植的 NULL 排序），以及私密会话相关的四个响应字段 `is_bound_device` / `peer_device_id` / `e2e_expires_at` / `e2e_other_device`。`e2e_other_device` 是「我与该对端之间是否存在绑在我**其他**设备上的 active 会话」的跨设备角标，因为 active 会话在本设备根本不出现在列表里，所以只能按对端用户聚合后挂在本设备看得到的那一行上。
 - [设备公钥服务](clients/keys-service.md) — `(user_id, device_id)` 公钥行、base64 padding 归一的用途、对端公钥查询被绑定在同一私密会话内；这里下发的 identity 公钥同时是客户端派生 `call_key` 的输入。
 
 ### 「我要做语音/视频通话、信令或 TURN」
@@ -179,20 +221,33 @@ V7.0 的通话不是一个独立的传输系统，而是「HTTP 进、WS 出、�
 
 ### 「我要管理账号 / 群组 / 会话」
 
-- [会话、群组与频道](architecture/conversations-groups-channels.md) — 单聊去重、群只有 owner/member 两种角色（系统管理员可跨群操作）、频道仅群主可发布、以及**群主解散（即焚）与管理员强制解散（留痕）两套语义**。
-- [首次启动与管理端能力](operations/bootstrap-and-admin.md) — 初始管理员 seed 与强制改密、账号开通/导入/停用/软删除级联、公告与反馈、只读的保留策略展示、审计日志。
+- [会话、群组与频道](architecture/conversations-groups-channels.md) — 会话列表 V7.2 契约（固定查询数、可移植排序、`e2e_other_device` 角标）、单聊去重、群只有 owner/member 两种角色（系统管理员可跨群操作）、频道仅群主可发布、以及**群主解散（即焚）与管理员强制解散（留痕）两套语义**。
+- [首次启动与管理端能力](operations/bootstrap-and-admin.md) — 初始管理员 seed 与强制改密、账号开通/导入/停用/软删除级联（停用与注销都先逐台回收私密会话、再删设备行并失效鉴权缓存）、管理员强制下线（同样先回收会话再删行）、重置密码也会失效鉴权缓存、公告与反馈、只读的保留策略展示、审计日志。
 
 ### 「我要部署 / 改配置」
 
-- [配置与环境变量](operations/configuration.md) — 按子系统编目的全部变量、默认值、消费位置，以及 `DB_SYNC`、`SWAGGER_ENABLED`、`CORS_ORIGINS`、`AUTH_CACHE_TTL_MS` 这几个危险开关的真实爆炸半径。
+- [配置与环境变量](operations/configuration.md) — 按子系统编目的全部变量、默认值、消费位置，以及 `DB_SYNC`、`SWAGGER_ENABLED`、`CORS_ORIGINS`、`AUTH_CACHE_TTL_MS` 这几个危险开关的真实爆炸半径；会话治理与私密会话相关的是 `SESSION_POLICY`、`MAX_DEVICES_PER_USER`、`ONLINE_TTL_SECONDS`、`E2E_DEVICE_GONE_DAYS`（后两者与设备删除清理的时序直接相关）。
 - [部署与发布](operations/deployment.md) — Docker 构建、compose 服务、健康检查、卷与日志形态、发布交接清单，以及 coturn 作为外部依赖的部署前提。
 
 配置面只有进程环境变量一个来源：没有配置中心、没有运行期配置表，改配置必须重启进程。同理，通话的 ICE 配置（`STUN_URLS` / `TURN_URLS` / `TURN_SECRET`）改完也要重启才生效 —— `TurnService` 每次签发时直接读 `process.env`，没有缓存层。
 
 ### 「我要写测试 / 判断文档是否可信」
 
-- [测试策略](testing/test-strategy.md) — 只有一层 Jest + ts-jest 单元测试，全部不连 MySQL，靠替身 repository 撑分支；覆盖率盲区（登录锁定、refresh、心跳、`JwtAuthGuard` 本身）在哪里；必须 `--runInBand` 串行执行。
+- [测试策略](testing/test-strategy.md) — 只有一层 Jest + ts-jest 单元测试，全部不连 MySQL，靠替身 repository 撑分支；覆盖率盲区（登录锁定、refresh、心跳、`JwtAuthGuard` 本身）在哪里；必须 `--runInBand` 串行执行；以及新增构造参数（`E2eService` / `AuthCacheService` 等）时替身该怎么摆。
 - [知识分层与可靠度](testing/knowledge-map.md) — 源码 / 测试 / `AGENTS.md` / `openapi.yaml` / `docs/` 的优先级，以及一批已核实的「文档与源码不一致」实例（含通话文档里的过时默认值）。
+- 按行为找测试：`test/modules/secret-chat/device-cleanup.spec.ts`（管理侧删设备路径先回收私密会话）、`test/modules/auth/session-policy.spec.ts`（踢人与超限淘汰逐台回收）、`test/common/auth-cache-invalidation.spec.ts`（缓存失效覆盖面）、`test/modules/secret-chat/conversation-list.spec.ts`（V7.2 固定查询数与 `e2e_other_device` 形状）。索引在 [测试知识地图](testing/knowledge-map.md)。
+
+## 契约与文档指针
+
+改对外契约、动 schema、或怀疑文档过期时，先确认自己看的是哪一份：
+
+| 指针 | 什么时候必须动它 | 备注 |
+|---|---|---|
+| `openapi.yaml` | 任何接口变更（`AGENTS.md` §5/§6 硬要求） | 唯一的接口契约记录；`components.schemas.Conversation` 里的 `e2e_other_device` / `is_bound_device` / `peer_device_id` / `e2e_expires_at` 与源码同批维护 |
+| `docs/websocket-events.md` | 任何 WS 事件变更 | 事件名、payload 与客户端处理顺序的对外说明 |
+| `docs/ER_DIAGRAM.md` | 加表 / 删表 / 改关系后核对 | 现状快照：18 张表、0 个数据库外键、16 个迁移 |
+| `docs/E2E_SECRET_CHAT.md`、`docs/E2E_LIFECYCLE.md` | 私密会话状态机或清理触发变更 | 设计论证与生命周期记录，落后于源码时以源码与测试为准 |
+| `docs/MIGRATION_RUNBOOK.md` | 迁移流程变更 | 生产执行/回滚口径 |
 
 ## 上手命令
 
@@ -211,10 +266,11 @@ node node_modules/typescript/bin/tsc --noEmit
 
 启动后：REST 基址 `http://<host>:9091/api/v1`，Swagger 在 `/api-docs`（需 `SWAGGER_ENABLED=true`），健康检查 `GET /api/v1/health`。首次启动若库中没有任何 admin，`SeedService` 会按 `INITIAL_ADMIN_PHONE` 创建初始管理员并把密码打印到启动日志（仅一次），该账号 `force_change_pwd=true`，只能访问改密白名单内的路由。
 
-只跑通话相关测试：
+只跑某一组相关测试：
 
 ```bash
 node node_modules/jest/bin/jest.js --ci --runInBand test/modules/call
+node node_modules/jest/bin/jest.js --ci --runInBand test/modules/secret-chat
 ```
 
 ## 读这一页之后
@@ -222,5 +278,7 @@ node node_modules/jest/bin/jest.js --ci --runInBand test/modules/call
 - 想先建立整体心智模型 → [系统概览](architecture/system-overview.md)
 - 想直接跑一遍真实链路 → [认证与设备会话](workflows/auth-and-device-sessions.md) 起点，再到 [消息发送与焚毁计时](workflows/message-send-and-burn.md)
 - 要接通话 → [通话信令与通话记录](workflows/call-signaling.md)，动手前先读 [通话加密边界](concepts/call-encryption-boundary.md)
+- 要删设备行或改设备治理 → [设备与在线状态](concepts/devices-and-presence.md)，先确认私密会话回收没漏
+- 要改会话列表响应 → [会话、群组与频道](architecture/conversations-groups-channels.md) 的 V7.2 契约，再同步 `openapi.yaml`
 - 准备动表 → [数据库迁移](operations/migrations-and-schema.md)，不要从实体文件开始
 - 不确定某份文档能不能信 → [知识分层与可靠度](testing/knowledge-map.md)

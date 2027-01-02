@@ -1,11 +1,11 @@
 ---
 type: architecture
 title: 系统概览 — NestJS 单体、模块边界与运行时拓扑
-description: 焚信服务端如何被组装成一个 NestJS 单体：AppModule 的依赖图与全局提供者链（限流 → JWT → 角色 → 封套 → 异常）、main.ts 的 bootstrap 顺序（/api/v1 前缀、ValidationPipe、CORS、Swagger）、@Global 共享模块、进程内定时任务（含通话超时清扫），以及「单实例」这一隐含前提在多实例部署下具体会碎在哪里。
+description: 焚信服务端如何被组装成一个 NestJS 单体：AppModule 的依赖图与全局提供者链（限流 → JWT → 角色 → 封套 → 异常）、main.ts 的 bootstrap 顺序（/api/v1 前缀、ValidationPipe、CORS、Swagger）、@Global 共享模块、12 条跨模块单向依赖（含 Auth/Account/Admin 三处 import E2eModule 的设备清理路径）、进程内定时任务（含通话超时清扫），以及「单实例」这一隐含前提在多实例部署下具体会碎在哪里。
 tags: [architecture, nestjs, module-graph, bootstrap, global-providers, single-instance, deployment, call-signaling]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T05:22:49.699Z
+    at: 2027-01-02T15:02:25.881Z
 sources:
   - id: openwiki-source-5f5b95b3d6a215fa02ceb945
     resource: repo://.env.example
@@ -33,6 +33,10 @@ sources:
     resource: repo://src/main.ts
   - id: openwiki-source-c5063c27a89dd22a097675d9
     resource: repo://src/modules/account/account.module.ts
+  - id: openwiki-source-642fa756087803386d459712
+    resource: repo://src/modules/account/account.service.ts
+  - id: openwiki-source-0b8174028dbe5d5c051e8686
+    resource: repo://src/modules/admin/admin-message.service.ts
   - id: openwiki-source-7a1379ffda8f093e137193cb
     resource: repo://src/modules/admin/admin.module.ts
   - id: openwiki-source-e2d5e36cc8c6759dea8fd851
@@ -77,7 +81,7 @@ sources:
     resource: repo://test/modules/call/call.service.spec.ts
   - id: openwiki-source-78f73fe3efd74421674e534c
     resource: repo://test/modules/call/turn.service.spec.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-02T05:22:49.699Z" }
+generated: { by: "openwiki/0.9.0", at: "2027-01-02T15:02:25.881Z" }
 ---
 
 # 系统概览 — NestJS 单体、模块边界与运行时拓扑
@@ -143,7 +147,7 @@ providers: [
 
 ## 三、模块依赖图
 
-大部分模块是「controller + service + `TypeOrmModule` 全局注入的 `DataSource`」，彼此不 import。真正写在某个模块 `imports` 里的跨模块边共 **10 条**，全部单向，且没有任何 `forwardRef`：
+大部分模块是「controller + service + `TypeOrmModule` 全局注入的 `DataSource`」，彼此不 import。真正写在某个模块 `imports` 里的跨模块边共 **12 条**，全部单向，且没有任何 `forwardRef`：
 
 ```mermaid
 flowchart TD
@@ -177,6 +181,8 @@ flowchart TD
     AUTH -->|"删设备前结束其进行中通话"| CALL
     AUTH -->|"关闭该设备绑定的私密会话"| E2E
     AUTH -->|"删除设备级公钥"| KEYS
+    ACCOUNT -->|"停用/注销删设备前清理其私密会话"| E2E
+    ADMIN -->|"强制下线删设备前清理其私密会话"| E2E
     E2E -->|"会话硬删除前结束其上通话"| CALL
     CALL -->|"通话记录复用 sendMessage 落库"| MSG
     MSG -->|"未传 ttl 时解析按人默认值"| BURN
@@ -199,7 +205,9 @@ flowchart TD
 | `MessageModule → PushModule` | 发送后给离线成员推极光（异步、不阻塞，`notifyNewMessage` 不 `await`） |
 | `MessageModule → OssModule` | 附件直传/删除复用 `OssService` |
 | `AccountModule → GroupModule` | 注销账号级联解散其为群主的群；`GroupService` 注释确认「无反向依赖」 |
+| `AccountModule → E2eModule` | 停用/注销账号会批量删设备记录，删之前先逐台 `closeSecretChatsBoundTo(deviceId, 'device_removed')` 收掉其私密会话（失败只告警） |
 | `AdminModule → AuditModule` | 管理端动作留痕 |
+| `AdminModule → E2eModule` | 管理端 `forceOfflineDevice()` 删设备记录前先回收该设备绑定的私密会话（失败只告警，不阻塞强制下线） |
 
 两条容易看错的边：
 
@@ -207,6 +215,32 @@ flowchart TD
 - `CallModule → MessageModule` 是**单向**的，这条方向是硬约束：一旦 `MessageModule` 反过来需要 `CallService`（例如发消息时查通话状态），就会形成 `CallModule ↔ MessageModule` 循环，必须引入 `forwardRef`。当前仓库里 `forwardRef` 出现次数为 0，改动前请先想清楚是否值得打破这个性质。
 
 为什么通话记录要绕道 `MessageModule`：`CallService.writeRecord()` 只写一条摘要（`语音通话 · 01:23` / `视频通话 · 未接听`），不新建实体、不新建模块能力，于是「通话记录随会话焚毁或私密会话关闭一起物理删除」这条语义自动成立；写入失败只 `warn` 不抛错，因为会话可能刚被并发删除，不能影响信令主流程。
+
+### 为什么 `E2eModule` 被三个模块 import
+
+`E2eModule` 有三条入边：`AuthModule`、`AccountModule`、`AdminModule`。三条边指向**同一件事** ——「删掉一条设备记录之前，先把只对这台设备可见的私密会话收掉」。这不是整洁癖，而是硬约束：私密会话只对绑定设备可见（见 [设备绑定的私密会话](../concepts/secret-chat-device-binding.md)），设备行一删，这些会话在客户端就**永远看不见**，但会话行还在，`requestSecretChat` 的 `findActiveOrPending` 仍会命中它，同一对用户下次发起直接撞 `E2E_PAIR_EXISTS` —— 变成谁也看不见、又谁也解不开的僵尸会话。
+
+「删设备记录」在本仓库有三条互不相干的入口，所以这个清理必须在这三处各写一遍：
+
+| 入口 | 触发场景 | 清理方式 |
+| --- | --- | --- |
+| `AuthService.removeDevice` / `logout` / `applySessionPolicy` | 用户下线、踢掉自己的某台设备，或登录时按单点登录 / 设备数上限策略删旧设备记录 | `removeDevice` 调 `closeSecretChatsBoundTo(deviceId, 'device_removed')`（`logout` 先以 `'logout'` 兜底清一次），策略路径与 `logout` 走私有 `closeSecretChatsOf(deviceId)`；只有 `removeDevice` 还会继续调 `callService.endByDevice(deviceId)` 与 `KeysService.deleteDeviceKeyByDeviceId` |
+| `AccountService.toggleAccountStatus` / `softDeleteAccount` | 管理端停用或软删除账号，会 `Device.delete({ user_id })` 批量删设备 | `closeSecretChatsOfUser()` 逐台 `closeSecretChatsBoundTo(id, 'device_removed')`，单台失败只 `warn` 继续 |
+| `AdminMessageService.forceOfflineDevice` | 管理端强制下线单台设备 | 删行前 `closeSecretChatsBoundTo(deviceRecordId, 'device_removed')`，失败只 `warn` |
+
+由此推出三条改代码时要守住的约束：
+
+1. **`E2eModule` 不是 `@Global()`**，它只 `exports: [E2eService]`。所以每新增一个「会删设备记录」的模块，就必须显式加一行 `E2eModule` import —— 这与上面两条冗余边相反：删掉 `AccountModule → E2eModule` 或 `AdminModule → E2eModule` 会直接让 DI 解析失败，而不是「反正它是全局的」。
+2. **清理失败不阻塞主流程**（三处都是 `try/catch` + 告警日志）。代价是：若这一跳失败而设备行已经删掉，僵尸会话要等到会话创建满 `E2E_DEVICE_GONE_DAYS`（默认 7 天）之后，才被 `E2eService.closeGoneDeviceChats` 每小时那一轮的「绑定设备记录已不存在」规则兜掉。
+3. **设备级通话清理没有跟着走**：`callService.endByDevice(deviceId)` 全仓库只在 `AuthService.removeDevice` 一处被调用 —— 也只有 `AuthModule` import 了 `CallModule`。`AccountModule` / `AdminModule` 只 import `E2eModule`，所以它们的删设备路径**只能**通过私密会话关闭间接走到 `endByConversation`；普通会话上进行中的通话不会被这两条路径结束。`AuthModule` 内部同理：`applySessionPolicy`（单点登录踢旧设备 / 超设备数上限）删设备记录时只清私密会话，不结束通话。要补这个缺口，就得在 `AccountModule` / `AdminModule` 也加 `CallModule`（方向仍然向下，不构成环），并在这些删设备点补一行 `endByDevice`。
+
+顺手记一处注释漂移：`e2e.module.ts` 顶部注释仍写「`E2eService` 同时被 `AuthModule` 复用」，`AccountModule` / `AdminModule` 这两条后加的边并未反映在注释里 —— 判断依赖一律以各模块的 `imports` 数组为准。
+
+### 环依赖：现在是 0，但方向已经被钉死
+
+12 条边全部单向，`forwardRef` 在整个 `src/` 里出现 **0 次**。这不是巧合：依赖方向沿「清理 / 落库能力」单向流动，而 `AccountModule` 与 `AdminModule` 在此图里是**叶子** —— 它们的唯一引用者是 `AppModule`，没有任何业务模块 import 它们。因此它们新增的 `E2eModule` 边不可能成环：`E2eModule → CallModule → MessageModule → {OssModule, BurnSettingModule, PushModule}` 这条链上没有任何模块反过来依赖账号或管理端。
+
+真正要警惕的是反向需求：一旦 `E2eModule`（或它的下游 `CallModule` / `MessageModule`）需要 `AccountService` / `AdminMessageService` / `GroupService` 的任何能力（比如「私密会话关闭时顺带处理群主解散」这类），`AccountModule ↔ E2eModule` 立刻成环，NestJS 会抛未解析依赖，只能上 `forwardRef` —— 并连带打破本仓库「零 `forwardRef`」这条隐式契约。遇到这种需求时优先把共用逻辑下沉到 `@Global` 服务（参考 `EventsGateway` / `OssService`），或者让被依赖方导出一个不反向 import 的最小 service，而不是反向加一行 `imports`。
 
 ### `@Global` 是本仓库的主要解耦手段
 
@@ -266,7 +300,7 @@ flowchart TD
 
 Jest 配置（[`jest.config.js`](../../jest.config.js)）排除 `/e2e/`、把 `src/**/*.module.ts`、`src/main.ts` 排除出覆盖率统计 —— 这是诚实的：**模块装配本身没有被单元测试覆盖**，仓库里也没有任何 `Test.createTestingModule` 创建 `AppModule` 的集成测试。`test/jest.setup.ts` 只注入 JWT 密钥与 `AUTH_CACHE_TTL_MS=0`（让单元测试的鉴权缓存确定性地关闭）。
 
-具体到这次新增的通话能力：业务逻辑是有单测的 —— `test/modules/call/call.service.spec.ts` 覆盖发起鉴权（非成员、群聊、私密会话未建立、非绑定设备、对端离线、忙线）、私密会话双向选设备、接听/拒接/挂断/幂等，以及 `sweepTimeouts` 的振铃超时、`endByDevice`、`endByConversation`；`test/modules/call/turn.service.spec.ts` 覆盖 TURN 凭据派生与「无 STUN/TURN 配置时不抛错」的降级。但**这些测试都是直接 new 出 service 并注入 mock**，所以 `CallModule` 是否真的被 `AuthModule` / `E2eModule` import、`CallService` 是否真的能从 `MessageModule` 拿到 `MessageService`，仍然没有任何测试能拦住。
+具体到这次新增的通话能力：业务逻辑是有单测的 —— `test/modules/call/call.service.spec.ts` 覆盖发起鉴权（非成员、群聊、私密会话未建立、非绑定设备、对端离线、忙线）、私密会话双向选设备、接听/拒接/挂断/幂等，以及 `sweepTimeouts` 的振铃超时、`endByDevice`、`endByConversation`；`test/modules/call/turn.service.spec.ts` 覆盖 TURN 凭据派生与「无 STUN/TURN 配置时不抛错」的降级。但**这些测试都是直接 new 出 service 并注入 mock**，所以 `CallModule` 是否真的被 `AuthModule` / `E2eModule` import、`CallService` 是否真的能从 `MessageModule` 拿到 `MessageService`，仍然没有任何测试能拦住；同理，`AccountModule` / `AdminModule` 有没有老实 import `E2eModule`（否则 `E2eService` 注入直接失败）也只能靠运行时发现。
 
 这意味着：改 `AppModule` 的 `imports` / `providers` 顺序、改 `main.ts` 的 bootstrap 顺序、给某个模块加/删一行 `imports`，都不会被任何测试拦住 —— 回归只会体现在端到端行为上。这一层唯一的护栏是 `npm run lint`（`tsc --noEmit`）与手工验证。相关测试分层见 [测试策略](../testing/test-strategy.md)。
 
@@ -277,7 +311,7 @@ Jest 配置（[`jest.config.js`](../../jest.config.js)）排除 `/e2e/`、把 `s
 1. 新建 `src/modules/<name>/<name>.module.ts`，`controllers` + `providers`；实体放 `src/entities/*.entity.ts`（通配加载，无需改 `TypeOrmModule`）。
 2. 需要推送事件 → 直接注入 `EventsGateway`，**不要**在 `imports` 里加 `EventsModule`（它已 `@Global`）。通话模块就是这么做的。
 3. 需要鉴权 → 默认就有（全局 `JwtAuthGuard`）。要公开就在方法/类上 `@Public()`；要管理端就 `@Roles('admin')`；敏感写接口在控制器上加 `@Throttle` 单独收紧（参考 `CallController` 的建链 10 次/60s）。
-4. 需要导出给别的模块用 → 在 `exports` 里显式列出，并在下游模块 `imports` 里引用（参考 `BurnSettingModule` → `MessageModule`、`CallModule` → `AuthModule`/`E2eModule`）；**不要**为了省一行 `imports` 就标 `@Global()`。
+4. 需要导出给别的模块用 → 在 `exports` 里显式列出，并在下游模块 `imports` 里引用（参考 `BurnSettingModule` → `MessageModule`、`CallModule` → `AuthModule`/`E2eModule`）；**不要**为了省一行 `imports` 就标 `@Global()`。若这个能力会被多个上游复用（`E2eModule` 一导三用：`AuthModule` / `AccountModule` / `AdminModule`），每个上游都要各加一行 `imports` —— 不要因为「反正它被 import 过」就漏掉新调用方。
 5. 需要「被其它模块强制结束」这类反向调用能力 → 导出 service 方法而不是事件（参考 `CallService.endByDevice` / `endByConversation`），并保持单向依赖；上游模块 import 下游是允许的，反向就会成环。
 6. 在 `AppModule.imports` 里追加模块类 —— 这是唯一必须改根模块的地方。
 7. 有后台作业 → 用 `@Cron`（`ScheduleModule` 已全局打开），并想清楚多副本会重复执行、是否会重复写业务数据（`CallService.sweepTimeouts` 是现成的反面教材）。
